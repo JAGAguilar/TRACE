@@ -43,7 +43,7 @@
 <style>
   .response-container {
     padding: 1rem;
-    background-color: #f5f5f5;
+    background-color: #fdfdfd;
     border-radius: 5px;
     margin: 1rem 0;
     font-family: sans-serif;
@@ -61,23 +61,31 @@
 <div class="response-container">
   <div class="response-header">HTTP Response</div>
   {#if parsedResponse}
-    <div>
-      <div><strong>Status:</strong> {parsedResponse.status}</div>
-      <div><strong>Headers:</strong></div>
-      <ul>
-        {#each Object.entries(parsedResponse.headers) as [key, value]}
-          <li>{key}: {value}</li>
-        {/each}
-      </ul>
-      <div class="response-body">
-        <strong>Body:</strong>
-        {#if typeof parsedResponse.body === 'string' && isJson(parsedResponse.body)}
-          <pre>{JSON.stringify(JSON.parse(parsedResponse.body), null, 2)}</pre>
-        {:else}
-          <pre>{parsedResponse.body}</pre>
-        {/if}
+    {#if parsedResponse.filtered}
+      <!-- When filtered, display the message returned by backend -->
+      <p>{parsedResponse.message}</p>
+    {:else if parsedResponse.status}
+      <!-- Regular response display -->
+      <div>
+        <div><strong>Status:</strong> {parsedResponse.status}</div>
+        <div><strong>Headers:</strong></div>
+        <ul>
+          {#each Object.entries(parsedResponse.headers) as [key, value]}
+            <li>{key}: {value}</li>
+          {/each}
+        </ul>
+        <div class="response-body">
+          <strong>Body:</strong>
+          {#if typeof parsedResponse.body === 'string' && isJson(parsedResponse.body)}
+            <pre>{JSON.stringify(JSON.parse(parsedResponse.body), null, 2)}</pre>
+          {:else}
+            <pre>{parsedResponse.body}</pre>
+          {/if}
+        </div>
       </div>
-    </div>
+    {:else}
+      <p>No valid response to display.</p>
+    {/if}
   {:else}
     <p>No valid response to display.</p>
   {/if}

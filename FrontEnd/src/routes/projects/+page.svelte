@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
@@ -37,7 +37,7 @@
 
   let role = '';
   let isLead = false;
-  let openMenu = null; // track 3-dot menu
+  let openMenu: number | null = null; 
 
   // Retrieve the 'role' query param from the URL
   $: roleParam = $page.url.searchParams.get('role');
@@ -46,100 +46,29 @@
     role = roleParam || 'analyst';
     isLead = (role === 'lead_analyst');
   });
-
-  function runScan(projectId) {
+  function runScan(projectId: number): void {
     goto(`/tools`);
   }
 
-  function toggleMenu(projectId) {
+  function toggleMenu(projectId: number): void {
     openMenu = (openMenu === projectId) ? null : projectId;
   }
 
-  function lockProject(projectId) {
+  function lockProject(projectId: number): void {
     alert(`Lock Project clicked for project ID: ${projectId}`);
   }
 
-  function unlockProject(projectId) {
+  function unlockProject(projectId: number): void {
     alert(`Unlock Project clicked for project ID: ${projectId}`);
   }
 
-  function createNewProject() {
+  function createNewProject(): void {
     alert('Create New Project button clicked!');
   }
 </script>
 
 <main class="page-container">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <!-- Logo or Top Icon -->
-    <div class="sidebar-top-icon">
-      <!-- Example: Could be your app logo or an icon. Inline SVG used here as a placeholder. -->
-      <svg viewBox="0 0 24 24" fill="currentColor" class="top-icon">
-        <circle cx="12" cy="12" r="10" />
-      </svg>
-    </div>
-
-    <!-- Navigation Icons -->
-    <nav class="nav-icons">
-      <!-- Example icons: folder, text snippet, trash -->
-      <!-- Each anchor (or button) can link to a different route or function -->
-      <a href="#" class="icon-link" title="Projects">
-        <!-- Folder Icon (placeholder SVG) -->
-        <svg viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
-          <path d="M10 4H4C2.9 4 2 4.9 2 6v12c0 
-                   1.1.9 2 2 2h16c1.1 0 2-.9 
-                   2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-        </svg>
-      </a>
-      <a href="#" class="icon-link" title="Text Snippet">
-        <!-- Text Snippet Icon (placeholder SVG) -->
-        <svg viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
-          <path d="M3 3v18h18V3H3zm2 
-                   2h14v14H5V5zm3 
-                   3h8v2H8V8zm0 
-                   4h5v2H8v-2z" />
-        </svg>
-      </a>
-      <a href="#" class="icon-link" title="Trash">
-        <!-- Trash Icon (placeholder SVG) -->
-        <svg viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
-          <path d="M9 3v1H4v2h16V4h-5V3H9zm-2 
-                   6v12c0 1.1.9 2 2 
-                   2h6c1.1 0 2-.9 
-                   2-2V9H7z" />
-        </svg>
-      </a>
-    </nav>
-
-    <!-- Bottom Icon (Optional) -->
-    <div class="sidebar-bottom-icon">
-      <!-- Example: Could be a settings or help icon -->
-      <a href="#" class="icon-link" title="Settings">
-        <svg viewBox="0 0 24 24" fill="currentColor" class="nav-icon">
-          <path d="M19.14 12.936a7.053 7.053 0 0 
-                   0 .04-.936 7.053 7.053 0 0 
-                   0-.04-.936l2.11-1.64a.504.504 0 
-                   0 0 .12-.63l-2-3.464a.5.5 0 0 
-                   0-.61-.22l-2.49 1a7.16 7.16 0 
-                   0 0-1.62-.94l-.38-2.65A.503.503 
-                   0 0 0 12 2h-4a.5.5 0 0 0-.49.41l-.38 
-                   2.65a7.16 7.16 0 0 0-1.62.94l-2.49-1a.5.5 
-                   0 0 0-.61.22l-2 3.464a.505.505 0 0 
-                   0 .12.63l2.11 1.64c-.03.3-.05.62-.05.94s.02.64.05.94l-2.11 
-                   1.64a.504.504 0 0 0-.12.63l2 3.464a.5.5 0 0 0 
-                   .61.22l2.49-1c.49.38 1.04.7 1.62.94l.38 
-                   2.65a.5.5 0 0 0 .49.41h4a.503.503 0 0 
-                   0 .49-.41l.38-2.65a7.16 7.16 0 0 0 
-                   1.62-.94l2.49 1a.5.5 0 0 0 
-                   .61-.22l2-3.464a.504.504 0 0 
-                   0-.12-.63l-2.11-1.64zM10 15a3 
-                   3 0 1 1 0-6 3 3 0 0 1 0 6z" />
-        </svg>
-      </a>
-    </div>
-  </aside>
-
-  <!-- Main Content -->
+  <!-- Main Content (Sidebar Removed) -->
   <div class="main-content">
     <!-- Header -->
     <header class="header">
@@ -184,9 +113,9 @@
                 </button>
                 {#if isLead}
                   <div class="dots-menu">
-                    <div class="dots-icon" on:click={() => toggleMenu(proj.id)}>
+                    <button type="button" class="dots-icon" on:click={() => toggleMenu(proj.id)} aria-label="Toggle menu">
                       <span>...</span>
-                    </div>
+                    </button>
                     {#if openMenu === proj.id}
                       <div class="submenu">
                         <button on:click={() => lockProject(proj.id)}>
@@ -219,70 +148,10 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  html, body {
-    height: 100%;
-    width: 100%;
-    background-color: #f0f1f1;
-  }
-
+  /* PAGE CONTAINER - Adjusted to remove sidebar */
   .page-container {
     display: flex;
     min-height: 100vh;
-  }
-
-  /* SIDEBAR */
-  .sidebar {
-    /* Make it narrower to focus on icons */
-    width: 60px;
-    background-color: #f5f5f5;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between; /* space top icon, nav icons, bottom icon */
-    align-items: center;
-    padding: 1rem 0;
-  }
-
-  /* Example top icon (logo area) */
-  .sidebar-top-icon {
-    margin-bottom: 1rem;
-  }
-  .top-icon {
-    width: 40px;
-    height: 40px;
-    color: #4ea8b2; /* example color */
-  }
-
-  /* Navigation icons in the middle */
-  .nav-icons {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .icon-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    color: #666;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .icon-link:hover {
-    background-color: #e9e9e9;
-  }
-
-  .nav-icon {
-    width: 24px;
-    height: 24px;
-  }
-
-  /* Bottom icon (optional) */
-  .sidebar-bottom-icon {
-    margin-top: 1rem;
   }
 
   /* MAIN CONTENT */
@@ -418,5 +287,18 @@
   }
   .submenu button:hover {
     background-color: #f5f5f5;
+  }
+
+  .dots-icon {
+    border: none;
+    background: transparent; /* or 'none' if you prefer */
+    padding: 0.4rem; /* keep existing styling */
+    border-radius: 4px;
+    cursor: pointer;
+    color: inherit; /* inherits the text/icon color */
+  }
+
+  .dots-icon:hover {
+    background-color: #e9e9e9;
   }
 </style>
