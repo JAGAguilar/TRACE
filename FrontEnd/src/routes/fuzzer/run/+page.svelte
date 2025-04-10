@@ -16,30 +16,10 @@
     let currTime = $state(0)
     let requestCount = $state(0)
     let reqSec = $state(0)
-
-    let props = $props();
-    let currentCount = props.currentCount;
-
-    let total = $state();
-    let progress = $state();
-
-
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
-
-    onMount(() => {
-        // Convert the sessionStorage value to a number.
-        total = sessionStorage.getItem('crawlerPageLimit')
-        ? Number(sessionStorage.getItem('crawlerPageLimit'))
-        : 0;
-    });
-
-    $effect(() => { progress = total > 0 ? Math.min((networkLinksSize / total) * 100, 100) : 0; });
-
-    
-  
-  onMount(async () => {
+    onMount(async () => {
         let startTime = performance.now()
 
         intervalId= setInterval(async () => {
@@ -95,14 +75,37 @@
 
 
 <h1 class="page-header">Fuzzer</h1>
-<div class="progress-bar-wrapper">
-    <div class="progress-bar-header">
-      {progress}% {progress === 100 ? 'Complete' : 'running'}
+<div class="page-wrapper">
+    {#key networkLinksSize}
+    <ProgressBar currentCount={networkLinksSize}></ProgressBar>
+        {/key}
+    {#key done}
+    <ToolStatusHeader active={["Configuration", "Running",...(done ? ["Results"] : [])]} title="Running"></ToolStatusHeader>
+        {/key}
+    <div class="metrics">
+        <div class="metric">
+            <div class="metric-title">Running Time</div>
+            <div class="metric-value">{currTime.toFixed(2)} ms</div>
+        </div>
+        <div class="metric">
+            <div class="metric-title">Processed Requests</div>
+            <div class="metric-value">{requestCount}</div>
+        </div>
+        <div class="metric">
+            <div class="metric-title">Filtered Requests</div>
+            <div class="metric-value">0</div>
+        </div>
+        <div class="metric">
+            <div class="metric-title">Requests/sec</div>
+            <div class="metric-value">{reqSec.toFixed(2)}</div>
+        </div>
     </div>
-    <div class="progress-container">
-      <div class="progress-bar" style="width: {progress}%;"></div>
+    <div class="table-display-area">
+        {#key networkLinks}
+    <RunningResultsTableFuzzer networkLinks={networkLinks} currSize={networkLinksSize}></RunningResultsTableFuzzer>
+            {/key}
     </div>
-  </div>
+</div>
 <div class="footer-buttons">
     <div class="left-buttons">
         <ToolButton callback={()=>{}} content="<b>Pause</b>"></ToolButton>
