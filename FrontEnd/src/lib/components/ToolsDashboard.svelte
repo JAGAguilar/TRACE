@@ -11,7 +11,7 @@
 			tooltip: "Tests HTTP methods and headers for unexpected behavior",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=> {goto("/HTTPRequests")}
+			callback: ()=> {goto("/tools/HTTPRequests")}
 		},
 		{
 			name: "SQL Injection",
@@ -30,7 +30,7 @@
 			tooltip: "Tries random values for fuzzing parameters",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/fuzzer")}
+			callback: ()=>{goto("/tools/fuzzer")}
 		},
 		{
 			name: "Brute Force Tester",
@@ -58,7 +58,7 @@
 			tooltip: "This tool scans a website to gather links and map its structure. It helps you understand how pages connect, find broken links, and improve navigation.",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/crawler")}
+			callback: ()=>{goto("/tools/crawler")}
 		}
 	];
 </script>

@@ -88,7 +88,7 @@
     });
 
     async function generateWordlist() {
-        await goto(`/webScraper`);
+        await goto(`/tools/webScraper`);
     }
     let treeMode = $state(true)
 

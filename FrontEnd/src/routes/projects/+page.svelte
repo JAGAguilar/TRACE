@@ -47,7 +47,7 @@
     isLead = (role === 'lead_analyst');
   });
   function runScan(projectId: number): void {
-    goto(`/tools`);
+    goto(`/tools-dashboard`);
   }
 
   function toggleMenu(projectId: number): void {

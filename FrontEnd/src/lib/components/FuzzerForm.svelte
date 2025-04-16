@@ -59,7 +59,7 @@
 			});
 
 			if (!res.ok) throw new Error("Fuzzing failed");
-			goto("/fuzzer/run");
+			goto("/tools/fuzzer/run");
 		} catch (err) {
 			console.error(err);
 		}
