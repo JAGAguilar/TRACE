@@ -230,7 +230,7 @@
                              typeof importedData.owner === "string" &&
                              typeof importedData.isLocked === "boolean" &&
                              Array.isArray(importedData.files) &&
-                             importedData.IPList.every(ip => Array.isArray(ip) && ip.length === 2 && 
+                             importedData.IPList.every((ip: string | any[]) => Array.isArray(ip) && ip.length === 2 && 
                              typeof ip[0] === "string" && typeof ip[1] === "number")
             )
 

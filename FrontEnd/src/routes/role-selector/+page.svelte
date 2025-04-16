@@ -1,17 +1,34 @@
-<script>
+<script lang="ts">
   import { goto } from '$app/navigation';
+  import { currentUser } from '$lib/stores/user';
+
   let initials = '';
 
-  // Redirect user to the /projects route with the selected role and initials (if any)
-  function selectRole(role) {
-    // Build query parameters based on the role and the initials input
-    let query = `role=${role}`;
-    if (initials.trim()) {
-      query += `&initials=${encodeURIComponent(initials)}`;
+  async function selectRole(role: string) {
+    if (!initials.trim()) return;
+
+    const response = await fetch('http://localhost:8000/user/identify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        initials: initials.trim(),
+        role
+      })
+    });
+
+    const result = await response.json();
+
+    if (response.ok) {
+      currentUser.set(result);
+      goto('/project');
+    } else {
+      alert("Failed to log in.");
     }
-    goto(`/projects?${query}`);
   }
 </script>
+
 
 <main class="selector-container">
   <h1>Select Your Role</h1>

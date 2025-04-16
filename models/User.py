@@ -2,6 +2,6 @@
 
 from pydantic import BaseModel
 
-class UserCreateRequest(BaseModel):
-    id: int
-    name: str
+class UserInitRequest(BaseModel):
+    initials: str
+    role: str

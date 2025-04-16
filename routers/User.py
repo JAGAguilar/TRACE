@@ -1,6 +1,6 @@
-from fastapi import APIRouter
-from models.User import UserCreateRequest
-from services.neo4j_service import get_all_users, create_user_node
+from fastapi import APIRouter, HTTPException
+from models.User import UserInitRequest
+from services.neo4j_service import get_all_users, create_user_node, get_user_by_initials
 
 router = APIRouter()
 
@@ -10,7 +10,11 @@ router = APIRouter()
 def fetch_users():
     return get_all_users()
 
-@router.post("/users/create")
-def create_user(user: UserCreateRequest):
-    create_user_node(user.id, user.name)
-    return {"message": f"User {user.name} (ID: {user.id}) created successfully"}
+@router.post("/user/identify")
+def identify_or_create_user(data: UserInitRequest):
+    existing = get_user_by_initials(data.initials)
+    if existing:
+        return existing
+
+    user_id = create_user_node(initials=data.initials, role=data.role)
+    return {"id": user_id, "name": data.initials, "role": data.role}
