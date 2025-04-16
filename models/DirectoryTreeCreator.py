@@ -1,5 +1,6 @@
-from models.Tree import Tree
-from services.utils import getURL, getIP  # helper functions that did not really belong in this class
+from backend.Tree import Tree
+from backend.utils import getURL, getIP, getLinkFound, \
+    getCharCount, getWordCount, getStatusCode  # helper functions that did not really belong in this class
 
 """
 # Crawler data will have this format:
@@ -7,6 +8,7 @@ let networkMap = [
     {
         url: "www.google.com",
         path: "/",
+        wordCount: 1029,
         children: [
             {
                 url: "www.google.com/search",
@@ -54,10 +56,10 @@ class DirectoryTreeCreator:
                 self.tree.add_edge(vertex, child_vertex)
             self.populate(children)
 
-    def add_edge(self, src: tuple[str, str], dst: tuple[str, str], display=False) -> None:  # wrapper for add_edge on the tree structure
-        if not isinstance(src, tuple) or len(src) != 2:
+    def add_edge(self, src: tuple[str, str, str, str, str, str], dst: tuple[str, str, str, str, str, str], display=False) -> None:  # wrapper for add_edge on the tree structure
+        if not isinstance(src, tuple) or len(src) != 6:
             raise ValueError(f"Vertex {src} is not properly formatted! Format should be a tuple of the form: (url, path)")
-        if not isinstance(dst, tuple) or len(dst) != 2:
+        if not isinstance(dst, tuple) or len(dst) != 6:
             raise ValueError(f"Vertex {dst} is not properly formatted! Format should be a tuple of the form: (url, path)")
         self.tree.add_edge(src, dst)
 
@@ -89,7 +91,11 @@ class DirectoryTreeCreator:
         node_map = [{
             "ip": getIP(root),
             "path": getURL(root),
-            "children": children_list
+            "children": children_list,
+            "links_found": getLinkFound(root),
+            "char_count": getCharCount(root),
+            "word_count": getWordCount(root),
+            "status_code": getStatusCode(root)
         }]
         return node_map
 
@@ -101,6 +107,18 @@ class DirectoryTreeCreator:
         node_map = {
             "ip": getIP(child),
             "path": getURL(child),
-            "children": children_list
+            "children": children_list,
+            "links_found": getLinkFound(child),
+            "char_count": getCharCount(child),
+            "word_count": getWordCount(child),
+            "status_code": getStatusCode(child)
         }
+        # node = {
+        #     "url": link,
+        #     "ip": socket.gethostbyname(urlparse(link).hostname),
+        #     "children": [],
+        #     "char_count": 0,
+        #     "word_count": 0,
+        #     "links_found": len(links)
+        # }
         return node_map

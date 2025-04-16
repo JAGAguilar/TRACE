@@ -1,0 +1,85 @@
+import re
+from typing import Dict, Any
+
+from bs4 import BeautifulSoup
+
+from services.utils import send_get_request
+
+class BruteForce:
+    config = dict()
+    default_config =  {
+            "TargetURL": "www.example.com",
+            "HTTPMethod": "GET",
+            "topLevelDirectory": "www.example.com",
+            "HideStatusCode": [],
+            "ShowOnlyStatusCode": [],
+            "FilterContentLength": 1000,
+            "WordList": ["username", "password", "search", "admin"],
+        }
+    def __init__(self, config=None):
+        if config is None:
+            self.reset()
+            return
+        elif len(config) == 0:
+            self.reset()
+            return
+        for key in self.default_config.keys():
+            if key not in config:
+                print(key)
+                raise KeyError("Invalid config dictionary")
+        try:
+            self.config = {
+                "TargetURL": config["TargetURL"],
+                "HTTPMethod": config["HTTPMethod"],
+                "topLevelDirectory": config["topLevelDirectory"],
+                "HideStatusCode": config["HideStatusCode"],
+                "ShowOnlyStatusCode": config["ShowOnlyStatusCode"],
+                "FilterContentLength": int(config["FilterContentLength"]),
+                "WordList": config["WordList"]
+            }
+        except ValueError as e:
+            raise ValueError(f"Invalid config values: {e}")
+         #Store raw responses as {path:response}
+        self.op_results: Dict[str, Any] = {}
+        #Track visited URLs to prevent duplicate crawling
+        self.visited_urls = set()
+        #Track how many pages have been brute forced
+        self.page_count = int(0)
+
+    def reset(self):
+        self.config = None
+        self.config = self.default_config
+        self.op_results = {} #reset operation results
+        self.visited_urls = set() #reset curr list of visited urls
+        self.page_count = 0 #reset pages count
+
+    def get_data(self):
+        return self.op_results
+    
+    def get_links(self):
+        return self.visited_urls
+    
+    def bruteForcer(self, word):
+        curr_dir =  self.config['TargetURL']+"/"+word
+        response, status_code = send_get_request(curr_dir, 0, self.page_count, 1, "", "") 
+        #the 1 in the line above is page limit, this will just get ignored because the page limit for this should be the ammount of words in the wordlist 
+        if response is None or status_code is None:
+            print(f"[ERROR] Failed to connect to {curr_dir}")
+            return
+        soupText = BeautifulSoup(response, "html.parser")
+        text = soupText.get_text()
+
+        self.op_results[curr_dir] = response, status_code, len(re.sub(r"\s+", "", text)), len(re.findall(r'\b\w+\b', text))
+        self.visited_urls.add(curr_dir)
+        self.update_bruteForce_data(links=self.visited_urls, bruteForce_data=self.op_results)
+        
+
+    def start_brute_force(self):
+        for word in self.config['WordList']:
+            self.bruteForcer(word)
+
+    def update_bruteForce_data(self, links,bruteForce_data):
+        from api_endpoints import set_bruteForce_data, set_bruteForce_links
+        set_bruteForce_links(links)
+        set_bruteForce_data(bruteForce_data)
+        print(f"Updated bruteForcer data for:")
