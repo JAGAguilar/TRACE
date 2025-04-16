@@ -37,10 +37,10 @@
                 <td class="running-result-ID">{i}</td>
                 <td class="running-result-URL">{node.ip}</td>
                 <td class="running-result-title">{node.path}</td>
-                <td class="running-result-word-count">120</td>
-                <td class="running-result-character-count">120234</td>
-                <td class="running-result-links-found">123</td>
-                <td class="running-result-character-error">False</td>
+                <td class="running-result-word-count">{node.word_count}</td>
+                <td class="running-result-character-count">{node.char_count}</td>
+                <td class="running-result-links-found">{node.links_found}</td>
+                <td class="running-result-character-error">{node.status_code === 200 ? "False" : "True"}</td>
             </tr>
             {/each}
         </tbody>

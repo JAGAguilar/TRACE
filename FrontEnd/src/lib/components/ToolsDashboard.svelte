@@ -10,8 +10,7 @@
 			color: "#ccc",
 			tooltip: "Tests HTTP methods and headers for unexpected behavior",
 			action: "Set Up",
-			enabled: true,
-			callback: ()=> {goto("/tools/HTTPRequests")}
+			enabled: false
 		},
 		{
 			name: "SQL Injection",
@@ -39,7 +38,8 @@
 			color: "#ccc",
 			tooltip: "Attempts brute force attacks",
 			action: "Set Up",
-			enabled: false
+			enabled: true,
+			callback: ()=>{goto("/tools/brute-forcer")}
 		},
 		{
 			name: "Intruder",

@@ -3,11 +3,9 @@
 
     let props = $props()
     let currentCount = props.currentCount
-    let total = $state()
+    let total = props.total
     let progress = $state()
-    onMount(()=>{
-        total = sessionStorage.getItem('crawlerPageLimit') ? sessionStorage.getItem('crawlerPageLimit') : 0
-    })
+
     $effect(()=>{progress = total > 0 ? (currentCount / total) * 100 : 0;})
 
 </script>

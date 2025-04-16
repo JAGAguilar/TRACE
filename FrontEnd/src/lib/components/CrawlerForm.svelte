@@ -97,7 +97,7 @@
 {:else}
 	{#if res}
 		<h1>Crawling complete</h1>
-		<button on:click={() => goto(`/tools/tree-graph`)}> Show Tree Graph</button>
+		<button on:click={() => goto(`/tools/treeGraph`)}> Show Tree Graph</button>
 	{:else}
 		<h1>Crawling...</h1>
 	{/if}

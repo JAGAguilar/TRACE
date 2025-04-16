@@ -51,6 +51,7 @@
 			PageLimit: config.PageLimit,
 			WordList: config.WordList
 		};
+		sessionStorage.setItem("fuzzerPageLimit", config.PageLimit);
 		try {
 			const res = await fetch("http://127.0.0.1:8000/fuzzer", {
 				method: "POST",
@@ -116,6 +117,13 @@
 		placeholder="Content Length"
 		title="Specify content length filters"
 		bind:value={config.FilterContentLength}
+	/>
+
+	<input
+		type="text"
+		placeholder="page limit"
+		title="Specify how many pages should be queried"
+		bind:value={config.PageLimit}
 	/>
 
 	<button type="submit" disabled={!startEnabled}>Start</button>

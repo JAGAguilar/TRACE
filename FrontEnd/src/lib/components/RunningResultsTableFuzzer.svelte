@@ -23,9 +23,9 @@
         <tr class="running-result" transition:slide>
             <td class="running-result-ID">{i}</td>
             <td class="running-result-response">{values[1]}</td>
-            <td class="running-result-lines">120</td>
-            <td class="running-result-word-count">120</td>
-            <td class="running-result-character-count">120234</td>
+            <td class="running-result-lines">{values[2]}</td>
+            <td class="running-result-word-count">{values[3]}</td>
+            <td class="running-result-character-count">{values[3]}</td>
             <td class="running-result-payload">{link}</td>
             <td class="running-result-character-error">{values[1].toString().startsWith("4")}</td>
         </tr>
