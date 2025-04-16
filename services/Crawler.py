@@ -10,6 +10,7 @@ from models.DirectoryTreeCreator import DirectoryTreeCreator
 
 
 class Crawler:
+	MAX_LINKS_PER_PAGE = 1000
 	config = dict()
 	default_config = {
 		"TargetURL": "www.example.com",
@@ -226,19 +227,15 @@ class Crawler:
 	def get_valid_links(self, response: str, curr_dir):
 		soup = BeautifulSoup(response, 'html.parser')
 		links = [a.get('href') for a in soup.find_all('a', href=True)]
+		links = links[:self.MAX_LINKS_PER_PAGE]
 		links = [link for link in links if not link.startswith("#")]
-		page_count = 0
 		valid_links = []
 		for link in links:
-			if page_count >= self.config['PageNumberLimit']:
-				return valid_links
-
 			parsed = urlparse(link)
 			if parsed.scheme in ["http", "https"]:
 				valid_links.append(link)
 			elif parsed.scheme == "":
 				valid_links.append(urljoin(curr_dir, link))
-			page_count += 1
 		print("valid links", valid_links)
 		return valid_links
 
