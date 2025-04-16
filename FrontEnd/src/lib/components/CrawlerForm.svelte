@@ -37,7 +37,7 @@
 			if (!response.ok) throw new Error(`Server error: ${response.status}`);
 
 			res = await response.json();
-			await goto(`/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
+			await goto(`/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
 		} catch (error) {
 			console.error("Error starting crawler:", error);
 			crawling = false;
@@ -97,7 +97,7 @@
 {:else}
 	{#if res}
 		<h1>Crawling complete</h1>
-		<button on:click={() => goto(`/treeGraph`)}> Show Tree Graph</button>
+		<button on:click={() => goto(`/tools/tree-graph`)}> Show Tree Graph</button>
 	{:else}
 		<h1>Crawling...</h1>
 	{/if}

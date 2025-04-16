@@ -112,7 +112,7 @@
       responseStore.set(data);
 
 
-      goto("/HTTPRequests/run");
+      goto("/tools/HTTPRequests/run");
     } catch (error) {
       console.error("Request failed", error);
       alert("Request failed: " + error);

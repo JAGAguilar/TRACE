@@ -10,12 +10,12 @@
     </div>
     <div class="side-bar-section mid">
     <button class="side-bar-button" aria-label="Tools button" type="button">
-        <a class="side-bar-logo-link" href="/tools" aria-label="tools button">
+        <a class="side-bar-logo-link" href="/tools/tools-dashboard" aria-label="tools button">
             <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/hammer.svg" alt="Tools logo">
         </a>
     </button>
     <button class="side-bar-button" aria-label="network tree button">
-        <a class="side-bar-logo-link" href="/treeGraph">
+        <a class="side-bar-logo-link" href="/tools/tree-graph">
            <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/folder-tree.svg" alt="Network Tree logo">
         </a>
     </button>

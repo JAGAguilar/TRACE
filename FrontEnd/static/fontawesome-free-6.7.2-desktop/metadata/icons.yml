@@ -35282,7 +35282,7 @@ screwdriver:
 screwdriver-wrench:
   aliases:
     names:
-      - tools
+      - tools-dashboard
     unicodes:
       secondary:
         - 10f7d9
@@ -35308,7 +35308,7 @@ screwdriver-wrench:
       - repair
       - screwdriver
       - settings
-      - tools
+      - tools-dashboard
       - wrench
   styles:
     - solid

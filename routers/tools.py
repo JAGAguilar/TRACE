@@ -89,7 +89,7 @@ class ClientRequest(BaseModel):
 
 @router.post("/send")
 async def send_client_request(client_request: ClientRequest):
-    print("Endpoint /tools/send received client_request:")
+    print("Endpoint /tools-dashboard/send received client_request:")
     print(client_request.dict())
     
     req_manager = RequestManager()
@@ -108,7 +108,7 @@ async def send_client_request(client_request: ClientRequest):
         raise HTTPException(status_code=500, detail=str(e))
     
     response = client.receive_response()
-    print("Endpoint /tools/send sending final response:")
+    print("Endpoint /tools-dashboard/send sending final response:")
     print("  Status:", response.status_code)
     print("  Headers:", response.headers)
     print("  Body:", response.body)

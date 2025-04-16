@@ -13,7 +13,7 @@
   };
 
   function handleSubmit() {
-    goto('/sql-injection/running');
+    goto('/tools/sql-injection/running');
   }
 </script>
 
