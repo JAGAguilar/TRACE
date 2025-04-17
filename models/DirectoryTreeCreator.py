@@ -1,5 +1,5 @@
-from backend.Tree import Tree
-from backend.utils import getURL, getIP, getLinkFound, \
+from models.Tree import Tree
+from services.utils import getURL, getIP, getLinkFound, \
     getCharCount, getWordCount, getStatusCode  # helper functions that did not really belong in this class
 
 """
