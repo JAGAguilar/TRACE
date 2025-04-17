@@ -47,7 +47,7 @@
             validate();
             if (Object.keys(errors).length > 0) return;
             console.log("Wordlist submitted:", wordlistConfig);
-            goto("/wordlist/results");
+            goto("/tools/wordlist/results");
         }
     </script>
     
