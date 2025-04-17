@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import analysts, lead_analysts, role_manager, webtree, request_manager, api_endpoints
+from routers import analysts, lead_analysts, role_manager, webtree, request_manager, api_endpoints, tools
 from routers import Project, ProjectManager, User, DbEnumerator
 
 
@@ -23,6 +23,8 @@ app.include_router(role_manager.router, prefix="/role_manager", tags=["role_mana
 app.include_router(webtree.router, prefix="/webtree", tags=["webtree"])
 # Include the new request manager router
 app.include_router(request_manager.router, prefix="/request_manager", tags=["request_manager"])
+
+app.include_router(tools.router, prefix="/tools")
 
 app.include_router(Project.router)
 app.include_router(ProjectManager.router)
