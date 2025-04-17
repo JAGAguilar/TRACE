@@ -49,19 +49,23 @@ def get_all_projects():
 
 def get_user_by_initials(initials: str):
     with driver.session() as session:
+        # Check if user already exists
+        result = session.run("MATCH (u:User {name: $name}) RETURN u", name=initials)
+        user = result.single()
+        if user:
+            return {"id": user["u"]["id"], "name": user["u"]["name"], "role": user["u"]["role"]}
+
+        # Get max existing ID and increment
         result = session.run("MATCH (u:User) RETURN MAX(u.id) AS maxId")
         max_id = result.single()["maxId"] or 0
-        new_id = max_id + 1
+        return max_id + 1  # Return new ID
 
+def create_user_node(user_id: int, name: str, role: str):
+    with driver.session() as session:
         session.run(
             "CREATE (u:User {id: $id, name: $name, role: $role})",
-            id=new_id, name=initials, role=role
+            id=user_id, name=name, role=role
         )
-        return new_id
-
-def create_user_node(initials: str, role: str) -> int:
-    with driver.session() as session:
-        session.run("MERGE (u:User {id: $id}) SET u.name = $name", id=user_id, name=name)
 
 def verify_user(user_id: int, name: str):
     with driver.session() as session:
