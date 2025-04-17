@@ -26,7 +26,7 @@
 		let startTime = performance.now();
 		intervalId = setInterval(async () => {
 			try {
-				const response = await fetch("http://127.0.0.1:8000/bruteforce/data");
+				const response = await fetch("http://127.0.0.1:8000/bruteForce/data");
 				const data = await response.json();
 				currTime = performance.now() - startTime;
 

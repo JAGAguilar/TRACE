@@ -48,14 +48,14 @@
 		};
 
 		try {
-			const res = await fetch("http://127.0.0.1:8000/bruteforce", {
+			const res = await fetch("http://127.0.0.1:8000/bruteForce", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)
 			});
 
 			if (!res.ok) throw new Error("Brute force scan failed");
-			goto("/tools/brute-force/run");
+			goto("/tools/brute-forcer/run");
 		} catch (err) {
 			console.error(err);
 		}

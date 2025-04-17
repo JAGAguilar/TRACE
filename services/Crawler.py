@@ -140,10 +140,12 @@ class Crawler:
 	def start_crawl(self):
 		self.tree_creator.reset()
 		curr_dir = self.config["TargetURL"]
-		response, response_status = self.send_request(curr_dir)
-		links = self.get_valid_links(response, curr_dir)
+		self.client.send_request(curr_dir,None, "GET", {'User-Agent': self.config['UserAgent']})
+		response = self.client.receive_response()
+		response_status = response.status_code
+		links = self.get_valid_links(response.body, curr_dir)
 
-		soupText = BeautifulSoup(response, "html.parser")
+		soupText = BeautifulSoup(response.body, "html.parser")
 		text = soupText.get_text()
 		parent_node = {
 			"url": curr_dir,
@@ -154,7 +156,7 @@ class Crawler:
 			"links_found": len(links),
 			"status_code": response_status
 		}
-		self.process_response(response, parent_node, curr_dir, depth_count=0)
+		self.process_response(response.body, parent_node, curr_dir, depth_count=0)
 
 	def process_response(self, response, parent_node, curr_dir, depth_count=0):
 		print(f"Depth: {depth_count}, URL: {curr_dir}")
@@ -208,16 +210,17 @@ class Crawler:
 			return None, None
 		time.sleep(self.config['RequestDelay'] / 1000)
 		try:
-			req = self.client.send_request(curr_dir, None, "GET", {'User-Agent': self.config['UserAgent']})
+			self.client.send_request(curr_dir, None, "GET", {'User-Agent': self.config['UserAgent']})
+			req = self.client.receive_response()
 			if req.status_code == 200:
 				print(f"Currently crawling: {curr_dir}")
-				self.op_results[curr_dir] = req.text
+				self.op_results[curr_dir] = req.body
 				self.visited_urls.add(curr_dir)
 				self.page_count += 1
 				if self.tree_creator.tree.root is not None:
 					self.update_crawler_data(self.visited_urls,
 											 self.tree_creator.get_tree_map(self.tree_creator.tree.root))
-				return req.text, req.status_code
+				return req.body, req.status_code
 			else:
 				print(f"[ERROR] Failed to access {curr_dir}: {req.status_code}")
 		except Exception as e:

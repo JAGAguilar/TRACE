@@ -6,11 +6,15 @@ from pydantic import BaseModel
 from typing import Dict, Any, Optional
 
 from starlette.responses import JSONResponse
+
+from services.HTTPClient import RequestManager, ProxyServer, HTTPClient
 from services.logger import Logger
 from services.Crawler import Crawler
 from services.Fuzzer import Fuzzer
 from services.BruteForce import BruteForce
 from services.mdp3 import WebScraper, nlp_subroutine, CredentialGeneratorMDP
+from services.neo4j_service import create_results_bruteforce, create_results_crawler, create_results_fuzzer, get_latest_bruteforce_results_by_project_id, get_latest_crawler_results_by_project_id, get_latest_fuzzer_results_by_project_id
+import uuid
 
 router = APIRouter()
 logger = Logger()
@@ -51,13 +55,11 @@ class FuzzerConfig(BaseModel):
 
 class BruteForceConfig(BaseModel):
 	TargetURL: str
-	HTTPMethod: str
-	TopLevelDirectory: str
-	HideStatusCode: list
-	ShowOnlyStatusCode: list
+	TopLevelDirectory: Optional[str]
+	HideStatusCode: list[str]
+	ShowOnlyStatusCode: list[str]
 	FilterContentLength: int
-	WordList: list
-
+	WordList: list[str]
 
 @router.post("/fuzzer")
 async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks):
@@ -69,10 +71,10 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks)
 			fuzzer_data = None
 			fuzzer_links = None
 			print("Received config: ", config)
-			if config:
-				fuzzer = Fuzzer(config.model_dump())
-			else:
-				fuzzer = Fuzzer()
+			req_manager = RequestManager()
+			proxy_server = ProxyServer()
+			client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
+			fuzzer = Fuzzer(config.model_dump(), client)
 
 			fuzzer.start()
 			fuzzer_data = None  # I don't know what is supposed to go here
@@ -94,7 +96,10 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks)
 def get_fuzzer_data():
 	global fuzzer_data, fuzzer_links, fuzzer
 	if fuzzer_data is None or fuzzer_links is None or fuzzer is None:
-		raise HTTPException(status_code=400, detail="No data available")
+		fuzzer_data = get_latest_fuzzer_results_by_project_id()
+		if fuzzer_data is None:
+			raise HTTPException(status_code=400, detail="No data available")
+		return fuzzer_data
 	elif len(fuzzer_links) < fuzzer.config['PageLimit'] and operation_done is False:
 		total_data_count = len(fuzzer_links)
 		return JSONResponse(
@@ -105,6 +110,7 @@ def get_fuzzer_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
+	create_results_fuzzer(str(uuid.uuid4()), fuzzer_data)
 	return fuzzer_data
 
 
@@ -117,7 +123,7 @@ async def set_up_bruteForce(config: BruteForceConfig, background_tasks: Backgrou
 			global bruteForce_data, bruteForce_links, bruteForce, operation_done
 			bruteForce_data = None
 			bruteForce_links = None
-			print("Received config: ", config)
+			print("Received config: ", config.model_dump())
 			if config:
 				bruteForce = BruteForce(config.model_dump())
 			else:
@@ -143,6 +149,7 @@ async def set_up_bruteForce(config: BruteForceConfig, background_tasks: Backgrou
 def get_brute_force_data():
 	global bruteForce_data, bruteForce_links, bruteForce
 	if bruteForce_data is None or bruteForce_links is None or bruteForce is None:
+
 		raise HTTPException(status_code=400, detail="No data available")
 	elif operation_done is False:
 		total_data_count = len(bruteForce_links)
@@ -154,6 +161,7 @@ def get_brute_force_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
+	create_results_bruteforce(0, bruteForce_data)
 	return bruteForce_data
 
 
@@ -170,7 +178,10 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
 		global crawler_data, crawler_links, crawler, operation_done
 		crawler_data = None
 		crawler_links = None
-		crawler = Crawler(config.model_dump())
+		req_manager = RequestManager()
+		proxy_server = ProxyServer()
+		client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
+		crawler = Crawler(config.model_dump(), http_client=client)
 		crawler.start_crawl()
 		crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
 		crawler_links = crawler.getCrawlResults()
@@ -198,6 +209,7 @@ def get_crawler_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
+	create_results_crawler(0,crawler_data)
 	return crawler_data
 
 
