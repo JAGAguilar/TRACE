@@ -2,17 +2,14 @@
   import { onMount } from "svelte";
   import "$lib/styles/trace.css";
   import { goto } from "$app/navigation";
+  import { currentUser } from "$lib/stores/user";
+  import { get } from "svelte/store";
 
-  let name: string = "";
-  let user_id: string = "";
+  const user = get(currentUser);
+
   let message: string = "";
   let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
   let showDialog = false;
-  let adminMode = false;
-  let allowedUsers: { id: number; name: string }[] = [];
-
-  let newUserId = "";
-  let newUserName = "";
 
   // Project Manager fields
   let newProjectId = "";
@@ -32,39 +29,6 @@
 
   function removeFile(index: number) {
     uploadedFiles.splice(index, 1);
-  }
-
-  function setUser() {
-    const parsedId = parseInt(user_id);
-    const trimmedName = name.trim();
-
-    if (!trimmedName || isNaN(parsedId)) {
-      message = "❌ Please enter both a valid User ID and Name.";
-      return;
-    }
-
-    const found = allowedUsers.find(
-      (u) => u.id === parsedId && u.name.toLowerCase() === trimmedName.toLowerCase()
-    );
-
-    if (!found) {
-      message = "❌ User not recognized. Please contact an admin.";
-      return;
-    }
-
-    if (parsedId === 1 && !adminMode) {
-      const token = prompt("Enter admin token:");
-      if (token === "supersecret") {
-        adminMode = true;
-        message = `✅ Logged in as ${name} (Admin ID: ${user_id})`;
-      } else {
-        message = "❌ Invalid admin token.";
-        return;
-      }
-    } else {
-      message = `✅ Logged in as ${name} (ID: ${user_id})`;
-    }
-
   }
 
   async function createProject() {
@@ -125,41 +89,26 @@
   }
 
   async function openProject(projectId: string) {
-    if (!user_id) {
+    if (!user?.id) {
       message = "❌ Please log in first.";
       return;
     }
-    goto(`/project/${projectId}?requester_id=${user_id}`);
-  }
-
-  async function loadUsers() {
-    try {
-      const res = await fetch("http://localhost:8000/users");
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        allowedUsers = data;
-      } else {
-        console.warn("Unexpected user data", data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch users:", err);
-    }
+    goto(`/project/${projectId}?requester_id=${user.id}`);
   }
 
   onMount(() => {
-    loadUsers();
     loadProjects();
   });
 </script>
 
 
 <div>
-  <div class="user-section">
-    <label>User ID:<input type="number" bind:value={user_id} /></label>
-    <label>Name:<input type="text" bind:value={name} /></label><br><br>
-    <button on:click={setUser}>Set User</button>
-    {#if user_id && name}<p>Current User: <strong>{name} (ID: {user_id})</strong></p>{/if}
-  </div>
+  {#if user}
+    <p class="message">👤 Logged in as <strong>{user.name}</strong> (Role: {user.role})</p>
+  {:else}
+    <p class="message">❌ No user found. <a href="/role-selector">Select your role</a></p>
+  {/if}
+
 
   <div class="header-bar">
     <h1>TRACE System</h1>
@@ -225,9 +174,9 @@
         <tr>
           <th>Project Name</th>
           <th>Project ID</th>
-          <!-- <th>Last Edit</th> -->
           <th>Lead Analyst</th>
           <th>Locked Status</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
@@ -244,10 +193,12 @@
           <tr>
             <td>{project.name}</td>
             <td>{project.id}</td>
-            <!-- <td>{project.lastEdit}</td> -->
             <td>{project.owner}</td>
             <td>{project.isLocked ? "Locked" : "Unlocked"}</td>
-          </tr>
+            <td>
+              <button on:click={() => openProject(project.id)}>Open</button>
+            </td>
+          </tr>          
         {/each}
 
         <a href="/project-delete">
