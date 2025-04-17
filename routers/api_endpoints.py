@@ -110,7 +110,7 @@ def get_fuzzer_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	create_results_fuzzer(fuzzer_data, uuid.uuid4())
+	create_results_fuzzer(str(uuid.uuid4()), fuzzer_data)
 	return fuzzer_data
 
 
@@ -149,6 +149,7 @@ async def set_up_bruteForce(config: BruteForceConfig, background_tasks: Backgrou
 def get_brute_force_data():
 	global bruteForce_data, bruteForce_links, bruteForce
 	if bruteForce_data is None or bruteForce_links is None or bruteForce is None:
+
 		raise HTTPException(status_code=400, detail="No data available")
 	elif operation_done is False:
 		total_data_count = len(bruteForce_links)
@@ -160,7 +161,7 @@ def get_brute_force_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	# create_results_bruteforce(bruteForce_data, uuid.uuid4())
+	create_results_bruteforce(0, bruteForce_data)
 	return bruteForce_data
 
 
@@ -208,7 +209,7 @@ def get_crawler_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	# create_results_crawler(crawler_data, uuid.uuid4())
+	create_results_crawler(0,crawler_data)
 	return crawler_data
 
 

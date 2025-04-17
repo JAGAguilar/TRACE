@@ -148,7 +148,7 @@ def create_results_fuzzer(fuzzer_results_id: int, fuzzer_results: list):
                 fuzzer_results: $fuzzer_results,
             })
             """,
-            fuzzer_results_id=fuzzer_results_id,
+            results_id=fuzzer_results_id,
             fuzzer_results=json.dumps(fuzzer_results)
         )
 
@@ -161,7 +161,7 @@ def create_results_bruteforce(bruteforce_results_id: int, bruteforcer_results: l
                 bruteforcer_results: $bruteforcer_results
             })
             """,
-            bruteforce_results_id=bruteforce_results_id,
+            results_id=bruteforce_results_id,
             bruteforcer_results=json.dumps(bruteforcer_results)
         )
 
@@ -171,11 +171,11 @@ def create_results_crawler(crawler_results_id: int, crawler_results: list):
             """
             CREATE (u:Results {
                 id: $results_id,
-                crawler_results: $crawler_results,
+                crawler_results: $crawler_results
             })
             """,
-            crawler_results_id=crawler_results_id,
-            crawler_results=json.dumps(crawler_results),
+            results_id=crawler_results_id,
+            crawler_results=json.dumps(crawler_results)
         )
 
 def link_results_to_project(results_id: int, project_id: str):
