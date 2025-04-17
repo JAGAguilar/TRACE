@@ -9,13 +9,31 @@ class BruteForce:
     config = dict()
     default_config =  {
             "TargetURL": "www.example.com",
-            "HTTPMethod": "GET",
-            "topLevelDirectory": "www.example.com",
+            "TopLevelDirectory": "www.example.com",
             "HideStatusCode": [],
             "ShowOnlyStatusCode": [],
             "FilterContentLength": 1000,
             "WordList": ["username", "password", "search", "admin"],
         }
+#     TargetURL: "https://www.wikipedia.org/", TopLevelDirectory: "https://www.wikipedia.org",…}
+# FilterContentLength
+# : 
+# 0
+# HideStatusCode
+# : 
+# [""]
+# ShowOnlyStatusCode
+# : 
+# [""]
+# TargetURL
+# : 
+# "https://www.wikipedia.org/"
+# TopLevelDirectory
+# : 
+# "https://www.wikipedia.org/"
+# WordList
+# : 
+# ["alex", "carlos", "jose"]
     def __init__(self, config=None):
         if config is None:
             self.reset()
@@ -30,8 +48,7 @@ class BruteForce:
         try:
             self.config = {
                 "TargetURL": config["TargetURL"],
-                "HTTPMethod": config["HTTPMethod"],
-                "topLevelDirectory": config["topLevelDirectory"],
+                "TopLevelDirectory": config["TopLevelDirectory"],
                 "HideStatusCode": config["HideStatusCode"],
                 "ShowOnlyStatusCode": config["ShowOnlyStatusCode"],
                 "FilterContentLength": int(config["FilterContentLength"]),
@@ -79,7 +96,7 @@ class BruteForce:
             self.bruteForcer(word)
 
     def update_bruteForce_data(self, links,bruteForce_data):
-        from api_endpoints import set_bruteForce_data, set_bruteForce_links
+        from routers.api_endpoints import set_bruteForce_data, set_bruteForce_links
         set_bruteForce_links(links)
         set_bruteForce_data(bruteForce_data)
         print(f"Updated bruteForcer data for:")
