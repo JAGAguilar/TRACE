@@ -132,8 +132,6 @@
   <div class="header-bar">
     <h1>TRACE System</h1>
     <div class="nav-buttons">
-      <a href="/dbEnumerator"><button>Database Enumerator</button></a>
-      <a href="/sql-injection"><button>SQL Injection</button></a>
       <button on:click={() => showDialog = true}>+ Create Project</button>
       <button on:click={() => {
         const dataStr = JSON.stringify(projects, null, 2);
@@ -144,9 +142,9 @@
         a.download = "projects.json";
         a.click();
         URL.revokeObjectURL(url);
-      }}>Download JSON</button>
+      }}>Export</button>
       <label class="file-upload-label">
-        Choose JSON File
+        Import
         <input type="file" accept="application/json" on:change={(e) => {
           const input = e.target as HTMLInputElement;
           const file = input.files?.[0];

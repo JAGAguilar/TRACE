@@ -111,7 +111,7 @@
 </style>
 
 <div class="project-container">
-  <h1>📊 Project Dashboard</h1>
+  <h1>Project Dashboard</h1>
   <button on:click={goBack} style="margin-bottom: 1rem;">⬅️ Back to Projects</button>
 
   {#if loading}
@@ -123,7 +123,7 @@
       <h2>{project.name}</h2>
       <p><strong>Project ID:</strong> {project.id}</p>
       <p><strong>Owner:</strong> {project.owner}</p>
-      <p><strong>Locked:</strong> {project.isLocked ? "🔒 Locked" : "🔓 Unlocked"}</p>
+      <p><strong>Locked:</strong> {project.isLocked ? "Locked" : "Unlocked"}</p>
       <p><strong>Files:</strong> {project.files.length > 0 ? project.files.join(", ") : "No files"}</p>
       <p><strong>IP List:</strong></p>
       <ul>
@@ -132,10 +132,17 @@
         {/each}
       </ul>
 
+      <div style="margin-top: 1rem;">
+        <button on:click={() => goto(`/runTools?projectId=${projectId}&initials=${initials}`)}>
+          Run Tools for This Project
+        </button>
+      </div>
+      
+
       {#if project.owner === initials}
         <div class="lock-toggle">
           <button on:click={() => toggleLock(!project.isLocked)}>
-            {project.isLocked ? "🔓 Unlock Project" : "🔒 Lock Project"}
+            {project.isLocked ? "Unlock Project" : "Lock Project"}
           </button>
         </div>
       {/if}
