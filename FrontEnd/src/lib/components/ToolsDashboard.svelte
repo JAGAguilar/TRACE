@@ -10,7 +10,8 @@
 			color: "#ccc",
 			tooltip: "Tests HTTP methods and headers for unexpected behavior",
 			action: "Set Up",
-			enabled: false
+			enabled: true, 
+			callback: ()=>{goto("/tools/HTTPRequests")}
 		},
 		{
 			name: "SQL Injection",
