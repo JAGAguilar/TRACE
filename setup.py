@@ -107,84 +107,21 @@ def install_python_dependencies():
 
 def install_neo4j():
     print("\nSetting up Neo4j...")
-    if shutil.which("neo4j"):
-        print("Neo4j already found in PATH.")
-        return
-
-    system = platform.system()
-    print(f"Detected operating system: {system}")
-
-    if system == "Linux":
-        if shutil.which("apt-get"):
-            print("Attempting Neo4j installation via APT (Debian/Ubuntu)...")
-            try:
-                run_command(["wget", "-O", "-", "https://debian.neo4j.com/neotechnology.gpg.key"], stdout=subprocess.PIPE)
-                run_command(["sudo", "apt-key", "add", "-"], input=subprocess.PIPE.read().encode())
-                run_command(["sudo", "tee", "/etc/apt/sources.list.d/neo4j.list"], input=b"deb https://debian.neo4j.com stable 5\n")
-                run_command(["sudo", "apt", "update"])
-                run_command(["sudo", "apt", "install", "-y", "neo4j"])
-                print("Neo4j installed via APT.")
-            except Exception as e:
-                print(f"Warning: Failed to install Neo4j via APT: {e}")
-                print("Please install Neo4j manually.")
-        else:
-            print("Warning: No suitable package manager found for this Linux distribution to install Neo4j automatically.")
-            print("Please install Neo4j manually.")
-    elif system == "Darwin":
-        if shutil.which("brew"):
-            print("Attempting Neo4j installation via Homebrew (macOS)...")
-            try:
-                run_command(["brew", "update"])
-                run_command(["brew", "install", "neo4j"])
-                print("Neo4j installed via Homebrew.")
-            except Exception as e:
-                print(f"Warning: Failed to install Neo4j via Homebrew: {e}")
-                print("Please install Neo4j manually.")
-        else:
-            print("Warning: Homebrew not found. Please install Neo4j manually.")
-            print("Please install Neo4j manually.")
-    elif system == "Windows":
-        print("Windows detected. Automatic Neo4j installation is not directly supported by this script.")
-        print("Please download and install Neo4j Desktop from the official website.")
-    else:
-        print(f"Unsupported operating system: {system}. Please install Neo4j manually.")
+    print("Automatic Neo4j installation is not fully reliable on Kali Linux due to potential systemd and dependency issues.")
+    print("Please follow these steps to install Neo4j manually:")
+    print("1.  Download the Neo4j Debian package from the official website: https://neo4j.com/download-center/#releases")
+    print("2.  Install the package using dpkg:")
+    print("    `sudo dpkg -i <neo4j_package_name>.deb`")
+    print("3.  Fix any dependency issues (if any):")
+    print("    `sudo apt-get -f install`")
+    print("4.  Start the Neo4j service:")
+    print("    `sudo systemctl start neo4j`")
+    print("5.  Enable the Neo4j service to start on boot:")
+    print("    `sudo systemctl enable neo4j`")
 
 def start_neo4j_service():
-    print("\nStarting Neo4j service...")
-    system = platform.system()
-    if system == "Linux":
-        if shutil.which("systemctl"):
-            try:
-                run_command(["sudo", "systemctl", "start", "neo4j"])
-                run_command(["sudo", "systemctl", "enable", "neo4j"])
-                print("Neo4j service started and enabled.")
-            except Exception as e:
-                print(f"Warning: Failed to start Neo4j service via systemctl: {e}")
-                print("Please start Neo4j service manually.")
-        elif shutil.which("service"):
-            try:
-                run_command(["sudo", "service", "neo4j", "start"])
-                run_command(["sudo", "systemctl", "enable", "neo4j"]) # Try to enable anyway, might be a symlink
-                print("Neo4j service started and enabled (using 'service' command).")
-            except Exception as e:
-                print(f"Warning: Failed to start Neo4j service via service: {e}")
-                print("Please start Neo4j service manually.")
-        else:
-            print("Warning: Could not find 'systemctl' or 'service' to manage Neo4j. Please start the service manually.")
-    elif system == "Darwin":
-        if shutil.which("brew"):
-            try:
-                run_command(["brew", "services", "start", "neo4j"])
-                print("Neo4j service started via Homebrew.")
-            except Exception as e:
-                print(f"Warning: Failed to start Neo4j service via brew services: {e}")
-                print("Please start Neo4j service manually.")
-        else:
-            print("Warning: Neo4j service management via Homebrew not available. Please start the service manually.")
-    elif system == "Windows":
-        print("On Windows, Neo4j Desktop manages the server. Please start your Neo4j instance from the Neo4j Desktop application.")
-    else:
-        print("Warning: Could not automatically start Neo4j service. Please refer to the Neo4j documentation for instructions.")
+    # We've moved the service start instructions to install_neo4j() for Kali
+    pass
 
 def main():
     print("Starting TRACE setup...")
@@ -193,8 +130,8 @@ def main():
     install_npm()
     install_node_dependencies()
     install_python_dependencies()
-    install_neo4j()
-    start_neo4j_service()
+    install_neo4j()  # Now only provides manual instructions
+    # start_neo4j_service()  # Removed, instructions in install_neo4j
     print("\nTRACE setup complete! You should now be able to run TRACE.")
 
 if __name__ == "__main__":
