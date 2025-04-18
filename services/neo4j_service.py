@@ -208,23 +208,29 @@ def get_all_projects():
 
 def get_user_by_initials(initials: str):
     with driver.session() as session:
-        # Check if user already exists
         result = session.run("MATCH (u:User {name: $name}) RETURN u", name=initials)
-        user = result.single()
-        if user:
-            return {"id": user["u"]["id"], "name": user["u"]["name"], "role": user["u"]["role"]}
+        record = result.single()
+        if record:
+            user_node = record["u"]
+            return {
+                "id": user_node["id"],
+                "name": user_node["name"],
+                "role": user_node.get("role", "analyst")
+            }
+        return None  # clearly return None if not found
 
-        # Get max existing ID and increment
-        result = session.run("MATCH (u:User) RETURN MAX(u.id) AS maxId")
-        max_id = result.single()["maxId"] or 0
-        return max_id + 1  # Return new ID
 
-def create_user_node(user_id: int, name: str, role: str):
+def create_user_node(initials: str, role: str) -> int:
     with driver.session() as session:
+        result = session.run("MATCH (u:User) RETURN COALESCE(MAX(u.id), 0) + 1 AS newId")
+        new_id = result.single()["newId"]
+
         session.run(
             "CREATE (u:User {id: $id, name: $name, role: $role})",
-            id=user_id, name=name, role=role
+            id=new_id, name=initials, role=role
         )
+        return new_id
+
 
 def verify_user(user_id: int, name: str):
     with driver.session() as session:
@@ -265,12 +271,12 @@ def create_project_manager_node(pm: ProjectManager):
              dateRange=str(pm.dateRange),
              locked=pm.locked)
 
-def link_owner_to_project(user_id: int, project_id: str):
+def link_owner_to_project(initials: str, project_id: str):
     with driver.session() as session:
         session.run("""
-            MATCH (u:User {id: $user_id}), (p:Project {id: $project_id})
+            MATCH (u:User {name: $initials}), (p:Project {id: $project_id})
             MERGE (u)-[:OWNS]->(p)
-        """, user_id=user_id, project_id=project_id)
+        """, initials=initials, project_id=project_id)
 
 def get_project_node(project_id: str):
     with driver.session() as session:
@@ -315,7 +321,10 @@ def update_project_id(old_id: str, new_id: str):
 
 def update_project_lock(project_id: str, lock: bool):
     with driver.session() as session:
-        session.run("MATCH (p:Project {id: $id}) SET p.isLocked = $locked", id=project_id, locked=lock)
+        session.run("""
+            MATCH (p:Project {id: $id})
+            SET p.isLocked = $lock
+        """, id=project_id, lock=lock)
 
 def link_user_access_to_project(user_id: int, project_id: str):
     with driver.session() as session:
@@ -338,10 +347,7 @@ def get_all_users():
     
 def delete_project_node(project_id: str):
     with driver.session() as session:
-        session.run("""
-            MATCH (p:Project {id: $id})
-            DETACH DELETE p
-        """, id=project_id)
+        session.run("MATCH (p:Project {id: $id}) DETACH DELETE p", id=project_id)
 
 def delete_project_and_results(project_id: str):
     with driver.session() as session:
@@ -359,3 +365,29 @@ def user_owns_project(user_id: int, project_id: str) -> bool:
         record = result.single()
         return record and record["owns"]
 
+def get_recently_accessed_projects(user_id: int):
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (u:User {id: $user_id})-[:ACCESSED]->(p:Project)
+            RETURN p.id AS id, p.name AS name
+            ORDER BY p.name
+            LIMIT 5
+        """, user_id=user_id)
+        return [{"id": record["id"], "name": record["name"]} for record in result]
+    
+def log_user_project_access(user_id: int, project_id: str):
+    with driver.session() as session:
+        session.run("""
+            MATCH (u:User {id: $user_id}), (p:Project {id: $project_id})
+            MERGE (u)-[:ACCESSED]->(p)
+        """, user_id=user_id, project_id=project_id)
+
+
+def user_is_project_owner(initials: str, project_id: str) -> bool:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (u:User {name: $initials})-[:OWNS]->(p:Project {id: $project_id})
+            RETURN COUNT(p) > 0 AS isOwner
+        """, initials=initials, project_id=project_id)
+        record = result.single()
+        return record and record["isOwner"]

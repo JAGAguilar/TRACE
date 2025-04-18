@@ -1,17 +1,19 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import "$lib/styles/trace.css";
   import { goto } from "$app/navigation";
   import { currentUser } from "$lib/stores/user";
   import { get } from "svelte/store";
+  import "$lib/styles/trace.css";
 
   const user = get(currentUser);
 
-  let message: string = "";
-  let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
+  let message = "";
   let showDialog = false;
 
-  // Project Manager fields
+  let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
+  let recentProjects: { id: string; name: string }[] = [];
+
+  // Project creation fields
   let newProjectId = "";
   let newProjectName = "";
   let startDate = "";
@@ -22,9 +24,7 @@
 
   function handleFileUpload(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.files) {
-      uploadedFiles = Array.from(input.files);
-    }
+    if (input.files) uploadedFiles = Array.from(input.files);
   }
 
   function removeFile(index: number) {
@@ -33,127 +33,132 @@
 
   async function createProject() {
     if (!newProjectName || !startDate || !startTime || !leadAnalyst) {
-      message = "❌ Please fill all required fields.";
+      message = "Please fill all required fields.";
       return;
     }
 
-    try {
-      const projectPayload = {
-        name: newProjectName,
-        owner: leadAnalyst,
-        dateRange: [startDate, startDate],
-        files: uploadedFiles.map((file) => file.name),
-        description: projectDescription,
-        IPList: [],
-        isLocked: false,
-        id: newProjectId || Math.random().toString(36).substring(2, 8)
-      };
+    const payload = {
+      name: newProjectName,
+      owner: leadAnalyst,
+      dateRange: [startDate, startDate],
+      description: projectDescription,
+      files: uploadedFiles.map(f => f.name),
+      IPList: [],
+      isLocked: false,
+      id: newProjectId || Math.random().toString(36).substring(2, 8)
+    };
 
+    try {
       const res = await fetch("http://localhost:8000/project/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(projectPayload)
+        body: JSON.stringify(payload)
       });
 
       const data = await res.json();
       if (res.ok) {
-        message = `✅ ${data.message}`;
+        projects.push(payload);
         showDialog = false;
-        projects.push(projectPayload);
-        // Reset fields
-        newProjectId = "";
-        newProjectName = "";
-        leadAnalyst = "";
-        projectDescription = "";
-        startDate = "";
-        startTime = "";
-        uploadedFiles = [];
+        message = `${data.message}`;
+        resetCreateForm();
       } else {
-        message = `❌ ${data.detail || "Could not create project"}`;
+        message = `${data.detail || "Failed to create project."}`;
       }
-    } catch (err) {
-      message = "❌ Failed to connect to server.";
+    } catch {
+      message = "Failed to connect to server.";
     }
+  }
+
+  function resetCreateForm() {
+    newProjectId = "";
+    newProjectName = "";
+    startDate = "";
+    startTime = "";
+    leadAnalyst = "";
+    projectDescription = "";
+    uploadedFiles = [];
   }
 
   async function loadProjects() {
-    try {
-      const response = await fetch("http://localhost:8000/project");
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        projects = data;
-      }
-    } catch (err) {
-      console.error("Error loading projects:", err);
-    }
+    const res = await fetch("http://localhost:8000/project");
+    const data = await res.json();
+    if (Array.isArray(data)) projects = data;
   }
 
   async function openProject(projectId: string) {
-    if (!user?.id) {
-      message = "❌ Please log in first.";
+    if (!user || !user.id) {
+      message = "Please log in first.";
       return;
     }
-    goto(`/project/${projectId}?requester_id=${user.id}`);
+
+    try {
+      await fetch(`http://localhost:8000/project/${projectId}/access`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: user.id })
+      });
+    } catch {
+      console.warn("Access logging failed.");
+    }
+
+    goto(`/project/${projectId}?requester_id=${user.id}&initials=${user.name}`);
+
+  }
+
+  async function loadRecentProjects() {
+    if (!user?.id) return;
+    try {
+      const res = await fetch(`http://localhost:8000/project/recent?user_id=${user.id}`);
+      const data = await res.json();
+      if (Array.isArray(data)) recentProjects = data;
+    } catch (e) {
+      console.error("Failed to load recent projects.");
+    }
   }
 
   onMount(() => {
     loadProjects();
+    loadRecentProjects();
   });
 </script>
-
 
 <div>
   {#if user}
     <p class="message">👤 Logged in as <strong>{user.name}</strong> (Role: {user.role})</p>
   {:else}
-    <p class="message">❌ No user found. <a href="/role-selector">Select your role</a></p>
+    <p class="message">No user found. <a href="/role-selector">Select your role</a></p>
   {/if}
-
 
   <div class="header-bar">
     <h1>TRACE System</h1>
     <div class="nav-buttons">
-      <a href="/dbEnumerator"><button>Database Enumerator</button></a>
-      <a href="/sql-injection"><button>SQL Injection</button></a><br><br>
-
       <button on:click={() => showDialog = true}>+ Create Project</button>
-      
       <button on:click={() => {
         const dataStr = JSON.stringify(projects, null, 2);
         const blob = new Blob([dataStr], { type: "application/json" });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
+        const a = document.createElement("a");
         a.href = url;
         a.download = "projects.json";
         a.click();
         URL.revokeObjectURL(url);
-      }}>Download JSON</button>
-
+      }}>Export</button>
       <label class="file-upload-label">
-        Choose JSON File
+        Import
         <input type="file" accept="application/json" on:change={(e) => {
           const input = e.target as HTMLInputElement;
           const file = input.files?.[0];
           if (!file) return;
+
           const reader = new FileReader();
           reader.onload = (e) => {
             try {
-              const importedData = JSON.parse(e.target?.result as string);
-
-              const isValid = (typeof importedData.name === "string" &&
-                              typeof importedData.id === "string" &&
-                              typeof importedData.owner === "string" &&
-                              typeof importedData.isLocked === "boolean" &&
-                              Array.isArray(importedData.files) &&
-                              importedData.IPList.every((ip: string | any[]) => Array.isArray(ip) && ip.length === 2 && 
-                              typeof ip[0] === "string" && typeof ip[1] === "number")
-              )
-
-              if (isValid) {
-                projects = importedData;
-                message = "Projects imported successfully!";
+              const imported = JSON.parse(e.target?.result as string);
+              if (Array.isArray(imported)) {
+                projects = imported;
+                message = "Projects imported successfully.";
               } else {
-                message = "Invalid file format.";
+                message = "Invalid JSON format.";
               }
             } catch {
               message = "Failed to parse JSON.";
@@ -165,108 +170,77 @@
     </div>
   </div>
 
-  {#if message}<div class="message">{message}</div>{/if}
+  {#if message}
+    <div class="message">{message}</div>
+  {/if}
+
+  {#if recentProjects.length > 0}
+    <div class="recent-projects">
+      <h2>Recently Accessed Projects</h2>
+      <ul>
+        {#each recentProjects as proj}
+          <li>{proj.name} <button on:click={() => openProject(proj.id)}>Open</button></li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
 
   <div class="all-projects">
-    <h2>Projects</h2>
+    <h2>All Projects</h2>
     <table>
       <thead>
         <tr>
-          <th>Project Name</th>
-          <th>Project ID</th>
-          <th>Lead Analyst</th>
-          <th>Locked Status</th>
-          <th>Action</th>
+          <th>Name</th>
+          <th>ID</th>
+          <th>Lead</th>
+          <th>Status</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
-        {#if projects.length === 0}
+        {#each projects as p}
           <tr>
-            <td>N/A</td>
-            <td>N/A</td>
-            <!-- <td>{project.lastEdit}</td> -->
-            <td>N/A</td>
-            <td>N/A</td>
+            <td>{p.name}</td>
+            <td>{p.id}</td>
+            <td>{p.owner}</td>
+            <td>{p.isLocked ? "Locked" : "Unlocked"}</td>
+            <td><button on:click={() => openProject(p.id)}>Open</button></td>
           </tr>
-        {:else}
-          {#each projects as project}
-          <tr>
-            <td>{project.name}</td>
-            <td>{project.id}</td>
-            <td>{project.owner}</td>
-            <td>{project.isLocked ? "Locked" : "Unlocked"}</td>
-            <td>
-              <button on:click={() => openProject(project.id)}>Open</button>
-            </td>
-          </tr>          
         {/each}
-
-        <a href="/project-delete">
-          <button style="background-color: #dc2626; color: white; margin-top: 1rem;">
-            Manage/Delete Projects
-          </button>
-        </a>
-      
-        {/if}
       </tbody>
     </table>
+    <a href="/project-delete">
+      <button style="background-color: #dc2626; color: white; margin-top: 1rem;">
+        Manage/Delete Projects
+      </button>
+    </a>
   </div>
 
-  <!-- Modal UI -->
-{#if showDialog}
-<div class="modal">
-  <div class="modal-content">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-      <h3>Create Project</h3>
-      <button on:click={() => showDialog = false} style="font-size: 1.2rem;">✖</button>
-    </div>
+  {#if showDialog}
+    <div class="modal">
+      <div class="modal-content">
+        <h3>Create Project</h3>
+        <button on:click={() => showDialog = false} style="float: right;">✖</button>
+        <label>Project Name: <input type="text" bind:value={newProjectName} /></label>
+        <label>Start Date: <input type="date" bind:value={startDate} /></label>
+        <label>Start Time: <input type="time" bind:value={startTime} /></label>
+        <label>Lead Analyst Initials: <input type="text" bind:value={leadAnalyst} /></label>
+        <label>Description: <textarea bind:value={projectDescription}></textarea></label>
+        <label>File Upload: <input type="file" multiple on:change={handleFileUpload} /></label>
 
-    <div class="form-container">
-      <label>
-        Project Name (required):
-        <input type="text" bind:value={newProjectName} placeholder="Project Name" required />
-      </label>
+        {#if uploadedFiles.length > 0}
+          <ul>
+            {#each uploadedFiles as file, i}
+              <li>{file.name} <button on:click={() => removeFile(i)}>🗑️</button></li>
+            {/each}
+          </ul>
+        {/if}
 
-      <label>
-        Start Date (required):
-        <input type="date" bind:value={startDate} required />
-      </label>
-
-      <label>
-        Start Time (required):
-        <input type="time" bind:value={startTime} required />
-      </label>
-
-      <label>
-        Lead Analyst Initials (required):
-        <input type="text" bind:value={leadAnalyst} placeholder="e.g. JD" required />
-      </label>
-
-      <label>
-        Project Description (optional):
-        <textarea bind:value={projectDescription} placeholder="Enter description..."></textarea>
-      </label>
-
-      <label>
-        File Upload (optional):
-        <input type="file" multiple on:change={handleFileUpload} />
-      </label>
-
-      {#if uploadedFiles.length > 0}
-        <ul>
-          {#each uploadedFiles as file, index}
-            <li>{file.name} <button on:click={() => removeFile(index)}>🗑️</button></li>
-          {/each}
-        </ul>
-      {/if}
-
-      <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
-        <button on:click={() => showDialog = false}>Cancel</button>
-        <button on:click={createProject}>Create</button>
+        <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
+          <button on:click={() => showDialog = false}>Cancel</button>
+          <button on:click={createProject}>Create</button>
+        </div>
       </div>
     </div>
-  </div>
-</div>
-{/if}
-
+  {/if}
 </div>

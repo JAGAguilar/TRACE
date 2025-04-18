@@ -31,10 +31,10 @@
       if (!confirmDelete) return;
   
       try {
-        const res = await fetch(`http://localhost:8000/project-manager/${id}/delete?requester_id=${user.id}`, {
+        const res = await fetch(`http://localhost:8000/project-manager/${id}/delete?initials=${encodeURIComponent(user.name)}`, {
           method: "DELETE"
         });
-  
+
         const data = await res.json();
   
         if (res.ok) {

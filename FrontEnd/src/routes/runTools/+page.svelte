@@ -240,7 +240,7 @@ import { goto } from '$app/navigation';
     </div>
     <div class="tool-right">
       <button>Info</button>
-      <button>Set Up</button>
+      <a href="/tools/sql-injection"><button>Set Up</button></a>
     </div>
   </div>
 
@@ -293,6 +293,24 @@ import { goto } from '$app/navigation';
       <button>Set Up</button>
     </div>
   </div>
+
+  <!-- DB Enumerator row -->
+  <div class="tool-row">
+    <div class="tool-left">
+      <div class="status-icon ready"></div>
+      <div class="tool-info">
+        <div class="tool-name">DB Enumerator</div>
+        <div class="tooltip">
+          Enumerates the structure and metadata of the backend database.
+        </div>
+      </div>
+    </div>
+    <div class="tool-right">
+      <button>Info</button>
+      <button on:click={() => goto("/tools/dbEnumerator")}>Set Up</button>
+    </div>
+  </div>
+
 
   <!-- Crawler row -->
   <div class="tool-row">

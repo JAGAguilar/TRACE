@@ -1,24 +1,23 @@
-import csv
-import os
 import random
 import re
-import time
 from collections import defaultdict
+import numpy as np
 from typing import Dict, List, Tuple, Set
-
+import csv
+csv.field_size_limit(10**6)
+import os
+import time
 import requests
-import unicodedata  # added myself
+import unicodedata #added myself
 from bs4 import BeautifulSoup
-
-
 #TODO: extend stopwords/ extend filtered words list to exclude words < len() == 4 but not for acronyms. Also attempt to split hyphenated words.
 #Natural Language Processing routine that cleans CSV text 
-def nlp_subroutine(csv_path: str):
+def nlp_subroutine(csv_path: str, characters=True, numbers=True, symbols=True):
     stopwords = {
         "the", "this", "that", "these", "those",  
         "each", "every", "either", "neither",     
         "which", "what", "whose", "who", "whom"
-        } 
+    }
     if not os.path.exists(csv_path):
         raise FileNotFoundError(f"CSV file not found: {csv_path}")
     cleaned_rows = []
@@ -29,19 +28,32 @@ def nlp_subroutine(csv_path: str):
             raise ValueError("CSV must contain columns: id, content, url")
         for row in reader:
             text = row["content"] if row["content"] else ""
-            # #Start of edit for separating hyphens
+            #Start of edit for separating hyphens
             text = unicodedata.normalize("NFKC", text)
-            # Replace hyphenated words with comma-separated
-            text = re.sub(r"(\w+)-(\w+)", r"\1, \2", text) #result  = re.sub(r"(\w+)-(\w+)", r"\1, \2", text)#Original
-            # while "-" in result:  # Repeat until all hyphens are replaced
-            #     result = re.sub(r"(\w+)-(\w+)", r"\1, \2", result)
-            # text = result 
-            # #End of separating hypens Failure lead to taking too long, potentially infinite loop
-            words = re.findall(r"\w+", text, flags=re.IGNORECASE) #original
+            text = re.sub(r"(\w+)-(\w+)", r"\1, \2", text) # example: "miki-silva" becomes "miki, silva"
+            words = re.findall(r"\w+", text, flags=re.IGNORECASE) #e xample: "Hello! I'm Miki" gives ["Hello", "I", "m", "Miki"]
+
+            ascii_words = []
+            for word in words:
+                try:
+                    word.encode('ascii')
+                    ascii_words.append(word)
+                except UnicodeEncodeError:
+                    pass # Skip word if it contains non-ASCII characters
+            words = ascii_words
             filtered_words = [
                 word for word in words
-                if word.lower() not in stopwords and (len(word)>= 4 or word.isupper())#added word length and acronym catch
+                if word.lower() not in stopwords
+                and (len(word) >= 4 or word.isupper())
+                and (  # filter whatever the users chooses as well
+                    (characters and word.isalpha())
+                    or (numbers and word.isdigit())
+                    or (symbols and not word.isalnum())
+                )
             ]
+            # for word in filtered_words:
+            #     print(word)
+            # exit(0)
             cleaned_text = " ".join(filtered_words)
             row["content"] = cleaned_text
             cleaned_rows.append(row)
@@ -131,14 +143,14 @@ def load_wordlist(file_path: str) -> List[str]:
 # Class for managing the Markov Decision Process for generating credentials 
 # #defaults are in another file
 class CredentialMDP:
-    def __init__(self, order: int = 2, gamma: float = 0.9): #modify gamma and maybe order to increase password length
+    def __init__(self, order: int = 2, gamma: float = 0.8): #modify gamma and maybe order to increase password length
         self.order = order
         self.gamma = gamma
         self.q_values: Dict[str, Dict[Tuple[str, str], float]] = defaultdict(lambda: defaultdict(float))
         self.state_transitions: Dict[str, Dict[str, Set[str]]] = defaultdict(lambda: defaultdict(set))
         self.used_usernames: Set[str] = set()
-        self.epsilon = 0.1 #mess with this #this is what influences the greedy algorithm in choosing actions
-        self.learning_rate = 0.1 #mess with this #this is how small a step is taken in each iteration, usually the smaller the better but this can lead to some rediculous runtimes
+        self.epsilon = 0.8 #mess with this #this is what influences the greedy algorithm in choosing actions
+        self.learning_rate = 0.15 #mess with this #this is how small a step is taken in each iteration, usually the smaller the better but this can lead to some rediculous runtimes
         self.initial_states: List[str] = []
 
     # Calculate the strength of a password
@@ -167,6 +179,8 @@ class CredentialMDP:
             score += 0.2 #weight for starting with lowercase
         if not re.search(r'\s', username):
             score += 0.1 #weight for no spaces
+        if re.match(r'^\d', username):
+            score -= 0.5  # Strong penalty for starting with a number
         return score
 
     # Get the reward for a state-action pair
@@ -222,19 +236,25 @@ class CredentialMDP:
 
 # Class for generating credentials using Markov Decision Process
 class CredentialGeneratorMDP:
-    def __init__(self, csv_path: str, wordlist_path: str):
+    def __init__(self, csv_path: str, wordlist_path: str, chars: bool = True, symbols: bool = True, nums: bool =True, user_len: int = 5, pass_len: int = 10):
         try:
             self.web_text = load_web_text(csv_path)
             self.wordlists = load_wordlist(wordlist_path)
+            self.chars = chars
+            self.nums = nums
+            self.symbols = symbols
+            self.wordlists = self.apply_filters(self.wordlists)
+            # For viewing purposes only
+            # print(self.wordlists)
+            # print(self.web_text)
         except (FileNotFoundError, ValueError) as e:
             print(f"Error loading input files: {e}")
             self.web_text = csv_path
             self.wordlists = wordlist_path
-
         self.username_mdp = CredentialMDP(order=2)
         self.password_mdp = CredentialMDP(order=3)
-        self.min_username_length = 5
-        self.min_password_length = 10
+        self.min_username_length = user_len
+        self.min_password_length = pass_len
 
     # Preprocess text data
     def preprocess_text(self, text: str) -> List[str]:
@@ -244,6 +264,7 @@ class CredentialGeneratorMDP:
     # Build state transitions for username and password generation
     def build_state_transitions(self):
         username_data = set(self.preprocess_text(self.web_text) + self.wordlists)
+        username_data = set(self.apply_filters(list(username_data)))
         password_data = set(word for word in username_data if len(word) >= 8)
 
         for word in username_data:
@@ -264,6 +285,24 @@ class CredentialGeneratorMDP:
                 if i == 0:
                     self.password_mdp.initial_states.append(state)
 
+    def apply_filters(self, text_list: list) -> list:
+        filtered_list = []
+        for text in text_list:
+            filtered_text = ""
+            for char in text:
+                include = True
+                if not self.chars and char.isalpha():
+                    include = False
+                if not self.nums and char.isdigit():
+                    include = False
+                if not self.symbols and not char.isalnum():
+                    include = False
+                if include:
+                    filtered_text += char
+            filtered_list.append(filtered_text)
+        return filtered_list
+
+
     # Generate a username and password pair
     def generate_credential(self) -> Tuple[str, str]:
         # Generate username
@@ -283,7 +322,8 @@ class CredentialGeneratorMDP:
             self.username_mdp.update_q_value(state, action, next_char, next_state, reward)
             state = next_state
 
-        username = f"{username}{random.randint(1, 999)}"
+        if self.nums:
+            username = f"{username}{random.randint(1, 999)}"
         self.username_mdp.used_usernames.add(username)
 
         # Generate password
@@ -303,14 +343,76 @@ class CredentialGeneratorMDP:
             self.password_mdp.update_q_value(state, action, next_char, next_state, reward)
             state = next_state
 
-        password = self.enhance_password(password)
+        # if username or password does not meet min length requirement at this point, add random characters:
+
+        # apply filters here
+        alphabetic = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+        numerical = '0123456789'
+        special = "!@#$%^&*()_+-=[]}{|<>?/"
+
+        character_types = []
+
+        if self.chars:
+            character_types.append(alphabetic)
+
+        if self.nums:
+            character_types.append(numerical)
+
+        if self.symbols:
+            character_types.append(special)
+
+        if not character_types:
+            raise ValueError(f"Invalid call to 'generate_credential()' (no filters were selected)")
+
+        while len(username) < self.min_username_length:
+            char_type = random.choice(character_types)
+            char_selection = random.choice(char_type)
+            username += char_selection
+
+        while len(password) < self.min_password_length:
+            char_type = random.choice(character_types)
+            char_selection = random.choice(char_type)
+            password += char_selection
+
+        password = self.enhance_password(password)  # might increase password length, but this is okay
         return username, password
 
     # Enhance the generated password
     def enhance_password(self, password: str) -> str:
-        enhanced = password.capitalize()
-        enhanced = f"{enhanced}{random.choice('!@#$%^&*')}{random.randint(0, 9)}"
-        return enhanced
+        enhanced = list(password)
+        if self.chars:
+            letter_inserts = random.randint(1,4)
+            letter_indices = [i for i, char in enumerate(enhanced) if char.isalpha()]
+            num_of_cases = random.randint(1, min(3, len(letter_indices)))
+            indices_sample = random.sample(letter_indices,num_of_cases)
+            for i in indices_sample:
+                if enhanced[i].islower():
+                    enhanced[i] = enhanced[i].upper()
+                else:
+                    enhanced[i] = enhanced[i].lower()
+            if letter_indices and not any(enhanced[i].isupper for i in letter_indices):
+                randomindex = random.choice(letter_indices)
+                enhanced[randomindex] = enhanced[randomindex].upper()
+            for _ in range(letter_inserts):
+                letter = random.choice('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ')
+                insert_pos = random.randint(0,len(enhanced))
+                enhanced.insert(insert_pos,letter)
+        
+        if self.nums:
+            insert_numbers = random.randint(1,4)
+            for _ in range(insert_numbers):
+                digit = str(random.randint(0,9))
+                insert_pos = random.randint(0,len(enhanced))
+                enhanced.insert(insert_pos,digit)
+        if self.symbols:
+            special_chars = "!@#$%^&*()_+-=[]}{|<>?/"
+            insert_specials = random.randint(1,4)
+            for _ in range(insert_specials):
+                char = random.choice(special_chars)
+                insert_pos = random.randint(0,len(enhanced))
+                enhanced.insert(insert_pos,char)
+        
+        return "".join(enhanced)
 
     # Generate multiple credentials
     def generate_credentials(self, count: int = 10) -> List[Tuple[str, str]]:
@@ -334,11 +436,17 @@ def main():
     scraper = WebScraper(urls)
     scraper.generate_csv(csv_path)
 
-    #Use NLP routine to clean CSV file
-    nlp_subroutine(csv_path)
+    # Testing variables but we have made passwords work for these values 
+    # Though I am not happy with the output of the values after filtering
+    words = False
+    Numbers = False
+    Symbols = True
+    userlen = 10
+    passlen = 15
+    nlp_subroutine(csv_path,words, Numbers, Symbols)
     
     try:
-        generator = CredentialGeneratorMDP(csv_path, wordlist_path)
+        generator = CredentialGeneratorMDP(csv_path, wordlist_path,words,Symbols,Numbers,userlen,passlen)
         credentials = generator.generate_credentials(15)
         print("\nGenerated Credentials:")
         for username, password in credentials:
