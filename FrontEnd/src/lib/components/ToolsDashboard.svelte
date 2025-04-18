@@ -86,7 +86,7 @@
 			<div class="tool-actions">
 				<div class="tooltip-wrapper">
 					<button class="info-btn" data-tooltip={tool.tooltip}>
-						<img class="info-logo" src="./fontawesome-free-6.7.2-desktop/svgs/regular/circle-question.svg" alt="Info">
+						<img class="info-logo" src="/fontawesome-free-6.7.2-desktop/svgs/regular/circle-question.svg" alt="Info">
 					</button>
 				</div>
 				<button class="action-btn" disabled={!tool.enabled} onclick={tool.callback}>{tool.action}</button>

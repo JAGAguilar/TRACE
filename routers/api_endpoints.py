@@ -110,7 +110,7 @@ def get_fuzzer_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	create_results_fuzzer(str(uuid.uuid4()), fuzzer_data)
+	create_results_fuzzer(int(uuid.uuid4()), fuzzer_data)
 	return fuzzer_data
 
 
@@ -149,8 +149,10 @@ async def set_up_bruteForce(config: BruteForceConfig, background_tasks: Backgrou
 def get_brute_force_data():
 	global bruteForce_data, bruteForce_links, bruteForce
 	if bruteForce_data is None or bruteForce_links is None or bruteForce is None:
-
-		raise HTTPException(status_code=400, detail="No data available")
+		bruteForce_data = get_latest_bruteforce_results_by_project_id()
+		if bruteForce_data is None:
+			raise HTTPException(status_code=400, detail="No data available")
+		return fuzzer_data
 	elif operation_done is False:
 		total_data_count = len(bruteForce_links)
 		return JSONResponse(
@@ -197,7 +199,10 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
 def get_crawler_data():
 	global crawler_data, crawler_links, crawler
 	if crawler_data is None or crawler_links is None or crawler is None:
-		raise HTTPException(status_code=400, detail="No data available")
+		crawler_data = get_latest_crawler_results_by_project_id()
+		if crawler_data is None:
+			raise HTTPException(status_code=400, detail="No data available")
+		return crawler_data
 	elif len(crawler_links) < crawler.config['PageNumberLimit'] and operation_done is False:
 		total_data_count = len(crawler_links)
 
@@ -209,7 +214,7 @@ def get_crawler_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	create_results_crawler(0,crawler_data)
+	create_results_crawler(0,[crawler_data])
 	return crawler_data
 
 
