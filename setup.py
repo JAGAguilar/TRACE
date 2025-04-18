@@ -25,30 +25,6 @@ def run_command(command, check=True, input=None, cwd=None, shell=False):
         print(f"Error: Command not found: {e.filename}. Make sure it's in your PATH.")
         exit(1)
 
-def create_virtual_environment():
-    print("\nCreating Python virtual environment...")
-    if not os.path.exists("venv"):
-        run_command(["python3", "-m", "venv", "venv"])
-        print("Virtual environment created in 'venv' directory.")
-    else:
-        print("Virtual environment 'venv' already exists.")
-
-def activate_virtual_environment():
-    system = platform.system()
-    activate_script = ""
-    if system == "Linux" or system == "Darwin":
-        activate_script = "source venv/bin/activate"
-    elif system == "Windows":
-        activate_script = "venv\\Scripts\\activate"
-
-    if activate_script:
-        print("\nActivating virtual environment...")
-        print(f"Please run the following command in your terminal to activate the environment:")
-        print(f"`{activate_script}`")
-        print("You need to activate the virtual environment in your terminal session before running this script again.")
-    else:
-        print(f"Warning: Could not determine activation command for {system}. Please activate the virtual environment manually.")
-
 def install_npm():
     print("\nChecking and installing Node.js and npm...")
     if shutil.which("npm"):
@@ -119,20 +95,13 @@ def install_neo4j():
     print("5.  Enable the Neo4j service to start on boot:")
     print("    `sudo systemctl enable neo4j`")
 
-def start_neo4j_service():
-    # We've moved the service start instructions to install_neo4j() for Kali
-    pass
-
 def main():
-    print("Starting TRACE setup...")
-    create_virtual_environment()
-    activate_virtual_environment()
+    print("Starting TRACE dependencies installation...")
     install_npm()
     install_node_dependencies()
     install_python_dependencies()
-    install_neo4j()  # Now only provides manual instructions
-    # start_neo4j_service()  # Removed, instructions in install_neo4j
-    print("\nTRACE setup complete! You should now be able to run TRACE.")
+    install_neo4j()
+    print("\nTRACE dependencies installation complete!")
 
 if __name__ == "__main__":
     main()
