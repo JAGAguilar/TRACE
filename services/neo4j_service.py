@@ -3,9 +3,6 @@ from pydantic import BaseModel
 from typing import List, Tuple, Optional
 from datetime import date
 import json
-
-from routers.api_endpoints import bruteForce
-
 # Config (replace if you're using env variables or a config file)
 NEO4J_URI = "bolt://localhost:7687"
 NEO4J_USER = "neo4j"
