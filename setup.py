@@ -3,12 +3,12 @@ import shutil
 import platform
 import os
 
-FRONTEND_DIR = "FrontEnd"  # Define the name of your frontend directory
+FRONTEND_DIR = "FrontEnd"
 
-def run_command(command, check=True, input=None, cwd=None):
-    """Helper function to run shell commands with error checking, output, and optional working directory."""
+def run_command(command, check=True, input=None, cwd=None, shell=False):
+    """Helper function to run shell commands with error checking, output, optional working directory, and shell execution."""
     try:
-        result = subprocess.run(command, check=check, capture_output=True, text=True, input=input, cwd=cwd)
+        result = subprocess.run(command, check=check, capture_output=True, text=True, input=input, cwd=cwd, shell=shell)
         print(f"Ran: {' '.join(command)}")
         if result.stdout:
             print(result.stdout)
@@ -25,6 +25,75 @@ def run_command(command, check=True, input=None, cwd=None):
         print(f"Error: Command not found: {e.filename}. Make sure it's in your PATH.")
         exit(1)
 
+def install_npm():
+    print("\nChecking and installing Node.js and npm...")
+    if shutil.which("npm"):
+        print("npm already installed.")
+        return
+
+    system = platform.system()
+    if system == "Linux":
+        # Attempt installation via apt (Debian/Ubuntu)
+        if shutil.which("apt-get"):
+            print("Attempting Node.js and npm installation via APT...")
+            try:
+                # Install Node.js (which includes npm)
+                run_command(["sudo", "apt-get", "update"])
+                run_command(["sudo", "apt-get", "install", "-y", "nodejs"])
+                run_command(["sudo", "apt-get", "install", "-y", "npm"])
+                print("Node.js and npm installed via APT.")
+            except Exception as e:
+                print(f"Warning: Failed to install Node.js and npm via APT: {e}")
+                print("Please install Node.js and npm manually. Refer to the Node.js documentation: https://nodejs.org/en/download/package-manager/")
+        else:
+            print("Warning: No suitable package manager found for this Linux distribution to install Node.js and npm automatically.")
+            print("Please install Node.js and npm manually. Refer to the Node.js documentation: https://nodejs.org/en/download/package-manager/")
+
+    elif system == "Darwin":  # macOS
+        # Attempt installation via Homebrew
+        if shutil.which("brew"):
+            print("Attempting Node.js and npm installation via Homebrew...")
+            try:
+                run_command(["brew", "install", "node"])  # Homebrew installs both node and npm
+                print("Node.js and npm installed via Homebrew.")
+            except Exception as e:
+                print(f"Warning: Failed to install Node.js and npm via Homebrew: {e}")
+                print("Please install Node.js and npm manually. Refer to the Node.js documentation: https://nodejs.org/")
+        else:
+            print("Warning: Homebrew not found. Please install Node.js and npm manually. Refer to the Node.js documentation: https://nodejs.org/")
+
+    elif system == "Windows":
+        print("Windows detected. Automatic Node.js and npm installation is not directly supported by this script.")
+        print("Please download and install Node.js from the official website: https://nodejs.org/")
+
+    else:
+        print(f"Unsupported operating system: {system}. Please install Node.js and npm manually.")
+        print("Refer to the Node.js documentation for installation instructions: https://nodejs.org/")
+
+def create_virtual_environment():
+    print("\nCreating Python virtual environment...")
+    if not os.path.exists("venv"):
+        run_command(["python3", "-m", "venv", "venv"])
+        print("Virtual environment created in 'venv' directory.")
+    else:
+        print("Virtual environment 'venv' already exists.")
+
+def activate_virtual_environment():
+    system = platform.system()
+    activate_script = ""
+    if system == "Linux" or system == "Darwin":
+        activate_script = "source venv/bin/activate"
+    elif system == "Windows":
+        activate_script = "venv\\Scripts\\activate"
+
+    if activate_script:
+        print("\nActivating virtual environment...")
+        print(f"Please run the following command in your terminal to activate the environment:")
+        print(f"`{activate_script}`")
+        print("You need to activate the virtual environment in your terminal session for subsequent Python commands to use it.")
+    else:
+        print(f"Warning: Could not determine activation command for {system}. Please activate the virtual environment manually.")
+
 def install_node_dependencies():
     print("\nInstalling Node dependencies...")
     if os.path.isdir(FRONTEND_DIR):
@@ -37,6 +106,8 @@ def install_node_dependencies():
 def install_python_dependencies():
     print("\nInstalling Python dependencies...")
     if os.path.exists("requirements.txt"):
+        # Assuming the script is run from the project root, where 'venv' and 'requirements.txt' are.
+        # The virtual environment needs to be activated in the current shell for this to use it.
         run_command(["pip", "install", "-r", "requirements.txt"])
         print("Python dependencies installed.")
     else:
@@ -117,6 +188,9 @@ def start_neo4j_service():
 
 def main():
     print("Starting TRACE setup...")
+    create_virtual_environment()
+    activate_virtual_environment()
+    install_npm()  # Install npm before installing Node dependencies
     install_node_dependencies()
     install_python_dependencies()
     install_neo4j()
