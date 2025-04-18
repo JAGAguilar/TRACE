@@ -4,6 +4,8 @@ from typing import List, Tuple, Optional
 from datetime import date
 import json
 
+from routers.api_endpoints import bruteForce
+
 # Config (replace if you're using env variables or a config file)
 NEO4J_URI = "bolt://localhost:7687"
 NEO4J_USER = "neo4j"
@@ -26,15 +28,15 @@ class ProjectManager(BaseModel):
     dateRange: Optional[Tuple[date, date]] = None
     locked: bool = False
 
-class bruteForceResults(BaseModel):
+class BruteForceResults(BaseModel):
     id: str
     bruteForceResults: list
 
-class crawlerResuls(BaseModel):
+class CrawlerResults(BaseModel):
     id: str
-    crawlerResuls: list
+    crawlerResults: list
 
-class fuzzerResults(BaseModel):
+class FuzzerResults(BaseModel):
     id: str
     fuzzerResults: list
 
@@ -52,138 +54,111 @@ class fuzzerResults(BaseModel):
 #             bruteForceResults=record["bruteForceResults"],
 #             fuzzerResults=record["fuzzerResults"]
 #         )
-    
-def get_latest_fuzzer_results_by_project_id(project_id: str) -> fuzzerResults:
+
+
+def get_fuzzer_results_by_project_id(project_id: str) -> FuzzerResults:
     with driver.session() as session:
         result = session.run("""
             MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.fuzzerResults IS NOT NULL
             RETURN r.fuzzerResults AS fuzzerResults
             ORDER BY r.timestamp DESC
             LIMIT 1
         """, project_id=project_id)
+
         record = result.single()
-        if not record:
-            raise Exception("No results found for the given project ID")
-        return fuzzerResults(
-            fuzzerResults=record["fuzzerResults"]
-        )
-    
-def get_latest_bruteforce_results_by_project_id(project_id: str) -> bruteForceResults:
-    with driver.session() as session:
-        result = session.run("""
-            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
-            RETURN r.bruteForceResults AS bruteForceResults
-            ORDER BY r.timestamp DESC
-            LIMIT 1
-        """, project_id=project_id)
-        record = result.single()
-        if not record:
-            raise Exception("No results found for the given project ID")
-        return bruteForceResults(
-            bruteForceResults=record["bruteForceResults"]
-        )
-    
-def get_latest_crawler_results_by_project_id(project_id: str) -> crawlerResuls:
-    with driver.session() as session:
-        result = session.run("""
-            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
-            RETURN r.crawlerResults AS crawlerResults
-            ORDER BY r.timestamp DESC
-            LIMIT 1
-        """, project_id=project_id)
-        record = result.single()
-        if not record:
-            raise Exception("No results found for the given project ID")
-        return crawlerResuls(
-            crawlerResults=record["crawlerResults"]
+        if not record or not record["fuzzerResults"]:
+            raise Exception("No fuzzer results found for the given project ID")
+
+        return FuzzerResults(
+            id=project_id,
+            fuzzerResults=json.loads(record["fuzzerResults"])
         )
 
-def get_fuzzer_results_by_project_id(project_id: str) -> fuzzerResults:
+
+def get_brute_force_results_by_project_id(project_id: str) -> BruteForceResults:
     with driver.session() as session:
         result = session.run("""
             MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
-            RETURN r.fuzzerResults AS fuzzerResults
-        """, project_id=project_id)
-        record = result.single()
-        if not record:
-            raise Exception("No results found for the given project ID")
-        return fuzzerResults(
-            fuzzerResults=record["fuzzerResults"]
-        )
-    
-def get_bruteforce_results_by_project_id(project_id: str) -> bruteForceResults:
-    with driver.session() as session:
-        result = session.run("""
-            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.bruteForceResults IS NOT NULL
             RETURN r.bruteForceResults AS bruteForceResults
+            ORDER BY r.timestamp DESC
+            LIMIT 1
         """, project_id=project_id)
+
         record = result.single()
-        if not record:
-            raise Exception("No results found for the given project ID")
-        return bruteForceResults(
-            bruteForceResults=record["bruteForceResults"]
+        if not record or not record["bruteForceResults"]:
+            raise Exception("No brute force results found for the given project ID")
+
+        return BruteForceResults(
+            id=project_id,
+            bruteForceResults=json.loads(record["bruteForceResults"])
         )
-    
-def get_crawler_results_by_project_id(project_id: str) -> crawlerResuls:
+
+
+def get_crawler_results_by_project_id(project_id: str) -> CrawlerResults:
     with driver.session() as session:
         result = session.run("""
             MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.crawlerResults IS NOT NULL
             RETURN r.crawlerResults AS crawlerResults
+            ORDER BY r.timestamp DESC
+            LIMIT 1
         """, project_id=project_id)
+
         record = result.single()
-        if not record:
-            raise Exception("No results found for the given project ID")
-        return crawlerResuls(
-            crawlerResults=record["crawlerResults"]
+        if not record or not record["crawlerResults"]:
+            raise Exception("No crawler results found for the given project ID")
+
+        return CrawlerResults(
+            id=project_id,
+            crawlerResults=json.loads(record["crawlerResults"])
         )
 
 import json
-
-def create_results_fuzzer(fuzzer_results_id: int, fuzzer_results: list): 
-    with driver.session() as session:
-        session.run(
-            """
-            CREATE (u:Results {
-                id: $results_id,
-                fuzzer_results: $fuzzer_results,
-            })
-            """,
-            results_id=fuzzer_results_id,
-            fuzzer_results=json.dumps(fuzzer_results)
-        )
-
-def create_results_bruteforce(bruteforce_results_id: int, bruteforcer_results: list):
-    with driver.session() as session:
-        session.run(
-            """
-            CREATE (u:Results {
-                id: $results_id,
-                bruteforcer_results: $bruteforcer_results
-            })
-            """,
-            results_id=bruteforce_results_id,
-            bruteforcer_results=json.dumps(bruteforcer_results)
-        )
-
-def create_results_crawler(crawler_results_id: int, crawler_results: list):
-    with driver.session() as session:
-        session.run(
-            """
-            CREATE (u:Results {
-                id: $results_id,
-                crawler_results: $crawler_results
-            })
-            """,
-            results_id=crawler_results_id,
-            crawler_results=json.dumps(crawler_results)
-        )
-
-def link_results_to_project(results_id: int, project_id: str):
+def create_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
     with driver.session() as session:
         session.run("""
-            MATCH (u:Results {id: $results_id}), (p:Project {id: $project_id})
-            MERGE (u)-[:BELONGS_TO]->(p)
-        """, results_id=results_id, project_id=project_id)        
+            MATCH (p:Project {id: $project_id})
+            CREATE (r:Results {
+                id: $results_id,
+                fuzzerResults: $fuzz,
+                timestamp: datetime()
+            })
+            MERGE (p)-[:HAS_RESULTS]->(r)
+        """, project_id=project_id,
+             results_id=results_id,
+             fuzz=json.dumps(fuzz))
+
+def create_and_link_brute_force_results(project_id: str, results_id: str, brute: list):
+    with driver.session() as session:
+        session.run("""
+            MATCH (p:Project {id: $project_id})
+            CREATE (r:Results {
+                id: $results_id,
+                bruteForceResults: $brute,
+                timestamp: datetime()
+            })
+            MERGE (p)-[:HAS_RESULTS]->(r)
+        """, project_id=project_id,
+             results_id=results_id,
+             brute=json.dumps(brute))
+
+def create_and_link_crawler_results(project_id: str, results_id: str, crawl: list):
+    with driver.session() as session:
+        session.run("""
+            MATCH (p:Project {id: $project_id})
+            CREATE (r:Results {
+                id: $results_id,
+                crawlerResults: $crawl,
+                timestamp: datetime()
+            })
+            MERGE (p)-[:HAS_RESULTS]->(r)
+        """, project_id=project_id,
+             results_id=results_id,
+             crawl=json.dumps(crawl))
+
+
     
 def get_all_projects():
     with driver.session() as session:

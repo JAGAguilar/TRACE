@@ -1,0 +1,121 @@
+import subprocess
+import shutil
+import platform
+import os
+
+def run_command(command, check=True, input=None):
+    """Helper function to run shell commands with error checking and output."""
+    try:
+        result = subprocess.run(command, check=check, capture_output=True, text=True, input=input)
+        print(f"Ran: {' '.join(command)}")
+        if result.stdout:
+            print(result.stdout)
+        if result.stderr:
+            print(f"Error output:\n{result.stderr}")
+        return result
+    except subprocess.CalledProcessError as e:
+        print(f"Error running command: {' '.join(command)}")
+        print(f"Return code: {e.returncode}")
+        print(f"Stdout: {e.stdout}")
+        print(f"Stderr: {e.stderr}")
+        exit(1)
+    except FileNotFoundError as e:
+        print(f"Error: Command not found: {e.filename}. Make sure it's in your PATH.")
+        exit(1)
+
+def install_node_dependencies():
+    print("\nInstalling Node dependencies...")
+    run_command(["npm", "install"])
+    print("Node dependencies installed.")
+
+def install_python_dependencies():
+    print("\nInstalling Python dependencies...")
+    if os.path.exists("requirements.txt"):
+        run_command(["pip", "install", "-r", "requirements.txt"])
+        print("Python dependencies installed.")
+    else:
+        print("Warning: requirements.txt not found. Skipping Python dependency installation.")
+
+def install_neo4j():
+    print("\nSetting up Neo4j...")
+    if shutil.which("neo4j"):
+        print("Neo4j already found in PATH.")
+        return
+
+    system = platform.system()
+    print(f"Detected operating system: {system}")
+
+    if system == "Linux":
+        # Attempt Debian-based installation
+        if shutil.which("apt-get"):
+            print("Attempting Neo4j installation via APT (Debian/Ubuntu)...")
+            run_command(["wget", "-O", "-", "https://debian.neo4j.com/neotechnology.gpg.key"], stdout=subprocess.PIPE)
+            run_command(["sudo", "apt-key", "add", "-"], input=subprocess.PIPE.read().encode())
+            run_command(["sudo", "tee", "/etc/apt/sources.list.d/neo4j.list"], input=b"deb https://debian.neo4j.com stable 5\n")
+            run_command(["sudo", "apt", "update"])
+            run_command(["sudo", "apt", "install", "-y", "neo4j"])
+            print("Neo4j installed via APT.")
+            return
+        # Add support for other Linux distributions (e.g., using yum for Fedora/CentOS) here if needed
+        else:
+            print("Warning: No suitable package manager found for this Linux distribution. Please install Neo4j manually.")
+            print("Refer to the Neo4j documentation for installation instructions: https://neo4j.com/docs/operations-manual/current/installation/")
+
+    elif system == "Darwin":
+        # Attempt macOS installation using Homebrew
+        if shutil.which("brew"):
+            print("Attempting Neo4j installation via Homebrew (macOS)...")
+            run_command(["brew", "update"])
+            run_command(["brew", "install", "neo4j"])
+            print("Neo4j installed via Homebrew.")
+            return
+        else:
+            print("Warning: Homebrew not found. Please install Neo4j manually.")
+            print("Refer to the Neo4j documentation for installation instructions: https://neo4j.com/docs/operations-manual/current/installation/")
+
+    elif system == "Windows":
+        print("Windows detected. Automatic Neo4j installation is not directly supported by this script.")
+        print("Please download and install Neo4j Desktop from the official website: https://neo4j.com/download-center/#desktop")
+        print("Or follow the manual installation instructions: https://neo4j.com/docs/operations-manual/current/installation/")
+
+    else:
+        print(f"Unsupported operating system: {system}. Please install Neo4j manually.")
+        print("Refer to the Neo4j documentation for installation instructions: https://neo4j.com/docs/operations-manual/current/installation/")
+
+def start_neo4j_service():
+    print("\nStarting Neo4j service...")
+    system = platform.system()
+    if system == "Linux":
+        if shutil.which("systemctl"):
+            run_command(["sudo", "systemctl", "start", "neo4j"])
+            run_command(["sudo", "systemctl", "enable", "neo4j"])
+            print("Neo4j service started and enabled.")
+        elif shutil.which("service"):
+            run_command(["sudo", "service", "neo4j", "start"])
+            run_command(["sudo", "systemctl", "enable", "neo4j"]) # Try to enable anyway, might be a symlink
+            print("Neo4j service started and enabled (using 'service' command).")
+        else:
+            print("Warning: Could not find 'systemctl' or 'service' to manage Neo4j. Please start the service manually.")
+    elif system == "Darwin":
+        # Neo4j installed via Homebrew can be started with:
+        # brew services start neo4j
+        if shutil.which("brew"):
+            run_command(["brew", "services", "start", "neo4j"])
+            print("Neo4j service started via Homebrew.")
+        else:
+            print("Warning: Neo4j service management via Homebrew not available. Please start the service manually.")
+    elif system == "Windows":
+        print("On Windows, Neo4j Desktop manages the server. Please start your Neo4j instance from the Neo4j Desktop application.")
+    else:
+        print("Warning: Could not automatically start Neo4j service. Please refer to the Neo4j documentation for instructions.")
+
+def main():
+    print("Starting TRACE setup...")
+    install_node_dependencies()
+    install_python_dependencies()
+    install_neo4j()
+    start_neo4j_service()
+    print("\nTRACE setup complete! You should now be able to run TRACE.")
+
+if __name__ == "__main__":
+    main()

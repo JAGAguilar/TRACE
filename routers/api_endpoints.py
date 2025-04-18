@@ -13,7 +13,8 @@ from services.Crawler import Crawler
 from services.Fuzzer import Fuzzer
 from services.BruteForce import BruteForce
 from services.mdp3 import WebScraper, nlp_subroutine, CredentialGeneratorMDP
-from services.neo4j_service import create_results_bruteforce, create_results_crawler, create_results_fuzzer, get_latest_bruteforce_results_by_project_id, get_latest_crawler_results_by_project_id, get_latest_fuzzer_results_by_project_id
+from services.neo4j_service import create_and_link_brute_force_results, create_and_link_crawler_results, \
+	get_fuzzer_results_by_project_id
 import uuid
 
 router = APIRouter()
@@ -32,7 +33,8 @@ bruteForce_data = Optional[list[str, str]]
 bruteForce_links = [list[str]]
 bruteForce: BruteForce = None
 operation_done: bool = False
-
+# Dictionary to keep track of running crawler tasks per project
+active_crawlers = {}
 
 class CrawlerConfig(BaseModel):
 	TargetURL: str
@@ -92,11 +94,11 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks)
 		raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.get("/fuzzer/data")
-def get_fuzzer_data():
+@router.get("/{projectID}/fuzzer/data")
+def get_fuzzer_data(projectID: str):
 	global fuzzer_data, fuzzer_links, fuzzer
 	if fuzzer_data is None or fuzzer_links is None or fuzzer is None:
-		fuzzer_data = get_latest_fuzzer_results_by_project_id()
+		fuzzer_data = get_fuzzer_results_by_project_id(projectID).fuzzerResults
 		if fuzzer_data is None:
 			raise HTTPException(status_code=400, detail="No data available")
 		return fuzzer_data
@@ -110,7 +112,6 @@ def get_fuzzer_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	create_results_fuzzer(int(uuid.uuid4()), fuzzer_data)
 	return fuzzer_data
 
 
@@ -149,7 +150,6 @@ async def set_up_bruteForce(config: BruteForceConfig, background_tasks: Backgrou
 def get_brute_force_data():
 	global bruteForce_data, bruteForce_links, bruteForce
 	if bruteForce_data is None or bruteForce_links is None or bruteForce is None:
-		bruteForce_data = get_latest_bruteforce_results_by_project_id()
 		if bruteForce_data is None:
 			raise HTTPException(status_code=400, detail="No data available")
 		return fuzzer_data
@@ -163,32 +163,43 @@ def get_brute_force_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	create_results_bruteforce(0, bruteForce_data)
 	return bruteForce_data
 
 
-@router.post("/crawler")
-async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTasks):
+@router.post("/{projectID}/crawler")
+async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTasks, projectID: str):
 	global crawler_data, crawler_links, crawler, operation_done
 	crawler_data = None
 	crawler_links = None
 	crawler = None
 	operation_done = False
 
+	if active_crawlers.get(projectID):
+		raise HTTPException(status_code=409, detail="Crawler is already running for this project.")
+
+	active_crawlers[projectID] = True
+
 	def run_crawler():
-		end_log = logger.log_action("running Crawler")  # start log
-		global crawler_data, crawler_links, crawler, operation_done
-		crawler_data = None
-		crawler_links = None
-		req_manager = RequestManager()
-		proxy_server = ProxyServer()
-		client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
-		crawler = Crawler(config.model_dump(), http_client=client)
-		crawler.start_crawl()
-		crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
-		crawler_links = crawler.getCrawlResults()
-		operation_done = True
-		end_log()  # logg end time
+		try:
+			end_log = logger.log_action("running Crawler")  # start log
+			global crawler_data, crawler_links, crawler, operation_done
+			crawler_data = None
+			crawler_links = None
+			req_manager = RequestManager()
+			proxy_server = ProxyServer()
+			client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
+			crawler = Crawler(config.model_dump(), http_client=client)
+			crawler.start_crawl()
+			crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
+			crawler_links = crawler.getCrawlResults()
+			create_and_link_crawler_results(projectID,str(uuid.uuid4()), crawler_data)
+			operation_done = True
+			end_log()  # log end time
+		except Exception as e:
+			logger.log_action(f"Crawler failed: {e}")
+		finally:
+			# Always clear lock even if the crawl crashes
+			active_crawlers.pop(projectID, None)
 
 	background_tasks.add_task(run_crawler)
 
@@ -199,7 +210,6 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
 def get_crawler_data():
 	global crawler_data, crawler_links, crawler
 	if crawler_data is None or crawler_links is None or crawler is None:
-		crawler_data = get_latest_crawler_results_by_project_id()
 		if crawler_data is None:
 			raise HTTPException(status_code=400, detail="No data available")
 		return crawler_data
@@ -214,8 +224,9 @@ def get_crawler_data():
 			status_code=206,
 			headers={"Content-Range": total_data_count * "links"}
 		)
-	create_results_crawler(0,[crawler_data])
 	return crawler_data
+
+@router.get("{projectID}/crawler/status")
 
 
 @router.get('Crawler/data/links')
