@@ -227,26 +227,11 @@ def get_crawler_data():
 	return crawler_data
 
 @router.get("{projectID}/crawler/status")
-
-
-@router.get('Crawler/data/links')
-def get_crawler_data_links():
-	global crawler_data, crawler_links, crawler
-	if crawler_data is None or crawler_links is None or crawler is None:
-		raise HTTPException(status_code=400, detail="No data available")
-	elif len(crawler_links) < crawler.config['PageNumberLimit'] and operation_done is False:
-		total_data_count = len(crawler_links)
-
-		return JSONResponse(
-			content={
-				"status": "partial",
-				"data": crawler_links
-			},
-			status_code=206,
-			headers={"Content-Range": total_data_count * "links"}
-		)
-	return crawler_links
-
+def get_crawler_status(projectID: str):
+	if not active_crawlers.get(projectID):
+		return {"status": "Complete"}
+	else:
+		return {"status": "Running"}
 
 @router.get("/webscraper")
 def get_webscraper_data():
