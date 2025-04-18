@@ -70,30 +70,6 @@ def install_npm():
         print(f"Unsupported operating system: {system}. Please install Node.js and npm manually.")
         print("Refer to the Node.js documentation for installation instructions: https://nodejs.org/")
 
-def create_virtual_environment():
-    print("\nCreating Python virtual environment...")
-    if not os.path.exists("venv"):
-        run_command(["python3", "-m", "venv", "venv"])
-        print("Virtual environment created in 'venv' directory.")
-    else:
-        print("Virtual environment 'venv' already exists.")
-
-def activate_virtual_environment():
-    system = platform.system()
-    activate_script = ""
-    if system == "Linux" or system == "Darwin":
-        activate_script = "source venv/bin/activate"
-    elif system == "Windows":
-        activate_script = "venv\\Scripts\\activate"
-
-    if activate_script:
-        print("\nActivating virtual environment...")
-        print(f"Please run the following command in your terminal to activate the environment:")
-        print(f"`{activate_script}`")
-        print("You need to activate the virtual environment in your terminal session for subsequent Python commands to use it.")
-    else:
-        print(f"Warning: Could not determine activation command for {system}. Please activate the virtual environment manually.")
-
 def install_node_dependencies():
     print("\nInstalling Node dependencies...")
     if os.path.isdir(FRONTEND_DIR):
@@ -106,8 +82,6 @@ def install_node_dependencies():
 def install_python_dependencies():
     print("\nInstalling Python dependencies...")
     if os.path.exists("requirements.txt"):
-        # Assuming the script is run from the project root, where 'venv' and 'requirements.txt' are.
-        # The virtual environment needs to be activated in the current shell for this to use it.
         run_command(["pip", "install", "-r", "requirements.txt"])
         print("Python dependencies installed.")
     else:
@@ -135,7 +109,7 @@ def install_neo4j():
             return
         # Add support for other Linux distributions (e.g., using yum for Fedora/CentOS) here if needed
         else:
-            print("Warning: No suitable package manager found for this Linux distribution. Please install Neo4j manually.")
+            print("Warning: No suitable package manager found for this Linux distribution to install Neo4j manually.")
             print("Refer to the Neo4j documentation for installation instructions: https://neo4j.com/docs/operations-manual/current/installation/")
 
     elif system == "Darwin":
@@ -188,8 +162,6 @@ def start_neo4j_service():
 
 def main():
     print("Starting TRACE setup...")
-    create_virtual_environment()
-    activate_virtual_environment()
     install_npm()  # Install npm before installing Node dependencies
     install_node_dependencies()
     install_python_dependencies()
