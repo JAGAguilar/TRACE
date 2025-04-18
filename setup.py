@@ -3,10 +3,12 @@ import shutil
 import platform
 import os
 
-def run_command(command, check=True, input=None):
-    """Helper function to run shell commands with error checking and output."""
+FRONTEND_DIR = "FrontEnd"  # Define the name of your frontend directory
+
+def run_command(command, check=True, input=None, cwd=None):
+    """Helper function to run shell commands with error checking, output, and optional working directory."""
     try:
-        result = subprocess.run(command, check=check, capture_output=True, text=True, input=input)
+        result = subprocess.run(command, check=check, capture_output=True, text=True, input=input, cwd=cwd)
         print(f"Ran: {' '.join(command)}")
         if result.stdout:
             print(result.stdout)
@@ -25,8 +27,12 @@ def run_command(command, check=True, input=None):
 
 def install_node_dependencies():
     print("\nInstalling Node dependencies...")
-    run_command(["npm", "install"])
-    print("Node dependencies installed.")
+    if os.path.isdir(FRONTEND_DIR):
+        print(f"Changing directory to: {FRONTEND_DIR}")
+        run_command(["npm", "install"], cwd=FRONTEND_DIR)
+        print("Node dependencies installed.")
+    else:
+        print(f"Warning: Directory '{FRONTEND_DIR}' not found. Skipping Node dependency installation.")
 
 def install_python_dependencies():
     print("\nInstalling Python dependencies...")
