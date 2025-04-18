@@ -11,7 +11,7 @@
 			tooltip: "Tests HTTP methods and headers for unexpected behavior",
 			action: "Set Up",
 			enabled: true, 
-			callback: ()=>{goto("/tools/HTTPRequests")}
+			callback: ()=>{goto("/tools/HTTP-requests")}
 		},
 		{
 			name: "SQL Injection",
@@ -20,7 +20,8 @@
 			color: "#ccc",
 			tooltip: "Fill with info .....",
 			action: "Set Up",
-			enabled: false
+			enabled: true,
+			callback: ()=>{ goto("/tools/sql-injection") }
 		},
 		{
 			name: "Parameter Fuzzing",
@@ -43,13 +44,14 @@
 			callback: ()=>{goto("/tools/brute-forcer")}
 		},
 		{
-			name: "Intruder",
+			name: "DB Enumeration",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
 			tooltip: "ill with info .....",
 			action: "Set Up",
-			enabled: false
+			enabled: true,
+			callback: ()=>{goto("/tools/db_enumerator")}
 		},
 		{
 			name: "Crawler",
