@@ -1,13 +1,13 @@
 <script>
-    export let error;
-    export let status;
+    import { page } from '$app/state';
 </script>
 
-{#if status === 404}
+{#if page.status === 404}
     <h1>Page not found</h1>
     <p>The page you’re looking for doesn’t exist.</p>
     <a href="/">Go back home</a>
 {:else}
-    <h1>{status}</h1>
-    <p>{error?.message ?? 'Page not found'}</p>
+    <h1>{page.status}</h1>
+    <p>{page.error?.message ?? 'Page not found'}</p>
+    yeah
 {/if}
