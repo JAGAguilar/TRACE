@@ -1,5 +1,6 @@
 import socket
-from typing import Dict, Any
+import uuid
+from typing import Dict, Any, Optional, Callable
 import re
 import time
 from urllib.parse import urljoin, urlparse
@@ -7,7 +8,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from models.DirectoryTreeCreator import DirectoryTreeCreator
-
+from neo4j_service import create_or_update_and_link_crawler_results
 
 class Crawler:
 	MAX_LINKS_PER_PAGE = 1000
@@ -20,7 +21,7 @@ class Crawler:
 		"RequestDelay": 1000
 	}
 
-	def __init__(self, config=None, http_client=None):
+	def __init__(self, config=None, http_client=None, projectID = None):
 		if config is None:
 			self.reset()
 			return
@@ -51,91 +52,10 @@ class Crawler:
 		self.tree_creator = DirectoryTreeCreator()
 		self.curr_depth = 0
 		self.client = http_client
+		self.projectID = projectID
 		if self.client is None:
 			raise ValueError("HTTPClient instance required")
 
-	# def startCrawl(self):
-	#
-	#     self.tree_creator = DirectoryTreeCreator()
-	#     curr_dir = self.config["TargetURL"]
-	#
-	#     try:
-	#         req = requests.get(curr_dir, headers={'User-Agent': self.config['UserAgent']})
-	#         if req.status_code == 200:
-	#             print(f"Currently crawling: {curr_dir}")
-	#
-	#             root_node = {
-	#                 "url": curr_dir,
-	#                 "ip": socket.gethostbyname(urlparse(curr_dir).hostname),
-	#                 "children": []
-	#             }
-	#             self.processResponse(curr_dir, req.text, root_node, depth=1)
-	#         else:
-	#             print(f"[ERROR] Failed to access target URL: {req.status_code}")
-	#     except Exception as e:
-	#         print(f"[ERROR] Connection error: {e}")
-	#
-	# def processResponse(self, curr_dir: str, response: str, parent_node=None, depth=1, page_count=0):
-	#     if curr_dir in self.visited_urls:
-	#         return
-	#
-	#     if depth > self.config['CrawlDepth']:
-	#         return
-	#
-	#     if page_count > self.config['PageNumberLimit']:
-	#         return
-	#
-	#     self.op_results[curr_dir] = response
-	#     self.visited_urls.add(curr_dir)
-	#
-	#
-	#     soup = BeautifulSoup(response, 'html.parser')
-	#     links = [a.get('href') for a in soup.find_all('a', href=True)]
-	#
-	#     valid_links = []
-	#     for link in links:
-	#         parsed = urlparse(link)
-	#         if parsed.scheme in ["http", "https"]:
-	#             valid_links.append(link)
-	#         elif parsed.scheme == "":
-	#             valid_links.append(urljoin(curr_dir, link))
-	#
-	#     for next_url in valid_links:
-	#         if next_url in self.visited_urls:
-	#             continue
-	#
-	#         if page_count >= self.config['PageNumberLimit']:
-	#             print(f"Depth limit reached")
-	#             return
-	#
-	#         time.sleep(self.config['RequestDelay'] / 1000)
-	#
-	#         try:
-	#             print(f"Currently crawling: {next_url}")
-	#             req = requests.get(next_url, headers={'User-Agent': self.config['UserAgent']})
-	#             if req.status_code == 200:
-	#                 page_count += 1
-	#                 node = {
-	#                     "url": next_url,
-	#                     "ip": socket.gethostbyname(urlparse(next_url).hostname),
-	#                     "children": []
-	#                 }
-	#
-	#                 if parent_node is not None:
-	#                     if node not in parent_node["children"]:
-	#                         parent_node["children"].append(node)
-	#
-	#                         parent = (parent_node["url"], parent_node["ip"])
-	#                         child = (node["url"], node["ip"])
-	#
-	#                         if child not in self.tree_creator.tree.dir_tree.get(parent, []):
-	#                             self.tree_creator.add_edge(parent, child)
-	#
-	#                 self.processResponse(next_url, req.text, node, depth + 1, page_count)
-	#             else:
-	#                 print(f"NOTE: Failed to crawl {next_url}: {req.status_code}")
-	#         except Exception as e:
-	#             print(f"Error: Failed to crawl {next_url}: {e}")
 
 	def start_crawl(self):
 		self.tree_creator.reset()
@@ -147,15 +67,20 @@ class Crawler:
 
 		soupText = BeautifulSoup(response.body, "html.parser")
 		text = soupText.get_text()
+		try:
+			ip_address = socket.gethostbyname(urlparse(curr_dir).hostname)
+		except socket.gaierror:
+			ip_address = "N/A"  # Handle cases where IP lookup fails
 		parent_node = {
 			"url": curr_dir,
-			"ip": socket.gethostbyname(urlparse(curr_dir).hostname),
+			"ip": ip_address,
 			"children": [],
 			"char_count": len(re.sub(r"\s+", "", text)),
 			"word_count": len(re.findall(r'\b\w+\b', text)),
 			"links_found": len(links),
 			"status_code": response_status
 		}
+		self.page_count = 1
 		self.process_response(response.body, parent_node, curr_dir, depth_count=0)
 
 	def process_response(self, response, parent_node, curr_dir, depth_count=0):
@@ -176,13 +101,17 @@ class Crawler:
 			if link is None:
 				return
 			response, response_status = self.send_request(link)
-			if not response:
+			if response is None or response_status != 200:
 				continue
 			soupText = BeautifulSoup(response, "html.parser")
 			text = soupText.get_text()
+			try:
+				ip_address = socket.gethostbyname(urlparse(curr_dir).hostname)
+			except socket.gaierror:
+				ip_address = "N/A"  # Handle cases where IP lookup fails
 			node = {
 				"url": link,
-				"ip": socket.gethostbyname(urlparse(link).hostname),
+				"ip": ip_address,
 				"children": [],
 				"char_count": len(re.sub(r"\s+", "", text)),
 				"word_count": len(re.findall(r'\b\w+\b', text)),
@@ -245,6 +174,7 @@ class Crawler:
 	def update_crawler_data(self, links, crawler_data):
 		from routers.api_endpoints import set_crawler_data, set_crawler_links
 		# Update crawler data and links in real-time
+		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data, crawler_links=links)
 		set_crawler_links(links)
 		set_crawler_data(crawler_data)
 		print(f"Updated crawler data:")
@@ -287,3 +217,7 @@ class Crawler:
 
 	def getDefaultConfig(self):
 		return self.default_config
+
+	def getProgress(self):
+		return self.page_count // self.default_config['PageNumberLimit']
+

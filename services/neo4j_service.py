@@ -93,6 +93,10 @@ def get_brute_force_results_by_project_id(project_id: str) -> BruteForceResults:
         )
 
 
+class ResultsNotFoundError(Exception):
+    pass
+
+
 def get_crawler_results_by_project_id(project_id: str) -> CrawlerResults:
     with driver.session() as session:
         result = session.run("""
@@ -105,12 +109,17 @@ def get_crawler_results_by_project_id(project_id: str) -> CrawlerResults:
 
         record = result.single()
         if not record or not record["crawlerResults"]:
-            raise Exception("No crawler results found for the given project ID")
+            raise ResultsNotFoundError(f"No crawler results found for project ID: {project_id}")
 
-        return CrawlerResults(
-            id=project_id,
-            crawlerResults=json.loads(record["crawlerResults"])
-        )
+        try:
+            # Parse the JSON string before returning
+            parsed_results = json.loads(record["crawlerResults"])
+            return parsed_results
+        except json.JSONDecodeError as e:
+            # Handle cases where the stored string is not valid JSON
+            print(f"Error decoding JSON for project {project_id}: {e}")  # Log the error
+            raise json.JSONDecodeError(f"Failed to parse stored crawler results for project {project_id}.", e.doc,
+                                       e.pos) from e
 
 import json
 def create_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
@@ -141,19 +150,25 @@ def create_and_link_brute_force_results(project_id: str, results_id: str, brute:
              results_id=results_id,
              brute=json.dumps(brute))
 
-def create_and_link_crawler_results(project_id: str, results_id: str, crawl: list):
+def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list, crawler_links:list):
     with driver.session() as session:
         session.run("""
             MATCH (p:Project {id: $project_id})
-            CREATE (r:Results {
-                id: $results_id,
-                crawlerResults: $crawl,
-                timestamp: datetime()
-            })
-            MERGE (p)-[:HAS_RESULTS]->(r)
+            MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+            ON CREATE SET
+                res.id = $results_id,
+                res.crawlerResults = $crawl,
+                res.crawlerLinks = $crawler_links,
+                res.timestamp = datetime()
+            ON MATCH SET
+                res.crawlerResults = $crawl,
+                res.crawlerLinks = $crawler_links,
+                res.timestamp = datetime()
+            RETURN res
         """, project_id=project_id,
              results_id=results_id,
-             crawl=json.dumps(crawl))
+             crawl=json.dumps(crawl),
+            crawler_links=json.dumps(crawler_links))
 
 
     
