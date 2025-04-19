@@ -27,8 +27,6 @@ stop_event = threading.Event()
 fuzzer_data = Optional[list[str, str]]
 fuzzer_links = [list[str]]
 fuzzer: Fuzzer = None
-crawler_data: Optional[Dict[str, Any]] = None
-crawler_links: Optional[list[str]] = None
 
 bruteForce_data = Optional[list[str, str]]
 bruteForce_links = [list[str]]
@@ -174,15 +172,9 @@ def get_brute_force_data():
 
 @router.post("/{projectID}/crawler")
 async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTasks, projectID: str):
-    global crawler_data, crawler_links, operation_done
-    crawler_data = None
-    crawler_links = None
-    operation_done = False
 
     if active_crawlers.get(projectID):
         raise HTTPException(status_code=409, detail="Crawler is already running for this project.")
-
-    active_crawlers[projectID] = True
 
     def run_crawler():
         try:
@@ -192,6 +184,7 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
             client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
             crawler = Crawler(config.model_dump(), http_client=client, projectID=projectID)
             crawler.start_crawl()
+            active_crawlers[projectID] = crawler
             crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
             crawler_links = crawler.getCrawlResults()
             create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data, crawler_links)
@@ -222,40 +215,34 @@ def get_crawler_data(projectID: str):
 
 @router.get("{projectID}/crawler/status")
 def get_crawler_status(projectID: str):
+    crawler = active_crawlers.get(projectID)
     if not active_crawlers.get(projectID):
         return {"status": "Complete", "progress": crawler.getProgress()}
     else:
         return {"status": "Running", "progress": crawler.getProgress()}
 
-@router.get("/webscraper")
-def get_webscraper_data():
-    if crawler_data is None or crawler_links is None:
-        raise HTTPException(status_code=400, detail="No data available")
-
-    csv_path = "web_text.csv"
-    wordlist_path = "wordlist.txt"
-    end_log = logger.log_action("generating wordlist of usernames and passwords")  # start log
-    scraper = WebScraper(crawler_links)
-    scraper.generate_csv(csv_path)
-    nlp_subroutine(csv_path)
-
-    try:
-        generator = CredentialGeneratorMDP(csv_path, wordlist_path)
-        credentials = generator.generate_credentials(15)
-        end_log()
-        return {"credentials": credentials}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
-
-
-def set_crawler_data(data):
-    global crawler_data
-    crawler_data = data
+# @router.get("/webscraper")
+# def get_webscraper_data():
+#     if crawler_data is None or crawler_links is None:
+#         raise HTTPException(status_code=400, detail="No data available")
+#
+#     csv_path = "web_text.csv"
+#     wordlist_path = "wordlist.txt"
+#     end_log = logger.log_action("generating wordlist of usernames and passwords")  # start log
+#     scraper = WebScraper(crawler_links)
+#     scraper.generate_csv(csv_path)
+#     nlp_subroutine(csv_path)
+#
+#     try:
+#         generator = CredentialGeneratorMDP(csv_path, wordlist_path)
+#         credentials = generator.generate_credentials(15)
+#         end_log()
+#         return {"credentials": credentials}
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
+#
 
 
-def set_crawler_links(links):
-    global crawler_links
-    crawler_links = links
 
 
 def set_fuzzer_data(data):

@@ -8,7 +8,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from models.DirectoryTreeCreator import DirectoryTreeCreator
-from neo4j_service import create_or_update_and_link_crawler_results
+from services.neo4j_service import create_or_update_and_link_crawler_results
 
 class Crawler:
 	MAX_LINKS_PER_PAGE = 1000
@@ -22,6 +22,7 @@ class Crawler:
 	}
 
 	def __init__(self, config=None, http_client=None, projectID = None):
+		self.progress = 0
 		if config is None:
 			self.reset()
 			return
@@ -172,11 +173,9 @@ class Crawler:
 		return valid_links
 
 	def update_crawler_data(self, links, crawler_data):
-		from routers.api_endpoints import set_crawler_data, set_crawler_links
 		# Update crawler data and links in real-time
 		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data, crawler_links=links)
-		set_crawler_links(links)
-		set_crawler_data(crawler_data)
+		self.progress = self.page_count // self.default_config['PageNumberLimit'] *100
 		print(f"Updated crawler data:")
 
 	def getConfig(self):
@@ -219,5 +218,5 @@ class Crawler:
 		return self.default_config
 
 	def getProgress(self):
-		return self.page_count // self.default_config['PageNumberLimit']
+		return self.progress
 

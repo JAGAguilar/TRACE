@@ -5,7 +5,7 @@
 <nav class="side-bar">
     <div class="side-bar-section top">
         <a class="side-bar-logo-link" href="/" aria-label="Home link">
-            <img class="side-bar-logo" src="/favicon.png" alt="TRACE logo">
+            <img class="side-bar-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/t.svg" alt="TRACE logo">
         </a>
     </div>
     <div class="side-bar-section mid">
