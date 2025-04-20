@@ -1,3 +1,4 @@
+import json
 import socket
 import uuid
 from typing import Dict, Any, Optional, Callable
@@ -81,6 +82,7 @@ class Crawler:
 			"links_found": len(links),
 			"status_code": response_status
 		}
+		self.visited_urls.add(curr_dir)
 		self.page_count = 1
 		self.process_response(response.body, parent_node, curr_dir, depth_count=0)
 
@@ -93,27 +95,27 @@ class Crawler:
 			return
 
 		links = self.get_valid_links(response, curr_dir)
-
 		for link in links:
 			if self.page_count >= self.config['PageNumberLimit']:
 				print(f"Stopping: Page limit reached in loop for {curr_dir}")
 				return
-			normalized_link = self.normalize_url(link)
-			if normalized_link in self.visited_urls:
+			print("current link", link)
+			if link in self.visited_urls:
+				print(f"Skipping: {link}")
 				continue
 			if link is None:
 				return
-			response, response_status = self.send_request(normalized_link)
-			if response is None or response_status != 200:
+			response, response_status = self.send_request(link)
+			if not response:
 				continue
 			soupText = BeautifulSoup(response, "html.parser")
 			text = soupText.get_text()
 			try:
-				ip_address = socket.gethostbyname(urlparse(curr_dir).hostname)
+				ip_address = socket.gethostbyname(urlparse(link).hostname)
 			except socket.gaierror:
 				ip_address = "N/A"  # Handle cases where IP lookup fails
 			node = {
-				"url": normalized_link,
+				"url": link,
 				"ip": ip_address,
 				"children": [],
 				"char_count": len(re.sub(r"\s+", "", text)),
@@ -121,11 +123,11 @@ class Crawler:
 				"links_found": len(links),
 				"status_code": response_status
 			}
-
+			print(parent_node, node)
 			if parent_node is not None:
 				if node not in parent_node["children"]:
 					parent_node["children"].append(node)
-
+					print(parent_node)
 					parent = (
 					parent_node["url"], parent_node["ip"], parent_node['char_count'], parent_node['word_count'],
 					parent_node['links_found'], parent_node['status_code'])
@@ -135,7 +137,7 @@ class Crawler:
 					if child not in self.tree_creator.tree.dir_tree.get(parent, []):
 						self.tree_creator.add_edge(parent, child)
 
-			self.process_response(response, node, normalized_link, depth_count + 1)
+			self.process_response(response, node, link, depth_count + 1)
 
 	def send_request(self, curr_dir):
 		if self.page_count >= self.config['PageNumberLimit']:
@@ -197,7 +199,7 @@ class Crawler:
 	def update_crawler_data(self, crawler_data):
 		# Update crawler data and links in real-time
 		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data)
-		self.progress = self.page_count / self.config['PageNumberLimit'] *100
+		self.progress = self.page_count / self.config['PageNumberLimit'] * 100
 		print(f"Updated crawler data:")
 
 	def getConfig(self):

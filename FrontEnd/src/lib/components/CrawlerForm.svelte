@@ -7,7 +7,7 @@
 	let crawling = false;
 
 	let res = null;
-	let advancedOptions = false;
+	let advancedOptions = $state(false);
 
 	async function startCrawl(event) {
 		event.preventDefault();
