@@ -56,7 +56,7 @@
 
     /* Combined styling and transition setup only for path */
     .background-svg-container svg path {
-        stroke: #a8a7a7; /* Use your desired color */
+        stroke: #949393; /* Use your desired color */
         stroke-width: 1.5px;
         fill: none;
         transition: stroke-dashoffset 0.8s cubic-bezier(0.6, 0, 0.4, 1);

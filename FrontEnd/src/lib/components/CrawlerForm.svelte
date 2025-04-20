@@ -41,7 +41,7 @@
 			throw Error(`Server error: ${response.status}`);
 		}
 		res = await response.json();
-		await goto(`/${projectID}/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
+		await goto(`/project/${projectID}/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
 	}
 </script>
 

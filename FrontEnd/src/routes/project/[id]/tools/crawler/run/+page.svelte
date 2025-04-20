@@ -8,10 +8,13 @@
     import ProgressBar from "$lib/components/ProgressBar.svelte";
     import RunningResultsTableCrawler from "$lib/components/RunningResultsTableCrawler.svelte";
 
+    let { data } = $props();
+    let projectID = $derived(data.projectId);
+
     let networkMap = $state([]);
     let networkMapSize = $state(0)
     let intervalId
-    let noContentCount = 0
+    let progress = $state(0)
     let delay = 1000
     let currTime = $state(0)
     let requestCount = $state(0)
@@ -20,64 +23,32 @@
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
-        let startTime = performance.now()
+        let startTime = performance.now();
 
-        intervalId= setInterval(async () => {
-            try {
-                const response = await fetch("http://127.0.0.1:8000/crawler/data");
-                const data = await response.json();
-                currTime = performance.now() - startTime;
-                if (data.error) {
-                    console.error("Error:", data.error);
-                } else if(response.status === 206) {
-                    networkMap = data.data;
-                    networkMapSize = countNodes(networkMap);
-                    if (page.url.searchParams.get('pageLimit')) {
-                        if (networkMapSize >= parseInt(page.url.searchParams.get('pageLimit').toString())) {
-                            clearInterval(intervalId);
-                            done = true
-                            console.log("Fetching stopped, networkMap has reached the desired length.");
-                        }
-                    }
-                }
-                else if(response.status === 400) {
-                    noContentCount ++
-                }
-                if(noContentCount >= 5){
-                    clearInterval(intervalId)
-                    done = true
-                    console.log("Fetching stopped, no content was found.");
-                }
-                if(response.status === 200){
-                    networkMap = data;
-                    networkMapSize = countNodes(networkMap);
-                    done = true
-
-                    clearInterval(intervalId)
-                }
-                requestCount = networkMapSize
-                reqSec = currTime/requestCount/1000
-            } catch (err) {
-                console.error("Failed to fetch crawler data:", err);
+        intervalId = setInterval(async () => {
+            const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/status`);
+            if (response.status !== 200) {
+                throw Error(response.statusText);
             }
-        }, (delay*1.5))
+            const status = await response.json();
+            progress = status.status;
+            if (status.status === "Failed") {
+                clearInterval(intervalId);
+                throw Error("Internal error: Crawler failed");
+            } else {
+                let data = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/data`);
+                data = await data.json();
+                requestCount+=1
+                networkMap = data.data;
+                if(status.status === "Complete") {
+                    clearInterval(intervalId);
+                    done=true
+                }
+            }
+            currTime = performance.now() - startTime;
+            reqSec = currTime / requestCount / 1000;
+        }, delay * 1.5);
     });
-    function countNodes(networkMap) {
-        let count = 0;
-
-        function traverse(nodes) {
-            for (const node of nodes) {
-                count++;
-                if (node.children && node.children.length > 0) {
-                    traverse(node.children);
-                }
-            }
-        }
-
-        traverse(networkMap);
-        return count;
-    }
-
 
     onDestroy(() => {
         clearInterval(intervalId);
@@ -89,10 +60,10 @@
 
 <h1 class="page-header">Crawler</h1>
 <div class="page-wrapper">
-    {#key networkMapSize}
+    {#key progress}
     <ProgressBar currentCount={networkMapSize}></ProgressBar>
         {/key}
-    {#key done}
+    {#key requestCount}
     <ToolStatusHeader active={["Configuration", "Running",...(done ? ["Results"] : [])]} title="Running"></ToolStatusHeader>
         {/key}
     <div class="metrics">
@@ -114,7 +85,7 @@
         </div>
     </div>
     <div class="table-display-area">
-        {#key networkMapSize}
+        {#key progress}
     <RunningResultsTableCrawler networkMap={networkMap} currSize={networkMapSize}></RunningResultsTableCrawler>
             {/key}
     </div>

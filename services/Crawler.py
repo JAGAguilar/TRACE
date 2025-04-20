@@ -46,7 +46,7 @@ class Crawler:
 		# Store raw responses as {path:response}
 		self.op_results: Dict[str, Any] = {}
 		# Track visited URLs to prevent duplicate crawling
-		self.visited_urls = set()
+		self.visited_urls = list()
 		# Track how many pages have been crawled
 		self.page_count = int(0)
 		# Tree creator instance to handle the tree structure
@@ -145,7 +145,7 @@ class Crawler:
 			if req.status_code == 200:
 				print(f"Currently crawling: {curr_dir}")
 				self.op_results[curr_dir] = req.body
-				self.visited_urls.add(curr_dir)
+				self.visited_urls.append(curr_dir)
 				self.page_count += 1
 				if self.tree_creator.tree.root is not None:
 					self.update_crawler_data(self.visited_urls,

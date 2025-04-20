@@ -34,6 +34,7 @@ bruteForce: BruteForce = None
 operation_done: bool = False
 # Dictionary to keep track of running crawler tasks per project
 active_crawlers = {}
+complete_crawlers = {}
 
 class CrawlerConfig(BaseModel):
     TargetURL: str
@@ -178,16 +179,18 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
 
     def run_crawler():
         try:
+            complete_crawlers.pop(projectID,None)
             end_log = logger.log_action("running Crawler")  # start log
             req_manager = RequestManager()
             proxy_server = ProxyServer()
             client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
             crawler = Crawler(config.model_dump(), http_client=client, projectID=projectID)
-            crawler.start_crawl()
             active_crawlers[projectID] = crawler
+            crawler.start_crawl()
             crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
             crawler_links = crawler.getCrawlResults()
             create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data, crawler_links)
+            complete_crawlers[projectID] = True
             end_log()  # log end time
         except Exception as e:
             logger.log_action(f"Crawler failed: {e}")
@@ -200,7 +203,7 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
     return {"message": "Crawl started in the background"}
 
 
-@router.get("{projectID}/crawler/data")
+@router.get("/{projectID}/crawler/data")
 def get_crawler_data(projectID: str):
     try:
         crawler_results = get_crawler_results_by_project_id(project_id=projectID)
@@ -213,12 +216,15 @@ def get_crawler_data(projectID: str):
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
 
 
-@router.get("{projectID}/crawler/status")
+@router.get("/{projectID}/crawler/status")
 def get_crawler_status(projectID: str):
-    crawler = active_crawlers.get(projectID)
-    if not active_crawlers.get(projectID):
-        return {"status": "Complete", "progress": crawler.getProgress()}
+    if projectID not in active_crawlers:
+        if projectID in complete_crawlers:
+            return {"status": "Complete", "progress": 100}
+        else:
+            return {"status": "Failed", "progress": 0}
     else:
+        crawler = active_crawlers.get(projectID)
         return {"status": "Running", "progress": crawler.getProgress()}
 
 # @router.get("/webscraper")
