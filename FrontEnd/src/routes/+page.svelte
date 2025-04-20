@@ -4,10 +4,6 @@
     function goToRoleSelector() {
       goto('./role-selector');
     }
-
-    function goToSubSystem3() {
-      goto('./project');
-    }
   </script>
 
   <style>
@@ -29,7 +25,7 @@
 
     /* Overall page container */
     .page {
-      min-height: 100vh;
+      height: 100vh;
       display: flex;
       flex-direction: column;
     }
@@ -40,7 +36,7 @@
       justify-content: flex-end;
       align-items: center;
       padding: 1rem 2rem;
-      background-color: #f9f9f9;
+      background: transparent;
     }
 
     .top-nav a {
@@ -108,6 +104,5 @@
         and Proactive Protection.
       </p>
       <button onclick={goToRoleSelector}>START</button>
-      <button onclick={goToSubSystem3}>SubSystem3</button>
     </section>
   </div>

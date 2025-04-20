@@ -1,10 +1,13 @@
 <script>
 	import ToolsDashboard from "$lib/components/ToolsDashboard.svelte";
+	import { page } from '$app/state';
+	let { data } = $props();
+	let projectName = $derived(data.project.name);
 </script>
 
 <h1 class="page-header">Tools</h1>
 <div class="page-content">
-	<ToolsDashboard />
+	<ToolsDashboard projectName={projectName} />
 </div>
 
 <style>

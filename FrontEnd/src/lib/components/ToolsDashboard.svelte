@@ -1,7 +1,8 @@
 <script>
 	// Default tool list for inactive project
 	import {goto} from "$app/navigation";
-
+	let props = $props()
+	let projectName = props.projectName;
 	let tools = [
 		{
 			name: "HTTP Tester",
@@ -66,7 +67,7 @@
 	];
 </script>
 
-<h2 class="project-name">Base Perimeter Network</h2>
+<h2 class="project-name">{projectName}</h2>
 
 <div class="tools-list">
 	{#each tools as tool}
@@ -122,7 +123,7 @@
 		width: 85%;
 		padding: 0.7rem;
 		border-radius: 12px;
-		background: #f2f2f2;
+		background: #e0dfe0;
 	}
 
 	.tool-name {
@@ -162,19 +163,19 @@
 
 	.info-btn {
 		border: none;
-		border-radius: 50%;
+		border-radius: 10%;
 		cursor: pointer;
 		font-weight: bold;
-		height: 4vh;
+		height: 6vh;
+		background: transparent;
 	}
 
 	.info-logo{
 		height: 4vh
-
 	}
 
 	.action-btn {
-		background: #bde0fe;
+		background: #4aa5af;
 		border: none;
 		padding: 0.5rem 1rem;
 		border-radius: 6px;
@@ -216,7 +217,7 @@
 		transform: translateX(-50%);
 	}
 
-	.info-btn:hover::after {
+	.info-logo:hover::after {
 		opacity: 1;
 		visibility: visible;
 	}

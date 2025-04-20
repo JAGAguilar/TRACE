@@ -38,14 +38,12 @@
     </button>
     </div>
 </nav>
-<main class="container">
+<div class="container">
     {@render children?.()}
-</main>
+</div>
 
 <style>
-    :root  {
-        font-family: 'Poppins', sans-serif;
-    }
+
     .side-bar {
         position: fixed;
         top: 0;
@@ -104,5 +102,8 @@
     .container{
          width: 96%;
          margin-left: 4%;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
     }
 </style>

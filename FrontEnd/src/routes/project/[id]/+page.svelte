@@ -1,98 +1,51 @@
-<script lang="ts">
-  import { onMount } from "svelte";
-  import { goto } from "$app/navigation";
-  import { page } from "$app/stores";
+<script>
+  import {goto} from "$app/navigation";
+  export let data;
 
-  let projectId: string = "";
-  let requesterId: string = "";
-  let initials: string = "";
-  let project: any = null;
-  let message: string = "";
-  let loading = true;
+  let actionMessage = "";
+  let actionError = "";
 
-  $: projectId = $page.params.id;
-  $: requesterId = $page.url.searchParams.get("requester_id") || "";
-  $: initials = $page.url.searchParams.get("initials") || "";
+  async function toggleLock(lockState) {
+    actionMessage = "";
+    actionError = "";
 
-  console.log("🔍 URL Parameters");
-  console.log("Project ID:", projectId);
-  console.log("Requester ID:", requesterId);
-  console.log("Initials:", initials);
-
-  async function fetchProject() {
-    try {
-      console.log(`📡 Fetching project ${projectId} for requester ${requesterId}...`);
-      const res = await fetch(`http://localhost:8000/project/${projectId}?requester_id=${requesterId}`);
-      const data = await res.json();
-      console.log("✅ Project response:", data);
-
-      if (res.ok) {
-        let rawList = data.project.IPList;
-        console.log("📦 Raw IPList:", rawList);
-
-        try {
-          if (typeof rawList === "string") {
-            rawList = JSON.parse(rawList);
-            console.log("🔄 Parsed IPList:", rawList);
-          }
-        } catch (e) {
-          console.warn("⚠️ Failed to parse IPList:", rawList);
-        }
-
-        data.project.IPList = Array.isArray(rawList) ? rawList : [];
-        project = data.project;
-      } else {
-        console.error("❌ API returned error:", data.detail);
-        message = data.detail || "Project not found.";
-      }
-    } catch (err) {
-      console.error("❌ Failed to fetch project:", err);
-      message = "❌ Failed to load project.";
-    } finally {
-      loading = false;
+    // Use identifiers directly from the 'data' prop
+    if (!data.project || !data.requesterId || !data.initials || !data.projectId) {
+      actionError = "❌ Cannot toggle lock: Missing required data.";
+      return;
     }
-  }
 
-  async function toggleLock(lockState: boolean) {
-    console.log(`🔒 Attempting to ${lockState ? "lock" : "unlock"} project...`);
     try {
-      const res = await fetch(`http://localhost:8000/project/${projectId}/lock-toggle`, {
+      const res = await fetch(`http://localhost:8000/project/${data.projectId}/lock-toggle`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {"Content-Type": "application/json"},
         body: JSON.stringify({
-          user_id: parseInt(requesterId),
-          initials,
+          user_id: parseInt(data.requesterId),
+          initials: data.initials,
           lock: lockState
         })
       });
 
-      const data = await res.json();
-      console.log("🔁 Lock toggle response:", data);
+      const result = await res.json();
 
       if (res.ok) {
-        message = `✅ ${data.message}`;
-        project.isLocked = lockState;
+        actionMessage = `✅ ${result.message}`;
+        data.project.isLocked = lockState;
+        data = {...data};
       } else {
-        console.error("❌ Lock API error:", data.detail);
-        message = `❌ ${data.detail}`;
+        console.error("❌ Lock API error:", result.detail);
+        actionError = `❌ ${result.detail || 'Failed to toggle lock.'}`;
       }
     } catch (err) {
       console.error("❌ Lock toggle failed:", err);
-      message = "❌ Failed to update lock state.";
+      actionError = `❌ Failed to update lock state: ${err.message}`;
     }
   }
 
   function goBack() {
-    console.log("🔙 Navigating back to /project");
     goto("/project");
   }
-
-  onMount(() => {
-    console.log("🚀 Page mounted, fetching project...");
-    fetchProject();
-  });
 </script>
-
 
 <style>
   .project-container {
@@ -108,41 +61,62 @@
   .lock-toggle {
     margin-top: 1rem;
   }
+
+  .error {
+    color: red;
+    font-weight: bold;
+    margin-top: 1rem;
+  }
+
+  .message {
+    color: green;
+    font-weight: bold;
+    margin-top: 1rem;
+  }
 </style>
 
 <div class="project-container">
   <h1>Project Dashboard</h1>
   <button on:click={goBack} style="margin-bottom: 1rem;">⬅️ Back to Projects</button>
 
-  {#if loading}
+  {#if data.error}
+    <p class="error">Error loading project: {data.error}</p>
+  {:else if !data.project && !data.error}
     <p>Loading project data...</p>
-  {:else if message}
-    <p class="error">{message}</p>
-  {:else if project}
+  {:else if data.project}
     <div class="project-info">
-      <h2>{project.name}</h2>
-      <p><strong>Project ID:</strong> {project.id}</p>
-      <p><strong>Owner:</strong> {project.owner}</p>
-      <p><strong>Locked:</strong> {project.isLocked ? "Locked" : "Unlocked"}</p>
-      <p><strong>Files:</strong> {project.files.length > 0 ? project.files.join(", ") : "No files"}</p>
+      <h2>{data.project.name}</h2>
+      <p><strong>Project ID:</strong> {data.project.id}</p>
+      <p><strong>Owner:</strong> {data.project.owner}</p>
+      <p><strong>Locked:</strong> {data.project.isLocked ? "Locked" : "Unlocked"}</p>
+      <p><strong>Files:</strong> {data.project.files?.length > 0 ? data.project.files.join(", ") : "No files"}</p>
       <p><strong>IP List:</strong></p>
-      <ul>
-        {#each project.IPList as [ip, port]}
-          <li>{ip}:{port}</li>
-        {/each}
-      </ul>
+      {#if data.project.IPList && data.project.IPList.length > 0}
+        <ul>
+          {#each data.project.IPList as [ip, port] (ip + ':' + port)}
+            <li>{ip}:{port}</li>
+          {/each}
+        </ul>
+      {:else}
+        <p>No IP addresses listed.</p>
+      {/if}
+
+      {#if actionMessage}
+        <p class="message">{actionMessage}</p>
+      {/if}
+      {#if actionError}
+        <p class="error">{actionError}</p>
+      {/if}
 
       <div style="margin-top: 1rem;">
-        <button on:click={() => goto(`/runTools?projectId=${projectId}&initials=${initials}`)}>
+        <button on:click={() => goto(`/project/${data.projectId}/tools/tools-dashboard?requester_id=${data.requesterId}&initials=${data.initials}`)}>
           Run Tools for This Project
         </button>
       </div>
-      
-
-      {#if project.owner === initials}
+      {#if data.project.owner === data.initials}
         <div class="lock-toggle">
-          <button on:click={() => toggleLock(!project.isLocked)}>
-            {project.isLocked ? "Unlock Project" : "Lock Project"}
+          <button on:click={() => toggleLock(!data.project.isLocked)}>
+            {data.project.isLocked ? "Unlock Project" : "Lock Project"}
           </button>
         </div>
       {/if}

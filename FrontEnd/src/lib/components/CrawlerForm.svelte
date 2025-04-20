@@ -4,6 +4,7 @@
 	import { goto } from "$app/navigation";
 	import { fade, slide } from "svelte/transition";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
+	import { page } from '$app/state';
 	let crawling = false;
 
 	let res = null;
@@ -12,38 +13,36 @@
 	async function startCrawl(event) {
 		event.preventDefault();
 		crawling = true;
-
+		const projectID = page.params.id;
 		const data = new FormData(event.currentTarget);
 
-		try {
-			let depth = data.get("CrawlDepth") ? data.get("CrawlDepth") : 2
-			let pageNumberLimit = data.get("PageNumberLimit") ? data.get("PageNumberLimit") : 50
-			sessionStorage.setItem("crawlerPageLimit", pageNumberLimit);
-			let userAgent = data.get("UserAgent") ? data.get('UserAgent') : "Mozilla/3.0"
-			let delay = data.get("RequestDelay") ? data.get("RequestDelay") : 1000
-			sessionStorage.setItem("crawlerDelay", delay);
-			const response = await fetch("http://127.0.0.1:8000/crawler", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					TargetURL: data.get("TargetURL"),
-					CrawlDepth:  depth,
-					PageNumberLimit: pageNumberLimit,
-					UserAgent: userAgent,
-					RequestDelay: delay,
-				}),
-			});
+		let depth = data.get("CrawlDepth") ? data.get("CrawlDepth") : 2
+		let pageNumberLimit = data.get("PageNumberLimit") ? data.get("PageNumberLimit") : 50
+		sessionStorage.setItem("crawlerPageLimit", pageNumberLimit);
+		let userAgent = data.get("UserAgent") ? data.get('UserAgent') : "Mozilla/3.0"
+		let delay = data.get("RequestDelay") ? data.get("RequestDelay") : 1000
+		sessionStorage.setItem("crawlerDelay", delay);
+		let backendAddress = sessionStorage.getItem("backendAddress") || "http://127.0.0.1:8000";
+		const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				TargetURL: data.get("TargetURL"),
+				CrawlDepth:  depth,
+				PageNumberLimit: pageNumberLimit,
+				UserAgent: userAgent,
+				RequestDelay: delay,
+			}),
+		});
 
-			if (!response.ok) throw new Error(`Server error: ${response.status}`);
-
-			res = await response.json();
-			await goto(`/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
-		} catch (error) {
-			console.error("Error starting crawler:", error);
+		if (!response.ok) {
 			crawling = false;
 			sessionStorage.removeItem("crawlerDelay");
 			sessionStorage.removeItem("crawlerPageLimit");
+			throw Error(`Server error: ${response.status}`);
 		}
+		res = await response.json();
+		await goto(`/${projectID}/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
 	}
 </script>
 
