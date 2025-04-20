@@ -31,24 +31,42 @@
                 throw Error(response.statusText);
             }
             const status = await response.json();
-            progress = status.status;
+            progress = status.progress;
             if (status.status === "Failed") {
                 clearInterval(intervalId);
                 throw Error("Internal error: Crawler failed");
             } else {
-                let data = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/data`);
-                data = await data.json();
-                requestCount+=1
-                networkMap = data.data;
-                if(status.status === "Complete") {
-                    clearInterval(intervalId);
-                    done=true
+                if(progress!==0) {
+                    let data = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/data`);
+                    data = await data.json();
+                    requestCount += 1
+                    networkMap = data;
+                    if (status.status === "Complete") {
+                        clearInterval(intervalId);
+                        done = true
+                    }
                 }
             }
             currTime = performance.now() - startTime;
             reqSec = currTime / requestCount / 1000;
-        }, delay * 1.5);
+        }, delay );
     });
+
+    function flattenNodes(nodes, targetList) {
+        if (!nodes) return;
+        for (const node of nodes) {
+            targetList.push(node);
+            if (node.children && node.children.length > 0) {
+                flattenNodes(node.children, targetList);
+            }
+        }
+    }
+
+    let networkNodeList = $derived((() => {
+        const list = [];
+        flattenNodes(networkMap, list);
+        return list;
+    })());
 
     onDestroy(() => {
         clearInterval(intervalId);
@@ -60,9 +78,6 @@
 
 <h1 class="page-header">Crawler</h1>
 <div class="page-wrapper">
-    {#key progress}
-    <ProgressBar currentCount={networkMapSize}></ProgressBar>
-        {/key}
     {#key requestCount}
     <ToolStatusHeader active={["Configuration", "Running",...(done ? ["Results"] : [])]} title="Running"></ToolStatusHeader>
         {/key}
@@ -73,7 +88,7 @@
         </div>
         <div class="metric">
             <div class="metric-title">Processed Requests</div>
-            <div class="metric-value">{requestCount}</div>
+            <div class="metric-value">{networkNodeList.length}</div>
         </div>
         <div class="metric">
             <div class="metric-title">Filtered Requests</div>
@@ -84,9 +99,12 @@
             <div class="metric-value">{reqSec.toFixed(2)}</div>
         </div>
     </div>
+    {#key progress}
+        <ProgressBar progress={progress}></ProgressBar>
+    {/key}
     <div class="table-display-area">
         {#key progress}
-    <RunningResultsTableCrawler networkMap={networkMap} currSize={networkMapSize}></RunningResultsTableCrawler>
+    <RunningResultsTableCrawler networkNodeList={networkNodeList}></RunningResultsTableCrawler>
             {/key}
     </div>
 </div>
@@ -125,13 +143,14 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        background: white;
+        background: transparent;
     }
     .metrics{
         display: flex;
         width: 90%;
         justify-content: space-evenly;
         align-items: center;
+        margin-bottom: 10px;
     }
     .metric{
         display: flex;

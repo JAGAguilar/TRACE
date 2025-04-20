@@ -5,7 +5,7 @@
 <nav class="side-bar">
     <div class="side-bar-section top">
         <a class="side-bar-logo-link" href="/" aria-label="Home link">
-            <img class="side-bar-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/t.svg" alt="TRACE logo">
+            <img class="side-bar-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/microchip.svg" alt="TRACE logo">
         </a>
     </div>
     <div class="side-bar-section mid">
@@ -33,7 +33,7 @@
     <div class="side-bar-section bottom">
     <button class="side-bar-button" aria-label="config-button">
         <a class="side-bar-logo-link" href="/configGraph">
-            <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/microchip.svg" alt="Config logo">
+            <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/gear.svg" alt="Config logo">
         </a>
     </button>
     </div>
@@ -96,7 +96,7 @@
         height: 8vh;
     }
     .side-bar-logo{
-        height: 8vh;
+        height: 6vh;
         width: auto;
     }
     .container{
