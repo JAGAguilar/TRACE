@@ -1,8 +1,10 @@
 <script>
     import { goto } from '$app/navigation';
-
+    import BackgroundLines from "$lib/components/BackgroundLines.svelte";
+    import {slide} from 'svelte/transition'
+    let startClicked = false;
     function goToRoleSelector() {
-      goto('./role-selector');
+        goto('./role-selector');
     }
   </script>
 
@@ -25,6 +27,7 @@
 
     /* Overall page container */
     .page {
+      position: relative;
       height: 100vh;
       display: flex;
       flex-direction: column;
@@ -89,6 +92,7 @@
   </style>
 
   <div class="page">
+    <BackgroundLines />
     <!-- Top Navigation -->
     <nav class="top-nav">
       <a href="./">Dashboard</a>
@@ -96,7 +100,7 @@
     </nav>
 
     <!-- Hero Section -->
-    <section class="hero">
+    <section class="hero" transition:slide={{duration:1500}}>
       <h1>Elevate Your Security Strategy with TRACE</h1>
       <p>
         A Cybersecurity Platform to Protect Your Digital Assets. Detect Vulnerabilities,
