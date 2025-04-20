@@ -150,7 +150,7 @@ def create_and_link_brute_force_results(project_id: str, results_id: str, brute:
              results_id=results_id,
              brute=json.dumps(brute))
 
-def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list, crawler_links:list):
+def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list):
     with driver.session() as session:
         session.run("""
             MATCH (p:Project {id: $project_id})
@@ -158,17 +158,14 @@ def create_or_update_and_link_crawler_results(project_id: str, results_id: str, 
             ON CREATE SET
                 res.id = $results_id,
                 res.crawlerResults = $crawl,
-                res.crawlerLinks = $crawler_links,
                 res.timestamp = datetime()
             ON MATCH SET
                 res.crawlerResults = $crawl,
-                res.crawlerLinks = $crawler_links,
                 res.timestamp = datetime()
             RETURN res
         """, project_id=project_id,
              results_id=results_id,
-             crawl=json.dumps(crawl),
-            crawler_links=json.dumps(crawler_links))
+             crawl=json.dumps(crawl))
 
 
     

@@ -1,8 +1,9 @@
 <script>
-	// Default tool list for inactive project
 	import {goto} from "$app/navigation";
+	import {page} from "$app/state";
 	let props = $props()
 	let projectName = props.projectName;
+	let projectID = page.params.id;
 	let tools = [
 		{
 			name: "HTTP Tester",
@@ -12,7 +13,7 @@
 			tooltip: "Tests HTTP methods and headers for unexpected behavior",
 			action: "Set Up",
 			enabled: true, 
-			callback: ()=>{goto("/tools/HTTP-requests")}
+			callback: ()=>{goto(`/project/${projectID}/tools/HTTP-requests`)}
 		},
 		{
 			name: "SQL Injection",
@@ -22,7 +23,7 @@
 			tooltip: "Fill with info .....",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{ goto("/tools/sql-injection") }
+			callback: ()=>{ goto(`/project/${projectID}/tools/sql-injection`) }
 		},
 		{
 			name: "Parameter Fuzzing",
@@ -32,7 +33,7 @@
 			tooltip: "Tries random values for fuzzing parameters",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/tools/fuzzer")}
+			callback: ()=>{goto(`/project/${projectID}/tools/fuzzer`)}
 		},
 		{
 			name: "Brute Force Tester",
@@ -42,7 +43,7 @@
 			tooltip: "Attempts brute force attacks",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/tools/brute-forcer")}
+			callback: ()=>{goto(`/project/${projectID}/tools/brute-forcer`)}
 		},
 		{
 			name: "DB Enumeration",
@@ -52,7 +53,7 @@
 			tooltip: "ill with info .....",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/tools/db_enumerator")}
+			callback: ()=>{goto(`/project/${projectID}/tools/db_enumerator`)}
 		},
 		{
 			name: "Crawler",
@@ -62,7 +63,7 @@
 			tooltip: "This tool scans a website to gather links and map its structure. It helps you understand how pages connect, find broken links, and improve navigation.",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/tools/crawler")}
+			callback: ()=>{goto(`/project/${projectID}/tools/crawler`)}
 		}
 	];
 </script>

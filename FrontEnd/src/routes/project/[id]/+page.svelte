@@ -109,7 +109,7 @@
       {/if}
 
       <div style="margin-top: 1rem;">
-        <button on:click={() => goto(`/project/${data.projectId}/tools/tools-dashboard?requester_id=${data.requesterId}&initials=${data.initials}`)}>
+        <button on:click={() => goto(`/project/${data.projectId}/tools?requester_id=${data.requesterId}&initials=${data.initials}`)}>
           Run Tools for This Project
         </button>
       </div>

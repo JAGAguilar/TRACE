@@ -3,7 +3,7 @@ import uuid
 from typing import Dict, Any, Optional, Callable
 import re
 import time
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlunparse
 import requests
 from bs4 import BeautifulSoup
 
@@ -46,7 +46,7 @@ class Crawler:
 		# Store raw responses as {path:response}
 		self.op_results: Dict[str, Any] = {}
 		# Track visited URLs to prevent duplicate crawling
-		self.visited_urls = list()
+		self.visited_urls = set()
 		# Track how many pages have been crawled
 		self.page_count = int(0)
 		# Tree creator instance to handle the tree structure
@@ -96,12 +96,14 @@ class Crawler:
 
 		for link in links:
 			if self.page_count >= self.config['PageNumberLimit']:
+				print(f"Stopping: Page limit reached in loop for {curr_dir}")
 				return
-			if link in self.visited_urls:
+			normalized_link = self.normalize_url(link)
+			if normalized_link in self.visited_urls:
 				continue
 			if link is None:
 				return
-			response, response_status = self.send_request(link)
+			response, response_status = self.send_request(normalized_link)
 			if response is None or response_status != 200:
 				continue
 			soupText = BeautifulSoup(response, "html.parser")
@@ -111,7 +113,7 @@ class Crawler:
 			except socket.gaierror:
 				ip_address = "N/A"  # Handle cases where IP lookup fails
 			node = {
-				"url": link,
+				"url": normalized_link,
 				"ip": ip_address,
 				"children": [],
 				"char_count": len(re.sub(r"\s+", "", text)),
@@ -133,7 +135,7 @@ class Crawler:
 					if child not in self.tree_creator.tree.dir_tree.get(parent, []):
 						self.tree_creator.add_edge(parent, child)
 
-			self.process_response(response, node, link, depth_count + 1)
+			self.process_response(response, node, normalized_link, depth_count + 1)
 
 	def send_request(self, curr_dir):
 		if self.page_count >= self.config['PageNumberLimit']:
@@ -145,11 +147,10 @@ class Crawler:
 			if req.status_code == 200:
 				print(f"Currently crawling: {curr_dir}")
 				self.op_results[curr_dir] = req.body
-				self.visited_urls.append(curr_dir)
+				self.visited_urls.add(curr_dir)
 				self.page_count += 1
 				if self.tree_creator.tree.root is not None:
-					self.update_crawler_data(self.visited_urls,
-											 self.tree_creator.get_tree_map(self.tree_creator.tree.root))
+					self.update_crawler_data(self.tree_creator.get_tree_map(self.tree_creator.tree.root))
 				return req.body, req.status_code
 			else:
 				print(f"[ERROR] Failed to access {curr_dir}: {req.status_code}")
@@ -169,13 +170,34 @@ class Crawler:
 				valid_links.append(link)
 			elif parsed.scheme == "":
 				valid_links.append(urljoin(curr_dir, link))
-		print("valid links", valid_links)
 		return valid_links
 
-	def update_crawler_data(self, links, crawler_data):
+	def normalize_url(self, url):
+		try:
+			parts = urlparse(url)
+			# Lowercase scheme and netloc, remove fragment, ensure path starts with /
+			path = parts.path if parts.path else '/'
+			# Remove trailing slash from path if it's not the root
+			if len(path) > 1 and path.endswith('/'):
+				path = path[:-1]
+			# Reconstruct, ignoring params, query, fragment for visited check
+			# You might want to keep query/params depending on crawl needs
+			normalized = urlunparse((
+				parts.scheme.lower(),
+				parts.netloc.lower(),
+				path,
+				'',  # params - remove?
+				'',  # query - remove?
+				''  # fragment - always remove
+			))
+			return normalized
+		except Exception:  # Handle potential parsing errors
+			return url  # Return original if parsing fails
+
+	def update_crawler_data(self, crawler_data):
 		# Update crawler data and links in real-time
-		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data, crawler_links=links)
-		self.progress = self.page_count / self.default_config['PageNumberLimit'] *100
+		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data)
+		self.progress = self.page_count / self.config['PageNumberLimit'] *100
 		print(f"Updated crawler data:")
 
 	def getConfig(self):

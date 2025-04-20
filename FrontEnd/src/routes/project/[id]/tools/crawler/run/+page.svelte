@@ -34,7 +34,7 @@
             progress = status.progress;
             if (status.status === "Failed") {
                 clearInterval(intervalId);
-                throw Error("Internal error: Crawler failed");
+                await goto(`/project/${projectID}/tools/error?message=Internal+Crawler+Failure`);
             } else {
                 if(progress!==0) {
                     let data = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/data`);

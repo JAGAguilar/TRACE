@@ -33,16 +33,20 @@
 				RequestDelay: delay,
 			}),
 		});
-
+		if (response.status === 409) {
+			alreadyRunning = true
+		}
 		if (!response.ok) {
 			crawling = false;
-			sessionStorage.removeItem("crawlerDelay");
+
 			sessionStorage.removeItem("crawlerPageLimit");
 			throw Error(`Server error: ${response.status}`);
 		}
 		res = await response.json();
 		await goto(`/project/${projectID}/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
 	}
+
+	let alreadyRunning = $state(false);
 </script>
 
 {#if !crawling}
@@ -91,15 +95,13 @@
 				{advancedOptions ? "Hide Advanced Options ⌃" : "Show Advanced Options ⌵"}
 			</button>
 		</div>
+		{#if alreadyRunning}
+		<div>
+			<h1 class="error">Crawler Already Running For This Project!</h1>
+		</div>
+		{/if}
 	</div>
-{:else}
-	{#if res}
-		<h1>Crawling complete</h1>
-		<button on:click={() => goto(`/tools/treeGraph`)}> Show Tree Graph</button>
-	{:else}
-		<h1>Crawling...</h1>
 	{/if}
-{/if}
 
 <style>
 	:global(body) {
@@ -174,6 +176,10 @@
 		color: #4aa6b0;
 		cursor: pointer;
 		font-weight: bold;
+	}
+	.error{
+		color: #fa2424;
+		margin-top: 5vh;
 	}
 </style>
 

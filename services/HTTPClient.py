@@ -25,7 +25,8 @@ class RequestManager:
 
 class ProxyServer:
     def forward_request(self, request: HttpRequest) -> None:
-        print(f"[Proxy] Forwarding {request.method} request to {request.url}")
+        pass
+        # print(f"[Proxy] Forwarding {request.method} request to {request.url}")
 
     def handle_forwarding_error(self, error: Exception) -> None:
         print(f"[Proxy] Error during request forwarding: {error}")

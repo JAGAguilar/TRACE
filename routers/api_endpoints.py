@@ -188,8 +188,7 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
             active_crawlers[projectID] = crawler
             crawler.start_crawl()
             crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
-            crawler_links = crawler.getCrawlResults()
-            create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data, crawler_links)
+            create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data)
             complete_crawlers[projectID] = True
             end_log()  # log end time
         except Exception as e:
