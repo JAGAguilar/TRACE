@@ -112,7 +112,7 @@
     <div class="left-buttons">
         <ToolButton callback={()=>{}} content="<b>Pause</b>"></ToolButton>
         <ToolButton callback={()=>{}} content="<b>Stop</b>"></ToolButton>
-        <ToolButton callback={()=>{}} content="<b>Restart</b>"></ToolButton>
+        <ToolButton callback={()=>{goto(`/project/${projectID}/tools/crawler`)}} content="<b>Restart</b>"></ToolButton>
     </div>
     <div class="right-button">
         <ToolButton callback={()=>{}} content="<b>Show Terminal</b>"></ToolButton>

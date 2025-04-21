@@ -19,5 +19,6 @@
     }
     button:hover{
         background: #4aa6b0;
+        cursor: pointer;
     }
 </style>

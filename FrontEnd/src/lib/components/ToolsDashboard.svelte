@@ -83,7 +83,7 @@
 						<img class="info-logo" src="/fontawesome-free-6.7.2-desktop/svgs/regular/circle-question.svg" alt="Info">
 					</button>
 				</div>
-				<button class="action-btn" disabled={!tool.enabled} onclick={tool.progress !== 100 ? tool.results : tool.callback}>{tool.progress === 100 ? "Set Up" : "View"}</button>
+				<button class="action-btn" disabled={!tool.enabled} onclick={tool.progress !== 100 ? tool.results : tool.callback}>{tool.progress !== 100 ? "Set Up" : "View"}</button>
 			</div>
 		</div>
 	{/each}
