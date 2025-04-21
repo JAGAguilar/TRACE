@@ -231,7 +231,7 @@ def get_crawler_status(projectID: str):
         crawler = active_crawlers.get(projectID)
         return {"status": "Running", "progress": crawler.getProgress()}
 
-@router.get("/{projectID/crawler/exists")
+@router.get("/{projectID}/crawler/exists")
 def get_if_crawler_exists(projectID: str):
     try:
         crawler_results = get_crawler_results_by_project_id(project_id=projectID)
@@ -241,7 +241,7 @@ def get_if_crawler_exists(projectID: str):
         else:
             return {"status": "No Content"}
     except ResultsNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        return {"status": "No Content"}
     except json.JSONDecodeError as e:
         raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse crawler data. {e.msg}")
     except Exception as e:

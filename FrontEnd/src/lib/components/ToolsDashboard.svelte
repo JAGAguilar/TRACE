@@ -34,7 +34,8 @@
 			tooltip: "Tries random values for fuzzing parameters",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto(`/project/${projectID}/tools/fuzzer`)}
+			callback: ()=>{goto(`/project/${projectID}/tools/fuzzer`)},
+			results: ()=>{goto(`/project/${projectID}/tools/fuzzer/run`)}
 		},
 		{
 			name: "Brute Force Tester",
@@ -44,7 +45,8 @@
 			tooltip: "Attempts brute force attacks",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto(`/project/${projectID}/tools/brute-forcer`)}
+			callback: ()=>{goto(`/project/${projectID}/tools/brute-forcer`)},
+			results: ()=>{goto(`/project/${projectID}/tools/brute-forcer/run`)}
 		},
 		{
 			name: "DB Enumeration",
@@ -54,14 +56,15 @@
 			tooltip: "ill with info .....",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto(`/project/${projectID}/tools/db_enumerator`)}
+			callback: ()=>{goto(`/project/${projectID}/tools/db_enumerator`)},
+
 		},
 		{
 			name: "Crawler",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
-			tooltip: "This tool scans a website to gather links and map its structure. It helps you understand how pages connect, find broken links, and improve navigation.",
+			tooltip: "Scan a website to gather links and map its structure.",
 			action: "Set Up",
 			enabled: true,
 			callback: ()=>{goto(`/project/${projectID}/tools/crawler`)},
@@ -76,15 +79,8 @@
 	{#each tools as tool}
 		<div class="tool-row">
 			<div class="tool-name">{tool.name}</div>
-			<DashboardProgressBar tool={tool.name} projectID = {projectID} bind:progress={tool.progress}></DashboardProgressBar>
-			<div class="tool-actions">
-				<div class="tooltip-wrapper">
-					<button class="info-btn" data-tooltip={tool.tooltip}>
-						<img class="info-logo" src="/fontawesome-free-6.7.2-desktop/svgs/regular/circle-question.svg" alt="Info">
-					</button>
-				</div>
-				<button class="action-btn" disabled={!tool.enabled} onclick={tool.progress !== 100 ? tool.results : tool.callback}>{tool.progress !== 100 ? "Set Up" : "View"}</button>
-			</div>
+			<DashboardProgressBar tool={tool.name} projectID = {projectID} results={tool.results} callback={tool.callback} tooltip={tool.tooltip}></DashboardProgressBar>
+
 		</div>
 	{/each}
 </div>
@@ -122,62 +118,7 @@
 		font-weight: 500;
 	}
 
-	.tool-progress {
-		width: 40%;
-		display: flex;
-		flex-direction: column;
-	}
 
-	.progress-bar {
-		background: #ddd;
-		height: 8px;
-		border-radius: 4px;
-		overflow: hidden;
-	}
-
-	.progress-fill {
-		height: 8px;
-		transition: width 0.3s ease-in-out;
-	}
-
-	.progress-label {
-		font-size: 0.85rem;
-		margin-top: 4px;
-		color: #333;
-	}
-
-	.tool-actions {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-	}
-
-	.info-btn {
-		border: none;
-		border-radius: 10%;
-		cursor: pointer;
-		font-weight: bold;
-		height: 6vh;
-		background: transparent;
-	}
-
-	.info-logo{
-		height: 4vh
-	}
-
-	.action-btn {
-		background: #4aa5af;
-		border: none;
-		padding: 0.5rem 1rem;
-		border-radius: 6px;
-		cursor: pointer;
-		font-weight: bold;
-	}
-
-	.action-btn:disabled {
-		background: #ccc;
-		cursor: not-allowed;
-	}
 
 	.stop-btn {
 		margin: 2rem auto;
@@ -189,28 +130,6 @@
 		cursor: pointer;
 		font-weight: bold;
 		color: #000;
-	}
-
-	.info-btn::after {
-		content: attr(data-tooltip);
-		position: absolute;
-		background: #333;
-		color: white;
-		padding: 5px;
-		border-radius: 4px;
-		font-size: 12px;
-		white-space: nowrap;
-		opacity: 0;
-		visibility: hidden;
-		transition: opacity 0.2s;
-		bottom: 100%;
-		left: 50%;
-		transform: translateX(-50%);
-	}
-
-	.info-logo:hover::after {
-		opacity: 1;
-		visibility: visible;
 	}
 </style>
 

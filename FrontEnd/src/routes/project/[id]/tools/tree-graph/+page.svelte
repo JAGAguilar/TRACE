@@ -43,49 +43,41 @@
     //         ]
     //     }
     // ];
-
+    let projectID = page.params.id
     let networkMap = $state([]);
-    let networkMapSize = $state(0)
+    let chosenTool = $state('crawler')
     let intervalId
-    let noContentCount = 0
+    let progress = $state(0);
     let delay = 1000
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
-        intervalId= setInterval(async () => {
-                try {
-                    const response = await fetch("http://127.0.0.1:8000/crawler/data");
-                    const data = await response.json();
-                    if (data.error) {
-                        console.error("Error:", data.error);
-                    } else if(response.status === 206) {
-                            networkMap = data.data;
-                            networkMapSize = countNodes(networkMap);
-                            if (page.url.searchParams.get('pageLimit')) {
-                                if (networkMapSize >= parseInt(page.url.searchParams.get('pageLimit').toString())) {
-                                    clearInterval(intervalId);
-                                    console.log("Fetching stopped, networkMap has reached the desired length.");
-                                }
-                            }
-                        }
-                        else if(response.status === 400) {
-                            noContentCount ++
-                        }
-                        if(noContentCount >= 5){
-                            clearInterval(intervalId)
-                            console.log("Fetching stopped, no content was found.");
-                        }
-                        if(response.status === 200){
-                            networkMap = data;
-                            networkMapSize = countNodes(networkMap);
-                            clearInterval(intervalId)
-                        }
-                } catch (err) {
-                    console.error("Failed to fetch crawler data:", err);
+        let startTime = performance.now();
+
+        intervalId = setInterval(async () => {
+            const response = await fetch(`http://127.0.0.1:8000/${projectID}/${chosenTool}/status`);
+            if (response.status !== 200) {
+                throw Error(response.statusText);
+            }
+            const status = await response.json();
+            progress = status.progress;
+            if (status.status === "Failed") {
+                clearInterval(intervalId);
+                await goto(`/project/${projectID}/tools/error?message=Internal+${chosenTool}+Failure`);
+            } else {
+                if(progress!==0) {
+                    let data = await fetch(`http://127.0.0.1:8000/${projectID}/${chosenTool}/data`);
+                    data = await data.json();
+                    networkMap = data;
+                    if (status.status === "Complete") {
+                        clearInterval(intervalId);
+                    }
                 }
-            }, (delay*1.5))
+            }
+        }, delay *1.5);
     });
+
 
     async function generateWordlist() {
         await goto(`/tools/webScraper`);
@@ -138,11 +130,12 @@
             {#if !networkMap || networkMap.length === 0}
                 <LoadingSpinner></LoadingSpinner>
                 {:else}
-                {#key networkMapSize}
+                {#key progress}
         <Tree networkMap={networkMap} scale={scale}></Tree>
                     {/key}
                 {/if}
         </div>
+        <div>progress {progress}%</div>
     {:else}
         <h1 class="page-header"> List View</h1>
         <div class="display-zone">
