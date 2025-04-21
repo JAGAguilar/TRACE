@@ -106,7 +106,7 @@
     .container{
          width: 96%;
          margin-left: 4%;
-        height: 100vh;
+        height: 100%;
         display: flex;
         flex-direction: column;
     }

@@ -3,19 +3,16 @@
     import TreeNode from './TreeNode.svelte';
     import Tree from './Tree.svelte';
 
-    let props = $props()
-    let networkMap = $state()
-    networkMap = props.networkMap;
-    let scale = props.scale;
+    let { networkMap = [], scale = 1 } = $props();
 </script>
 
-<div class="network-tree" style:transform="scale({scale});">
+<div class="network-tree" style:transform="scale({scale})" style:transform-origin="center">
         {#each networkMap as node}
             <div class="tree-branch">
-                <TreeNode ip={node.ip} path={node.path}/>
+                <TreeNode ip={node.ip} path={node.path} scale={scale}/>
                 {#if node.children && node.children.length > 0}
                     <div class="children">
-                        <Tree networkMap={node.children} />
+                        <Tree networkMap={node.children} scale={scale}/>
                     </div>
                 {/if}
             </div>
@@ -28,6 +25,7 @@
         position: relative;
         min-width: 25%;
         min-height: 100%;
+        transition: transform 0.2s ease-out;
     }
 
     .children {

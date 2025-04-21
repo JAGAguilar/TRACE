@@ -49,12 +49,70 @@
     let intervalId
     let progress = $state(0);
     let delay = 1000
+
+
+    let displayZoneElement = $state(); // To bind the container element
+    let isDragging = false;
+    let startX, startY;
+    let startScrollLeft, startScrollTop;
+
+    function handleMouseDown(event) {
+        // Only drag with primary mouse button (usually left)
+        if (event.button !== 0) return;
+        isDragging = true;
+        // Get mouse position relative to viewport
+        startX = event.clientX;
+        startY = event.clientY;
+        // Get current scroll position of the container
+        startScrollLeft = displayZoneElement.scrollLeft;
+        startScrollTop = displayZoneElement.scrollTop;
+        // Change cursor and prevent text selection during drag
+        displayZoneElement.style.cursor = 'grabbing';
+        displayZoneElement.style.userSelect = 'none';
+        // Prevent default image dragging behavior
+        event.preventDefault();
+    }
+
+    function handleMouseMove(event) {
+        if (!isDragging) return;
+        // Calculate distance mouse has moved
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        // Update scroll position based on starting scroll and mouse delta
+        // Subtract delta because dragging mouse right should move scroll left
+        displayZoneElement.scrollLeft = startScrollLeft - dx*1.3;
+        displayZoneElement.scrollTop = startScrollTop - dy*1.3;
+    }
+
+    function stopDragging() {
+        if (!isDragging) return;
+        isDragging = false;
+        // Restore cursor and text selection
+        displayZoneElement.style.cursor = 'grab';
+        displayZoneElement.style.userSelect = '';
+    }
+
+    function handleWheelZoom(event) {
+        event.preventDefault();
+        if (event.deltaY < 0) {
+            zoomIn();
+        } else if (event.deltaY > 0) {
+            zoomOut();
+        }
+    }
+
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
-        let startTime = performance.now();
-
+        if (displayZoneElement) {
+            displayZoneElement.style.cursor = 'grab';
+            displayZoneElement.addEventListener('mousedown', handleMouseDown);
+            window.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', stopDragging);
+            document.addEventListener('mouseleave', stopDragging);
+            displayZoneElement.addEventListener('wheel', handleWheelZoom, { passive: false });
+        }
         intervalId = setInterval(async () => {
             const response = await fetch(`http://127.0.0.1:8000/${projectID}/${chosenTool}/status`);
             if (response.status !== 200) {
@@ -87,17 +145,22 @@
 
     let scale = $state(1);
     let isZoomedOut = $state(false);
+    let isZoomedIn = $state(false);
     function zoomOut() {
-        scale  -= 0.05;
-        console.log(scale)
+        scale = Math.max(0.5, scale - 0.025);
+        console.log("scale" + scale+ "isZoomedOut" + isZoomedOut)
         if(scale<=0.5) isZoomedOut = true;
     }
 
+    function zoomIn(){
+        scale = Math.min(scale + 0.025, 1.5);
+        if(scale<=1.5)
+        isZoomedIn = true;
+    }
     function resetZoom() {
-        if(isZoomedOut) {
-            scale = 1;
-            isZoomedOut = false;
-        }
+        scale = 1;
+        isZoomedOut = false;
+        console.log(scale);
     }
 
     function countNodes(networkMap) {
@@ -118,15 +181,23 @@
 
 
     onDestroy(() => {
-        clearInterval(intervalId);
-    });
+        if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+            if (displayZoneElement) {
+                displayZoneElement.removeEventListener('mousedown', handleMouseDown);
+                displayZoneElement.removeEventListener('wheel', handleWheelZoom);
+            }
+
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', stopDragging);
+            document.removeEventListener('mouseleave', stopDragging);
+        }});
 </script>
 
 <div class="tree-graph">
     {#if treeMode}
 
         <h1 class="page-header">Tree graph</h1>
-        <div class="display-zone">
+        <div class="display-zone" bind:this={displayZoneElement}>
             {#if !networkMap || networkMap.length === 0}
                 <LoadingSpinner></LoadingSpinner>
                 {:else}
@@ -138,7 +209,7 @@
         <div>progress {progress}%</div>
     {:else}
         <h1 class="page-header"> List View</h1>
-        <div class="display-zone">
+        <div class="display-zone" bind:this={displayZoneElement}>
             {#if !networkMap || networkMap.length === 0}
                 <LoadingSpinner></LoadingSpinner>
             {:else}
@@ -146,8 +217,15 @@
                 {/if}
         </div>
     {/if}
-    <ToolButton callback={()=>{isZoomedOut ? resetZoom : zoomOut}} content={isZoomedOut ? "Reset Zoom" : "Zoom Out"}>
+    {#if treeMode}
+    <ToolButton callback={()=>{zoomOut()}}
+                content={"Zoom Out"}>
     </ToolButton>
+    <ToolButton callback={()=>{zoomIn()}}
+                content={"Zoom In"}>
+    </ToolButton>
+    <ToolButton callback={()=>{resetZoom()}} content={"Reset Zoom"}></ToolButton>
+        {/if}
     <ToolButton callback={generateWordlist} content="<b> Wordlist</b>"></ToolButton>
     <ToolButton callback={()=>{treeMode = !treeMode}} content="<b>Switch View</b>"></ToolButton>
 </div>
@@ -167,5 +245,9 @@
     }
     .display-zone::-webkit-scrollbar {
         display: none;  /* Chrome, Safari */
+    }
+    .display-zone.is-dragging {
+        cursor: grabbing;
+        user-select: none;
     }
 </style>
