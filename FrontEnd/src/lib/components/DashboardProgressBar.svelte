@@ -7,7 +7,8 @@
     let toolName = "crawler"
     let projectID = props.projectID
     let color =  $state("#4aa6b0");
-    let progress = $state(0);
+    let progress = $state();
+    progress = props.progress;
     let toolStatus = $state("Loading");
     let intervalId;
     onMount(async () => {

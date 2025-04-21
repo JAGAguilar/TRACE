@@ -5,7 +5,7 @@
 	let props = $props()
 	let projectName = props.projectName;
 	let projectID = page.params.id;
-	let tools = [
+	let tools = $state([
 		{
 			name: "HTTP Tester",
 			progress: 0,
@@ -64,9 +64,10 @@
 			tooltip: "This tool scans a website to gather links and map its structure. It helps you understand how pages connect, find broken links, and improve navigation.",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto(`/project/${projectID}/tools/crawler`)}
+			callback: ()=>{goto(`/project/${projectID}/tools/crawler`)},
+			results: ()=>{goto(`/project/${projectID}/tools/crawler/run`)}
 		}
-	];
+	]);
 </script>
 
 <h2 class="project-name">{projectName}</h2>
@@ -75,14 +76,14 @@
 	{#each tools as tool}
 		<div class="tool-row">
 			<div class="tool-name">{tool.name}</div>
-			<DashboardProgressBar tool={tool.name} projectID = {projectID}></DashboardProgressBar>
+			<DashboardProgressBar tool={tool.name} projectID = {projectID} bind:progress={tool.progress}></DashboardProgressBar>
 			<div class="tool-actions">
 				<div class="tooltip-wrapper">
 					<button class="info-btn" data-tooltip={tool.tooltip}>
 						<img class="info-logo" src="/fontawesome-free-6.7.2-desktop/svgs/regular/circle-question.svg" alt="Info">
 					</button>
 				</div>
-				<button class="action-btn" disabled={!tool.enabled} onclick={tool.callback}>{tool.action}</button>
+				<button class="action-btn" disabled={!tool.enabled} onclick={tool.progress !== 100 ? tool.results : tool.callback}>{tool.progress === 100 ? "Set Up" : "View"}</button>
 			</div>
 		</div>
 	{/each}
