@@ -54,8 +54,12 @@
     }
 
     td, th {
+        max-width: 30vw;
         text-align: justify;
         padding: 8px 4px;
+        overflow: scroll;
+        scrollbar-width: none;  /* Firefox */
+        -ms-overflow-style: none;
     }
 
     tbody tr:nth-child(even) {
@@ -64,5 +68,8 @@
 
     tbody tr:nth-child(odd) {
         background-color: #e0dfe0;
+    }
+    table::-webkit-scrollbar {
+        display: none;  /* Chrome, Safari */
     }
 </style>

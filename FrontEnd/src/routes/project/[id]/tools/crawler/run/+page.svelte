@@ -49,7 +49,7 @@
             }
             currTime = performance.now() - startTime;
             reqSec = currTime / requestCount / 1000;
-        }, delay );
+        }, delay *1.5);
     });
 
     function flattenNodes(nodes, targetList) {
