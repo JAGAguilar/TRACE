@@ -1,6 +1,7 @@
 <script>
 	import {goto} from "$app/navigation";
 	import {page} from "$app/state";
+	import DashboardProgressBar from "$lib/components/DashboardProgressBar.svelte";
 	let props = $props()
 	let projectName = props.projectName;
 	let projectID = page.params.id;
@@ -74,19 +75,7 @@
 	{#each tools as tool}
 		<div class="tool-row">
 			<div class="tool-name">{tool.name}</div>
-
-			<div class="tool-progress">
-				<div class="progress-bar">
-					<div
-						class="progress-fill"
-						style="width: {tool.progress}%; background-color: {tool.color};"
-					></div>
-				</div>
-				<div class="progress-label">
-					{tool.progress}% <span>{tool.status}</span>
-				</div>
-			</div>
-
+			<DashboardProgressBar tool={tool.name} projectID = {projectID}></DashboardProgressBar>
 			<div class="tool-actions">
 				<div class="tooltip-wrapper">
 					<button class="info-btn" data-tooltip={tool.tooltip}>
