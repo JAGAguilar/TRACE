@@ -35,6 +35,7 @@ operation_done: bool = False
 # Dictionary to keep track of running crawler tasks per project
 active_crawlers = {}
 complete_crawlers = {}
+failed_crawlers = {}
 
 class CrawlerConfig(BaseModel):
     TargetURL: str
@@ -179,6 +180,7 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
 
     def run_crawler():
         try:
+            failed_crawlers.pop(projectID, None)
             complete_crawlers.pop(projectID,None)
             end_log = logger.log_action("running Crawler")  # start log
             req_manager = RequestManager()
@@ -192,6 +194,7 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
             complete_crawlers[projectID] = True
             end_log()  # log end time
         except Exception as e:
+            failed_crawlers[projectID] = True
             logger.log_action(f"Crawler failed: {e}")
         finally:
             # Always clear lock even if the crawl crashes
@@ -220,12 +223,29 @@ def get_crawler_status(projectID: str):
     if projectID not in active_crawlers:
         if projectID in complete_crawlers:
             return {"status": "Complete", "progress": 100}
-        else:
+        elif projectID in failed_crawlers:
             return {"status": "Failed", "progress": 0}
+        else:
+            return {"status": "No running", "progress": 0}
     else:
         crawler = active_crawlers.get(projectID)
         return {"status": "Running", "progress": crawler.getProgress()}
 
+@router.get("/{projectID/crawler/exists")
+def get_if_crawler_exists(projectID: str):
+    try:
+        crawler_results = get_crawler_results_by_project_id(project_id=projectID)
+        if crawler_results:
+            complete_crawlers[projectID] = True
+            return {"status": "Complete"}
+        else:
+            return {"status": "No Content"}
+    except ResultsNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse crawler data. {e.msg}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
 # @router.get("/webscraper")
 # def get_webscraper_data():
 #     if crawler_data is None or crawler_links is None:
