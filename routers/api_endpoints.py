@@ -69,6 +69,8 @@ class BruteForceConfig(BaseModel):
     FilterContentLength: int
     WordList: list[str]
 
+# TODO: Modify fuzzer and bruteforcer endpoints to match the crawler
+# TODO: Add status endpoints to fuzzer and bruteforcer
 @router.post("/fuzzer")
 async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks):
     global fuzzer_data, fuzzer_links

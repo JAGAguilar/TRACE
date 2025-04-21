@@ -34,6 +34,9 @@ class BruteForce:
 # WordList
 # : 
 # ["alex", "carlos", "jose"]
+
+    # TODO: Add logic to send status to endpoint
+    # TODO: Connect tree creator logic to bruteforcer
     def __init__(self, config=None):
         if config is None:
             self.reset()

@@ -52,6 +52,8 @@ class FuzzerResults(BaseModel):
 #             fuzzerResults=record["fuzzerResults"]
 #         )
 
+# TODO: Modify neo4j methods for fuzzer and bruteforcer to match the crawler.
+
 
 def get_fuzzer_results_by_project_id(project_id: str) -> FuzzerResults:
     with driver.session() as session:
