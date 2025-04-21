@@ -199,7 +199,7 @@ class Crawler:
 	def update_crawler_data(self, crawler_data):
 		# Update crawler data and links in real-time
 		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data)
-		self.progress = self.page_count / self.config['PageNumberLimit'] * 100
+		self.progress = round(self.page_count / self.config['PageNumberLimit'] * 100)
 		print(f"Updated crawler data:")
 
 	def getConfig(self):
