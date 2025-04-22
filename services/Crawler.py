@@ -22,7 +22,7 @@ class Crawler:
 		"RequestDelay": 1000
 	}
 
-	def __init__(self, config=None, http_client=None, projectID = None):
+	def __init__(self, config=None, http_client=None, projectID = None,  stop_event = None, pause_event = None):
 		self.progress = 0
 		if config is None:
 			self.reset()
@@ -55,6 +55,8 @@ class Crawler:
 		self.curr_depth = 0
 		self.client = http_client
 		self.projectID = projectID
+		self.pause_event = pause_event
+		self.stop_event = stop_event
 		if self.client is None:
 			raise ValueError("HTTPClient instance required")
 
@@ -87,6 +89,9 @@ class Crawler:
 		self.process_response(response.body, parent_node, curr_dir, depth_count=0)
 
 	def process_response(self, response, parent_node, curr_dir, depth_count=0):
+		if self.stop_event.is_set():
+			return
+		self.pause_event.wait()
 		print(f"Depth: {depth_count}, URL: {curr_dir}")
 
 		if depth_count >= self.config['CrawlDepth']:
@@ -96,6 +101,8 @@ class Crawler:
 
 		links = self.get_valid_links(response, curr_dir)
 		for link in links:
+			if self.stop_event.is_set():
+				return
 			if self.page_count >= self.config['PageNumberLimit']:
 				print(f"Stopping: Page limit reached in loop for {curr_dir}")
 				return

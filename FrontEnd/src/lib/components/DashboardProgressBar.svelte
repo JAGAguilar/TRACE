@@ -32,6 +32,10 @@
                     color = "#52cecc"
                     toolStatus = "Ready To Run";
                 }
+                else if(exists.status === "Complete"){
+                    toolStatus = "Complete"
+                    color = "#6fc287"
+                }
                 clearInterval(intervalId);
             }
             else {

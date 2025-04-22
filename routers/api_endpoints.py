@@ -21,9 +21,6 @@ import uuid
 
 router = APIRouter()
 logger = Logger()
-
-stop_event = threading.Event()
-
 fuzzer_data = Optional[list[str, str]]
 fuzzer_links = [list[str]]
 fuzzer: Fuzzer = None
@@ -188,8 +185,11 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
             req_manager = RequestManager()
             proxy_server = ProxyServer()
             client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
-            crawler = Crawler(config.model_dump(), http_client=client, projectID=projectID)
-            active_crawlers[projectID] = crawler
+            stop_event = threading.Event()
+            pause_event = threading.Event()
+            pause_event.set()
+            crawler = Crawler(config.model_dump(), http_client=client, projectID=projectID, stop_event=stop_event, pause_event=pause_event)
+            active_crawlers[projectID] = {"crawler": crawler, "stop_event": stop_event, "pause_event": pause_event}
             crawler.start_crawl()
             crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
             create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data)
@@ -230,8 +230,11 @@ def get_crawler_status(projectID: str):
         else:
             return {"status": "No running", "progress": 0}
     else:
-        crawler = active_crawlers.get(projectID)
-        return {"status": "Running", "progress": crawler.getProgress()}
+        crawler = active_crawlers.get(projectID)["crawler"]
+        if crawler.pause_event.is_set():
+            return {"status": "Running", "progress": crawler.getProgress()}
+        else:
+            return {"status": "Paused", "progress": crawler.getProgress()}
 
 @router.get("/{projectID}/crawler/exists")
 def get_if_crawler_exists(projectID: str):
@@ -248,6 +251,33 @@ def get_if_crawler_exists(projectID: str):
         raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse crawler data. {e.msg}")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+
+@router.post("/{projectID}/crawler/stop")
+def stop_crawler(projectID: str):
+    if projectID in active_crawlers:
+        active_crawlers[projectID]["stop_event"].set()
+        active_crawlers.pop(projectID, None)
+        return {"status": "Stopped"}
+    else:
+        return {"status": "Not Running"}
+
+@router.post("/{projectID}/crawler/pause")
+def stop_crawler(projectID: str):
+    if projectID in active_crawlers:
+        active_crawlers[projectID]["pause_event"].clear()
+        return {"status": "Paused"}
+    else:
+        return {"status": "Not Running"}
+
+@router.post("/{projectID}/crawler/resume")
+def stop_crawler(projectID: str):
+    if projectID in active_crawlers:
+        active_crawlers[projectID]["pause_event"].set()
+        return {"status": "Running"}
+    else:
+        return {"status": "Not Running"}
+
+
 # @router.get("/webscraper")
 # def get_webscraper_data():
 #     if crawler_data is None or crawler_links is None:
