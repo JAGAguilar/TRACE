@@ -66,7 +66,7 @@
             <img class="info-logo" src="/fontawesome-free-6.7.2-desktop/svgs/regular/circle-question.svg" alt="Info">
         </button>
     </div>
-    <button class="action-btn" onclick={progress !== 100 ? callback : results}>{progress !== 100 ? "Set Up" : "View"}</button>
+    <button class="action-btn" onclick={progress === 0 ? callback : results}>{progress === 0 ? "Set Up" : "View"}</button>
 </div>
 
 <style>
