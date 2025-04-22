@@ -1,87 +1,113 @@
 import subprocess
 import shutil
-import platform
+import platform # Import platform
 import os
+import sys # Import sys
 
 FRONTEND_DIR = "FrontEnd"
 
+# Improved run_command with better logging and error handling
 def run_command(command, check=True, input=None, cwd=None, shell=False):
     """Helper function to run shell commands."""
+    # Log the command being run clearly
+    cmd_str = command if isinstance(command, str) else ' '.join(command)
+    location = f" in '{cwd}'" if cwd else ""
+    shell_info = " with shell=True" if shell else ""
+    print(f"Running: {cmd_str}{location}{shell_info}")
     try:
         result = subprocess.run(command, check=check, capture_output=True, text=True, input=input, cwd=cwd, shell=shell)
-        print(f"Ran: {' '.join(command)}")
+        # Print stdout/stderr only if they contain something
         if result.stdout:
-            print(result.stdout)
+            print(f"Output:\n{result.stdout.strip()}")
         if result.stderr:
-            print(f"Error output:\n{result.stderr}")
+            print(f"Stderr output:\n{result.stderr.strip()}")
         return result
     except subprocess.CalledProcessError as e:
-        print(f"Error running command: {' '.join(command)}")
+        print(f"ERROR: Command failed: {cmd_str}")
         print(f"Return code: {e.returncode}")
-        print(f"Stdout: {e.stdout}")
-        print(f"Stderr: {e.stderr}")
-        exit(1)
+        if e.stdout: print(f"Stdout:\n{e.stdout.strip()}")
+        if e.stderr: print(f"Stderr:\n{e.stderr.strip()}")
+        exit(1) # Exit on error
     except FileNotFoundError as e:
-        print(f"Error: Command not found: {e.filename}. Make sure it's in your PATH.")
-        exit(1)
+        print(f"ERROR: Command or executable not found: '{e.filename}'.")
+        print("Please ensure it is installed and correctly added to your system's PATH.")
+        if "npm" in e.filename:
+             print("Specifically for 'npm', ensure Node.js is installed and includes npm in PATH.")
+        exit(1) # Exit on error
+    except Exception as e_general: # Catch other potential errors
+         print(f"ERROR: An unexpected error occurred running {cmd_str}: {e_general}")
+         exit(1)
 
+# Slightly improved check and guidance
 def install_npm():
-    print("\nChecking and installing Node.js and npm...")
-    if shutil.which("npm"):
-        print("npm already installed.")
-        return
+    print("\nChecking for Node.js and npm...")
+    # Check both node and npm are findable
+    node_path = shutil.which("node")
+    npm_path = shutil.which("npm")
+
+    if node_path and npm_path:
+        print(f"Node found: {node_path}")
+        print(f"npm found: {npm_path}")
+        # Optionally check versions here if needed:
+        # run_command(["node", "--version"])
+        # run_command(["npm", "--version"])
+        return True # Indicate found
 
     system = platform.system()
-    if system == "Linux":
-        if shutil.which("apt-get"):
-            print("Attempting Node.js and npm installation via APT...")
-            try:
-                run_command(["sudo", "apt-get", "update"])
-                run_command(["sudo", "apt-get", "install", "-y", "nodejs"])
-                run_command(["sudo", "apt-get", "install", "-y", "npm"])
-                print("Node.js and npm installed via APT.")
-            except Exception as e:
-                print(f"Warning: Failed to install Node.js and npm via APT: {e}")
-                print("Please install Node.js and npm manually.")
-        else:
-            print("Warning: No suitable package manager found for this Linux distribution to install Node.js and npm automatically.")
-            print("Please install Node.js and npm manually.")
-    elif system == "Darwin":
-        if shutil.which("brew"):
-            print("Attempting Node.js and npm installation via Homebrew...")
-            try:
-                run_command(["brew", "install", "node"])
-                print("Node.js and npm installed via Homebrew.")
-            except Exception as e:
-                print(f"Warning: Failed to install Node.js and npm via Homebrew: {e}")
-                print("Please install Node.js and npm manually.")
-        else:
-            print("Warning: Homebrew not found. Please install Node.js and npm manually.")
-            print("Please install Node.js and npm manually.")
-    elif system == "Windows":
-        print("Windows detected. Automatic Node.js and npm installation is not directly supported by this script.")
-        print("Please download and install Node.js from the official website.")
+    print("\n*** ACTION REQUIRED ***")
+    if system == "Windows":
+        print("Node.js and/or npm NOT found in your system PATH.")
+        print("Please download and install Node.js (which includes npm)")
+        print("from the official website: https://nodejs.org/")
+        print("IMPORTANT: During installation, ensure the option 'Add to PATH' is SELECTED.")
+    elif system == "Linux" or system == "Darwin":
+        print(f"Node.js and/or npm NOT found for {system}.")
+        print("Please install Node.js and npm using your system's package manager (e.g., apt, brew)")
+        print("or download from https://nodejs.org/.")
     else:
-        print(f"Unsupported operating system: {system}. Please install Node.js and npm manually.")
+        print(f"Unsupported OS: {system}. Please install Node.js and npm manually.")
+
+    print("\nAfter installation, please RESTART your terminal or command prompt")
+    print("and re-run this script.")
+    exit(1) # Exit script if not found
+
 
 def install_node_dependencies():
     print("\nInstalling Node dependencies...")
     if os.path.isdir(FRONTEND_DIR):
-        print(f"Changing directory to: {FRONTEND_DIR}")
-        run_command(["npm", "install"], cwd=FRONTEND_DIR)
-        print("Node dependencies installed.")
+        print(f"Running 'npm install' in directory: {FRONTEND_DIR}")
+
+        # --- FIX: Set shell=True specifically for Windows ---
+        is_windows = platform.system() == "Windows"
+        run_command(["npm", "install"], cwd=FRONTEND_DIR, shell=is_windows)
+        # --- END FIX ---
+
+        print("Node dependencies installation command finished.")
     else:
         print(f"Warning: Directory '{FRONTEND_DIR}' not found. Skipping Node dependency installation.")
 
+# Improved Python dependency installation (uses current python env)
 def install_python_dependencies():
     print("\nInstalling Python dependencies...")
     if os.path.exists("requirements.txt"):
-        pip_path = os.path.join("venv", "bin", "pip")
-        if not os.path.exists(pip_path):
-            print("Error: pip not found in venv. Did you create the virtual environment?")
-            return
-        run_command([pip_path, "install", "-r", "requirements.txt"])
-        print("Python dependencies installed.")
+         # Use sys.executable to get path to current python interpreter
+         # Then derive the pip path within that environment
+         python_executable = sys.executable
+         pip_executable = os.path.join(os.path.dirname(python_executable), "pip")
+         # Add .exe for windows
+         if platform.system() == "Windows":
+             pip_executable += ".exe"
+
+         print(f"Using pip from current Python environment: {pip_executable}")
+         if os.path.exists(pip_executable):
+            run_command([pip_executable, "install", "-r", "requirements.txt"])
+            print("Python dependencies installation command finished.")
+         else:
+             print(f"ERROR: Could not find pip at '{pip_executable}'.")
+             print("Please ensure pip is installed in your Python environment.")
+             print("If using a virtual environment, make sure it's activated before running this script.")
+             # Consider exiting or allowing script to continue
+             # exit(1)
     else:
         print("Warning: requirements.txt not found. Skipping Python dependency installation.")
 
@@ -106,6 +132,5 @@ def main():
     install_python_dependencies()
     install_neo4j()
     print("\nTRACE dependencies installation complete!")
-
 if __name__ == "__main__":
     main()
