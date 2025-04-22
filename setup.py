@@ -76,7 +76,11 @@ def install_node_dependencies():
 def install_python_dependencies():
     print("\nInstalling Python dependencies...")
     if os.path.exists("requirements.txt"):
-        run_command(["pip", "install", "-r", "requirements.txt"])
+        pip_path = os.path.join("venv", "bin", "pip")
+        if not os.path.exists(pip_path):
+            print("Error: pip not found in venv. Did you create the virtual environment?")
+            return
+        run_command([pip_path, "install", "-r", "requirements.txt"])
         print("Python dependencies installed.")
     else:
         print("Warning: requirements.txt not found. Skipping Python dependency installation.")
