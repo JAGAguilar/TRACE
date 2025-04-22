@@ -63,12 +63,14 @@
 					<div class="advanced-options" transition:slide >
 					<div class="form-group">
 						<label for="CrawlDepth">Crawl Depth</label>
-						<input type="number" id="CrawlDepth" name="CrawlDepth" value="2" />
+						<input type="number" id="CrawlDepth" name="CrawlDepth" value="2" 	min="1"
+							   max="100"/>
 					</div>
 
 					<div class="form-group">
 						<label for="PageNumberLimit">Limit on Number of Pages</label>
-						<input type="number" id="PageNumberLimit" name="PageNumberLimit" value="50" />
+						<input type="number" id="PageNumberLimit" name="PageNumberLimit" value="50" 	min="1"
+							   max="1000" />
 					</div>
 
 					<div class="form-group">
@@ -83,7 +85,8 @@
 
 					<div class="form-group">
 						<label for="RequestDelay">Request Delay (ms)</label>
-						<input type="number" id="RequestDelay" name="RequestDelay" value="1000" />
+						<input type="number" id="RequestDelay" name="RequestDelay" value="1000" 	min="250"
+							   max="100000000"/>
 					</div>
 					</div>
 					{/if}
