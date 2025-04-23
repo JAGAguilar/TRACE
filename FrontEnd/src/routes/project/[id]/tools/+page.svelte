@@ -1,10 +1,12 @@
 <script>
 	import ToolsDashboard from "$lib/components/ToolsDashboard.svelte";
+	import { page } from '$app/state';
+	import {goto} from "$app/navigation";
 </script>
 
 <h1 class="page-header">Tools</h1>
 <div class="page-content">
-	<ToolsDashboard />
+	<ToolsDashboard projectName={page.params.id} />
 </div>
 
 <style>

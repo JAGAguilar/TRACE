@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { currentUser } from '$lib/stores/user';
-
+  import {fade} from 'svelte/transition'
   let initials = '';
 
   async function selectRole(role: string) {
@@ -30,7 +30,7 @@
 </script>
 
 
-<main class="selector-container">
+<div class="selector-container">
   <h1>Select Your Role</h1>
   <div class="initials-input">
     <p>Enter your initials:</p>
@@ -41,7 +41,7 @@
     <button on:click={() => selectRole('analyst')}>Analyst</button>
     <button on:click={() => selectRole('lead_analyst')}>Lead Analyst</button>
   </div>
-</main>
+</div>
 
 <style>
   /* Basic Reset + Global Font */

@@ -1,31 +1,35 @@
 <script>
-    let { children } = $props();
+    import {page} from '$app/state'
+    let { children, data } = $props();
+    let projectID = page.params.id;
+    let requesterId = $derived(data.requesterId);
+    let initials = $derived(data.initials);
 </script>
 
 <nav class="side-bar">
     <div class="side-bar-section top">
         <a class="side-bar-logo-link" href="/" aria-label="Home link">
-            <img class="side-bar-logo" src="/favicon.png" alt="TRACE logo">
+            <img class="side-bar-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/microchip.svg" alt="TRACE logo">
         </a>
     </div>
     <div class="side-bar-section mid">
     <button class="side-bar-button" aria-label="Tools button" type="button">
-        <a class="side-bar-logo-link" href="/tools/tools-dashboard" aria-label="tools button">
+        <a class="side-bar-logo-link" href="/project/{projectID}/tools" aria-label="tools button">
             <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/hammer.svg" alt="Tools logo">
         </a>
     </button>
     <button class="side-bar-button" aria-label="network tree button">
-        <a class="side-bar-logo-link" href="/tools/tree-graph">
+        <a class="side-bar-logo-link" href="/project/{projectID}/tools/tree-graph">
            <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/folder-tree.svg" alt="Network Tree logo">
         </a>
     </button>
     <button class="side-bar-button" aria-label="results button">
-        <a class="side-bar-logo-link" href="/wordlist">
+        <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist">
             <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/list-check.svg" alt="results logo">
         </a>
     </button>
         <button class="side-bar-button" aria-label="AI Credential Generator button">
-            <a class="side-bar-logo-link" href="/wordlist">
+            <a class="side-bar-logo-link" href="/project/{projectID}/wordlist">
                 <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/brain.svg" alt="AI Credential Generator logo">
             </a>
         </button>
@@ -38,14 +42,12 @@
     </button>
     </div>
 </nav>
-<main class="container">
+<div class="container">
     {@render children?.()}
-</main>
+</div>
 
 <style>
-    :root  {
-        font-family: 'Poppins', sans-serif;
-    }
+
     .side-bar {
         position: fixed;
         top: 0;
@@ -98,11 +100,14 @@
         height: 8vh;
     }
     .side-bar-logo{
-        height: 8vh;
+        height: 6vh;
         width: auto;
     }
     .container{
          width: 96%;
          margin-left: 4%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
     }
 </style>

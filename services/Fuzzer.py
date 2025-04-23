@@ -8,6 +8,8 @@ from bs4 import BeautifulSoup
 
 from services.utils import send_get_request, send_post_request, send_put_request
 
+# TODO: Create method to report back status.
+
 class Fuzzer:
     config = dict()
     default_config =  {

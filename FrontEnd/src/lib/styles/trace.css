@@ -9,12 +9,7 @@
     -moz-osx-font-smoothing: grayscale;
   }
   
-  .container {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    padding: 2rem;
-  }
+
   
   .user-section,
   .projects-section,

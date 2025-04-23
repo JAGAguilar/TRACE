@@ -6,3 +6,4 @@ aiohttp~=3.11.16
 beautifulsoup4~=4.13.3
 requests~=2.32.3
 uvicorn~=0.34.0
+numpy~=2.2.4

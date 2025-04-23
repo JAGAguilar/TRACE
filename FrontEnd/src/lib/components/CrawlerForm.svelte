@@ -1,50 +1,52 @@
 <script>
-// @ts-nocheck
 
 	import { goto } from "$app/navigation";
 	import { fade, slide } from "svelte/transition";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
+	import { page } from '$app/state';
 	let crawling = false;
 
 	let res = null;
-	let advancedOptions = false;
+	let advancedOptions = $state(false);
 
 	async function startCrawl(event) {
 		event.preventDefault();
 		crawling = true;
-
+		const projectID = page.params.id;
 		const data = new FormData(event.currentTarget);
 
-		try {
-			let depth = data.get("CrawlDepth") ? data.get("CrawlDepth") : 2
-			let pageNumberLimit = data.get("PageNumberLimit") ? data.get("PageNumberLimit") : 50
-			sessionStorage.setItem("crawlerPageLimit", pageNumberLimit);
-			let userAgent = data.get("UserAgent") ? data.get('UserAgent') : "Mozilla/3.0"
-			let delay = data.get("RequestDelay") ? data.get("RequestDelay") : 1000
-			sessionStorage.setItem("crawlerDelay", delay);
-			const response = await fetch("http://127.0.0.1:8000/crawler", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({
-					TargetURL: data.get("TargetURL"),
-					CrawlDepth:  depth,
-					PageNumberLimit: pageNumberLimit,
-					UserAgent: userAgent,
-					RequestDelay: delay,
-				}),
-			});
-
-			if (!response.ok) throw new Error(`Server error: ${response.status}`);
-
-			res = await response.json();
-			await goto(`/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
-		} catch (error) {
-			console.error("Error starting crawler:", error);
-			crawling = false;
-			sessionStorage.removeItem("crawlerDelay");
-			sessionStorage.removeItem("crawlerPageLimit");
+		let depth = data.get("CrawlDepth") ? data.get("CrawlDepth") : 2
+		let pageNumberLimit = data.get("PageNumberLimit") ? data.get("PageNumberLimit") : 50
+		sessionStorage.setItem("crawlerPageLimit", pageNumberLimit);
+		let userAgent = data.get("UserAgent") ? data.get('UserAgent') : "Mozilla/3.0"
+		let delay = data.get("RequestDelay") ? data.get("RequestDelay") : 1000
+		sessionStorage.setItem("crawlerDelay", delay);
+		let backendAddress = sessionStorage.getItem("backendAddress") || "http://127.0.0.1:8000";
+		const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				TargetURL: data.get("TargetURL"),
+				CrawlDepth:  depth,
+				PageNumberLimit: pageNumberLimit,
+				UserAgent: userAgent,
+				RequestDelay: delay,
+			}),
+		});
+		if (response.status === 409) {
+			alreadyRunning = true
 		}
+		if (!response.ok) {
+			crawling = false;
+
+			sessionStorage.removeItem("crawlerPageLimit");
+			throw Error(`Server error: ${response.status}`);
+		}
+		res = await response.json();
+		await goto(`/project/${projectID}/tools/crawler/run?pageLimit=${pageNumberLimit}&delay=${delay}`);
 	}
+
+	let alreadyRunning = $state(false);
 </script>
 
 {#if !crawling}
@@ -61,12 +63,14 @@
 					<div class="advanced-options" transition:slide >
 					<div class="form-group">
 						<label for="CrawlDepth">Crawl Depth</label>
-						<input type="number" id="CrawlDepth" name="CrawlDepth" value="2" />
+						<input type="number" id="CrawlDepth" name="CrawlDepth" value="2" 	min="1"
+							   max="100"/>
 					</div>
 
 					<div class="form-group">
 						<label for="PageNumberLimit">Limit on Number of Pages</label>
-						<input type="number" id="PageNumberLimit" name="PageNumberLimit" value="50" />
+						<input type="number" id="PageNumberLimit" name="PageNumberLimit" value="50" 	min="1"
+							   max="1000" />
 					</div>
 
 					<div class="form-group">
@@ -81,7 +85,8 @@
 
 					<div class="form-group">
 						<label for="RequestDelay">Request Delay (ms)</label>
-						<input type="number" id="RequestDelay" name="RequestDelay" value="1000" />
+						<input type="number" id="RequestDelay" name="RequestDelay" value="1000" 	min="250"
+							   max="100000000"/>
 					</div>
 					</div>
 					{/if}
@@ -93,15 +98,13 @@
 				{advancedOptions ? "Hide Advanced Options ⌃" : "Show Advanced Options ⌵"}
 			</button>
 		</div>
+		{#if alreadyRunning}
+		<div>
+			<h1 class="error">Crawler Already Running For This Project!</h1>
+		</div>
+		{/if}
 	</div>
-{:else}
-	{#if res}
-		<h1>Crawling complete</h1>
-		<button on:click={() => goto(`/tools/treeGraph`)}> Show Tree Graph</button>
-	{:else}
-		<h1>Crawling...</h1>
 	{/if}
-{/if}
 
 <style>
 	:global(body) {
@@ -114,7 +117,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		background: white;
+		background: transparent;
 	}
 
 
@@ -176,6 +179,10 @@
 		color: #4aa6b0;
 		cursor: pointer;
 		font-weight: bold;
+	}
+	.error{
+		color: #fa2424;
+		margin-top: 5vh;
 	}
 </style>
 
