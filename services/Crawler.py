@@ -68,7 +68,9 @@ class Crawler:
 		response = self.client.receive_response()
 		response_status = response.status_code
 		links = self.get_valid_links(response.body, curr_dir)
-
+		print(len(links))
+		if len(links) == 0:
+			return
 		soupText = BeautifulSoup(response.body, "html.parser")
 		text = soupText.get_text()
 		try:
@@ -171,7 +173,6 @@ class Crawler:
 		soup = BeautifulSoup(response, 'html.parser')
 		links = [a.get('href') for a in soup.find_all('a', href=True)]
 		links = links[:self.MAX_LINKS_PER_PAGE]
-		links = [link for link in links if not link.startswith("#")]
 		valid_links = []
 		for link in links:
 			parsed = urlparse(link)
@@ -179,6 +180,7 @@ class Crawler:
 				valid_links.append(link)
 			elif parsed.scheme == "":
 				valid_links.append(urljoin(curr_dir, link))
+		print(valid_links)
 		return valid_links
 
 	def normalize_url(self, url):

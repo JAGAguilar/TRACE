@@ -101,6 +101,7 @@
 		{#if alreadyRunning}
 		<div>
 			<h1 class="error">Crawler Already Running For This Project!</h1>
+<!--			TODO: Might add a modal that stops the crawler-->
 		</div>
 		{/if}
 	</div>

@@ -19,12 +19,6 @@
       -moz-osx-font-smoothing: grayscale;
     }
 
-    html, body {
-      height: 100%;
-      width: 100%;
-      background-color: #f0f1f1; /* Page background color */
-    }
-
     /* Overall page container */
     .page {
       position: relative;

@@ -47,10 +47,13 @@
                     }
                 }
             }
-            currTime = performance.now() - startTime;
-            reqSec = currTime / requestCount / 1000;
+            if(status && status.status !== "Paused") {
+                currTime = performance.now() - startTime;
+                reqSec = currTime / requestCount / 1000;
+            }
         }, delay *1.5);
     });
+
 
     function flattenNodes(nodes, targetList) {
         if (!nodes) return;

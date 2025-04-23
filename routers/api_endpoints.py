@@ -191,7 +191,10 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
             crawler = Crawler(config.model_dump(), http_client=client, projectID=projectID, stop_event=stop_event, pause_event=pause_event)
             active_crawlers[projectID] = {"crawler": crawler, "stop_event": stop_event, "pause_event": pause_event}
             crawler.start_crawl()
-            crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
+            if crawler.tree_creator.tree.root:
+                crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
+            else:
+                crawler_data = None
             create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data)
             complete_crawlers[projectID] = True
             end_log()  # log end time
@@ -255,6 +258,7 @@ def get_if_crawler_exists(projectID: str):
 @router.post("/{projectID}/crawler/stop")
 def stop_crawler(projectID: str):
     if projectID in active_crawlers:
+        active_crawlers[projectID]["pause_event"].set()
         active_crawlers[projectID]["stop_event"].set()
         active_crawlers.pop(projectID, None)
         return {"status": "Stopped"}
