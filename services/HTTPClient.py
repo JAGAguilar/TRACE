@@ -99,9 +99,19 @@ class HTTPClient:
     def _send_http(self, request: HttpRequest) -> HttpResponse:
         try:
             if request.method.upper() == "GET":
-                response = requests.get(request.url, headers=request.headers, params=request.payload)
+                response = requests.get(request.url, headers=request.headers)
             else:
                 response = requests.request(request.method, request.url, headers=request.headers, json=request.payload)
-            return HttpResponse(response.status_code, response.text, dict(response.headers))
+
+            # Ensuring the encoding is set before accessing the text
+            if response.encoding is None:
+                response.encoding = 'utf-8'  # or whatever character set you expect
+
+            # Now check the response body as text
+            body_text = response.text  # This should automatically handle gzip decompression
+
+            return HttpResponse(response.status_code, body_text, dict(response.headers))
+
         except Exception as e:
             raise RuntimeError(f"HTTP request failed: {e}")
+

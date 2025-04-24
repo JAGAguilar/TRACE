@@ -123,6 +123,30 @@ def get_crawler_results_by_project_id(project_id: str) -> CrawlerResults:
             raise json.JSONDecodeError(f"Failed to parse stored crawler results for project {project_id}.", e.doc,
                                        e.pos) from e
 
+def get_crawler_links_by_project_id(project_id: str) -> CrawlerResults:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.crawlerLinks IS NOT NULL
+            RETURN r.crawlerLinks AS crawlerLinks
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
+
+        record = result.single()
+        if not record or not record["crawlerLinks"]:
+            raise ResultsNotFoundError(f"No crawler links found for project ID: {project_id}")
+
+        try:
+            # Parse the JSON string before returning
+            parsed_results = json.loads(record["crawlerLinks"])
+            return parsed_results
+        except json.JSONDecodeError as e:
+            # Handle cases where the stored string is not valid JSON
+            print(f"Error decoding JSON for project {project_id}: {e}")  # Log the error
+            raise json.JSONDecodeError(f"Failed to parse stored crawler links for project {project_id}.", e.doc,
+                                       e.pos) from e
+
 import json
 def create_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
     with driver.session() as session:
@@ -152,7 +176,7 @@ def create_and_link_brute_force_results(project_id: str, results_id: str, brute:
              results_id=results_id,
              brute=json.dumps(brute))
 
-def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list):
+def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list, crawler_links: list):
     with driver.session() as session:
         session.run("""
             MATCH (p:Project {id: $project_id})
@@ -160,14 +184,17 @@ def create_or_update_and_link_crawler_results(project_id: str, results_id: str, 
             ON CREATE SET
                 res.id = $results_id,
                 res.crawlerResults = $crawl,
+                res.crawlerLinks = $crawler_links,
                 res.timestamp = datetime()
             ON MATCH SET
                 res.crawlerResults = $crawl,
+                res.crawlerLinks = $crawler_links,
                 res.timestamp = datetime()
             RETURN res
         """, project_id=project_id,
              results_id=results_id,
-             crawl=json.dumps(crawl))
+             crawl=json.dumps(crawl),
+                    crawler_links=json.dumps(crawler_links),)
 
 
     

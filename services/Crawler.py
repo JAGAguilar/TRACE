@@ -47,7 +47,7 @@ class Crawler:
 		# Store raw responses as {path:response}
 		self.op_results: Dict[str, Any] = {}
 		# Track visited URLs to prevent duplicate crawling
-		self.visited_urls = set()
+		self.visited_urls = list()
 		# Track how many pages have been crawled
 		self.page_count = int(0)
 		# Tree creator instance to handle the tree structure
@@ -86,7 +86,7 @@ class Crawler:
 			"links_found": len(links),
 			"status_code": response_status
 		}
-		self.visited_urls.add(curr_dir)
+		self.visited_urls.append(curr_dir)
 		self.page_count = 1
 		self.process_response(response.body, parent_node, curr_dir, depth_count=0)
 
@@ -158,7 +158,7 @@ class Crawler:
 			if req.status_code == 200:
 				print(f"Currently crawling: {curr_dir}")
 				self.op_results[curr_dir] = req.body
-				self.visited_urls.add(curr_dir)
+				self.visited_urls.append(curr_dir)
 				self.page_count += 1
 				if self.tree_creator.tree.root is not None:
 					self.update_crawler_data(self.tree_creator.get_tree_map(self.tree_creator.tree.root))
@@ -173,6 +173,7 @@ class Crawler:
 		soup = BeautifulSoup(response, 'html.parser')
 		links = [a.get('href') for a in soup.find_all('a', href=True)]
 		links = links[:self.MAX_LINKS_PER_PAGE]
+		links = [link for link in links if not link.startswith("#")]
 		valid_links = []
 		for link in links:
 			parsed = urlparse(link)
@@ -180,7 +181,6 @@ class Crawler:
 				valid_links.append(link)
 			elif parsed.scheme == "":
 				valid_links.append(urljoin(curr_dir, link))
-		print(valid_links)
 		return valid_links
 
 	def normalize_url(self, url):
@@ -207,7 +207,7 @@ class Crawler:
 
 	def update_crawler_data(self, crawler_data):
 		# Update crawler data and links in real-time
-		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data)
+		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data, crawler_links=self.visited_urls)
 		self.progress = round(self.page_count / self.config['PageNumberLimit'] * 100)
 		print(f"Updated crawler data:")
 

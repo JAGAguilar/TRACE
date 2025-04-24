@@ -16,7 +16,8 @@ from services.Fuzzer import Fuzzer
 from services.BruteForce import BruteForce
 from services.mdp3 import WebScraper, nlp_subroutine, CredentialGeneratorMDP
 from services.neo4j_service import create_and_link_brute_force_results, create_or_update_and_link_crawler_results, \
-    get_fuzzer_results_by_project_id, get_crawler_results_by_project_id, ResultsNotFoundError
+    get_fuzzer_results_by_project_id, get_crawler_results_by_project_id, ResultsNotFoundError, \
+    get_crawler_links_by_project_id
 import uuid
 
 router = APIRouter()
@@ -65,6 +66,20 @@ class BruteForceConfig(BaseModel):
     ShowOnlyStatusCode: list[str]
     FilterContentLength: int
     WordList: list[str]
+
+class WebscraperConfig(BaseModel):
+    passchars: bool
+    userchars: bool
+    passnums: bool
+    usernums: bool
+    passsyms: bool
+    usersyms: bool
+
+    # set the length of the credentials to output
+    userlen: int
+    passle: int
+    credentialAmount: int
+
 
 # TODO: Modify fuzzer and bruteforcer endpoints to match the crawler
 # TODO: Add status endpoints to fuzzer and bruteforcer
@@ -195,7 +210,7 @@ async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTask
                 crawler_data = crawler.tree_creator.get_tree_map(crawler.tree_creator.tree.root)
             else:
                 crawler_data = None
-            create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data)
+            create_or_update_and_link_crawler_results(projectID, str(uuid.uuid4()), crawler_data, crawler.visited_urls)
             complete_crawlers[projectID] = True
             end_log()  # log end time
         except Exception as e:
@@ -282,26 +297,26 @@ def stop_crawler(projectID: str):
         return {"status": "Not Running"}
 
 
-# @router.get("/webscraper")
-# def get_webscraper_data():
-#     if crawler_data is None or crawler_links is None:
-#         raise HTTPException(status_code=400, detail="No data available")
-#
-#     csv_path = "web_text.csv"
-#     wordlist_path = "wordlist.txt"
-#     end_log = logger.log_action("generating wordlist of usernames and passwords")  # start log
-#     scraper = WebScraper(crawler_links)
-#     scraper.generate_csv(csv_path)
-#     nlp_subroutine(csv_path)
-#
-#     try:
-#         generator = CredentialGeneratorMDP(csv_path, wordlist_path)
-#         credentials = generator.generate_credentials(15)
-#         end_log()
-#         return {"credentials": credentials}
-#     except Exception as e:
-#         raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
-#
+@router.get("/{projectID}/webscraper")
+def get_webscraper_data(projectID: str, options: WebscraperConfig, background_tasks: BackgroundTasks):
+    crawler_links = get_crawler_links_by_project_id(project_id=projectID)
+    if crawler_links is None:
+        raise HTTPException(status_code=400, detail="No data available")
+
+    csv_path = "web_text.csv"
+    wordlist_path = "wordlist.txt"
+    end_log = logger.log_action("generating wordlist of usernames and passwords")  # start log
+    scraper = WebScraper(crawler_links)
+    scraper.generate_csv(csv_path)
+    nlp_subroutine(csv_path)
+
+    try:
+        generator = CredentialGeneratorMDP(csv_path, wordlist_path)
+        credentials = generator.generate_credentials(15)
+        end_log()
+        return {"credentials": credentials}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
 
 
 
