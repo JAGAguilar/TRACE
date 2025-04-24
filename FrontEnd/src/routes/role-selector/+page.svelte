@@ -2,7 +2,14 @@
   import { goto } from '$app/navigation';
   import { currentUser } from '$lib/stores/user';
 
+  type User = {
+    id: number;
+    name: string;
+    role: string;
+  };
+
   let initials = '';
+  let user: User | null = null;
 
   async function selectRole(role: string) {
     if (!initials.trim()) return;
@@ -21,7 +28,8 @@
     const result = await response.json();
 
     if (response.ok) {
-      currentUser.set(result);
+      user = result;
+      currentUser.set(user);
       goto('/project');
     } else {
       alert("Failed to log in.");

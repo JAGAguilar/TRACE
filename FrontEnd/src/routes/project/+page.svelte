@@ -5,7 +5,7 @@
   import { currentUser } from "$lib/stores/user";
   import { get } from "svelte/store";
 
-  const user = get(currentUser);
+  let user = get(currentUser);
 
   let message: string = "";
   let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
@@ -69,10 +69,10 @@
         startTime = "";
         uploadedFiles = [];
       } else {
-        message = `❌ ${data.detail || "Could not create project"}`;
+        message = ` ${data.detail || "Could not create project"}`;
       }
     } catch (err) {
-      message = "❌ Failed to connect to server.";
+      message = " Failed to connect to server.";
     }
   }
 
@@ -115,6 +115,9 @@
     <div class="nav-buttons">
       <a href="/dbEnumerator"><button>Database Enumerator</button></a>
       <a href="/sql-injection"><button>SQL Injection</button></a><br><br>
+
+      <button on:click={() => goto('/tools/tools-dashboard')}>Tools Dashboard</button>
+
 
       <button on:click={() => showDialog = true}>+ Create Project</button>
       

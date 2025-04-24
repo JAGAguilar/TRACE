@@ -193,3 +193,35 @@ def user_owns_project(user_id: int, project_id: str) -> bool:
         record = result.single()
         return record and record["owns"]
 
+def get_or_create_user(initials: str, role: str):
+    with driver.session() as session:
+        # Check if user already exists
+        result = session.run(
+            "MATCH (u:User {name: $initials}) RETURN u",
+            initials=initials
+        )
+        record = result.single()
+
+        if record:
+            user = record["u"]
+            return {
+                "id": user["id"],
+                "name": user["name"],
+                "role": user["role"]
+            }
+
+        # Generate new user ID
+        result = session.run("MATCH (u:User) RETURN MAX(u.id) AS maxId")
+        max_id = result.single()["maxId"] or 0
+        new_id = max_id + 1
+
+        # Create user
+        session.run(
+            "CREATE (u:User {id: $id, name: $name, role: $role})",
+            id=new_id, name=initials, role=role
+        )
+        return {
+            "id": new_id,
+            "name": initials,
+            "role": role
+        }

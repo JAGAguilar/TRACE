@@ -16,7 +16,5 @@ def test_connection():
 test_connection()
 driver.close()
 
-
-
 def get_driver():
     return driver
