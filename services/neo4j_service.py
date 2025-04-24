@@ -3,7 +3,6 @@ from pydantic import BaseModel
 from typing import List, Tuple, Optional
 from datetime import date
 import json
-
 # Config (replace if you're using env variables or a config file)
 NEO4J_URI = "bolt://localhost:7687"
 NEO4J_USER = "neo4j"
@@ -26,6 +25,152 @@ class ProjectManager(BaseModel):
     dateRange: Optional[Tuple[date, date]] = None
     locked: bool = False
 
+class BruteForceResults(BaseModel):
+    id: str
+    bruteForceResults: list
+
+class CrawlerResults(BaseModel):
+    id: str
+    crawlerResults: list
+
+class FuzzerResults(BaseModel):
+    id: str
+    fuzzerResults: list
+
+# def get_results_by_project_id(project_id: str) -> results:
+#     with driver.session() as session:
+#         result = session.run("""
+#             MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+#             RETURN r.crawlerResults AS crawlerResults, r.bruteForceResults AS bruteForceResults, r.fuzzerResults AS fuzzerResults
+#         """, project_id=project_id)
+#         record = result.single()
+#         if not record:
+#             raise Exception("No results found for the given project ID")
+#         return results(
+#             crawlerResults=record["crawlerResults"],
+#             bruteForceResults=record["bruteForceResults"],
+#             fuzzerResults=record["fuzzerResults"]
+#         )
+
+# TODO: Modify neo4j methods for fuzzer and bruteforcer to match the crawler.
+
+
+def get_fuzzer_results_by_project_id(project_id: str) -> FuzzerResults:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.fuzzerResults IS NOT NULL
+            RETURN r.fuzzerResults AS fuzzerResults
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
+
+        record = result.single()
+        if not record or not record["fuzzerResults"]:
+            raise Exception("No fuzzer results found for the given project ID")
+
+        return FuzzerResults(
+            id=project_id,
+            fuzzerResults=json.loads(record["fuzzerResults"])
+        )
+
+
+def get_brute_force_results_by_project_id(project_id: str) -> BruteForceResults:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.bruteForceResults IS NOT NULL
+            RETURN r.bruteForceResults AS bruteForceResults
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
+
+        record = result.single()
+        if not record or not record["bruteForceResults"]:
+            raise Exception("No brute force results found for the given project ID")
+
+        return BruteForceResults(
+            id=project_id,
+            bruteForceResults=json.loads(record["bruteForceResults"])
+        )
+
+
+class ResultsNotFoundError(Exception):
+    pass
+
+
+def get_crawler_results_by_project_id(project_id: str) -> CrawlerResults:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.crawlerResults IS NOT NULL
+            RETURN r.crawlerResults AS crawlerResults
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
+
+        record = result.single()
+        if not record or not record["crawlerResults"]:
+            raise ResultsNotFoundError(f"No crawler results found for project ID: {project_id}")
+
+        try:
+            # Parse the JSON string before returning
+            parsed_results = json.loads(record["crawlerResults"])
+            return parsed_results
+        except json.JSONDecodeError as e:
+            # Handle cases where the stored string is not valid JSON
+            print(f"Error decoding JSON for project {project_id}: {e}")  # Log the error
+            raise json.JSONDecodeError(f"Failed to parse stored crawler results for project {project_id}.", e.doc,
+                                       e.pos) from e
+
+import json
+def create_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
+    with driver.session() as session:
+        session.run("""
+            MATCH (p:Project {id: $project_id})
+            CREATE (r:Results {
+                id: $results_id,
+                fuzzerResults: $fuzz,
+                timestamp: datetime()
+            })
+            MERGE (p)-[:HAS_RESULTS]->(r)
+        """, project_id=project_id,
+             results_id=results_id,
+             fuzz=json.dumps(fuzz))
+
+def create_and_link_brute_force_results(project_id: str, results_id: str, brute: list):
+    with driver.session() as session:
+        session.run("""
+            MATCH (p:Project {id: $project_id})
+            CREATE (r:Results {
+                id: $results_id,
+                bruteForceResults: $brute,
+                timestamp: datetime()
+            })
+            MERGE (p)-[:HAS_RESULTS]->(r)
+        """, project_id=project_id,
+             results_id=results_id,
+             brute=json.dumps(brute))
+
+def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list):
+    with driver.session() as session:
+        session.run("""
+            MATCH (p:Project {id: $project_id})
+            MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+            ON CREATE SET
+                res.id = $results_id,
+                res.crawlerResults = $crawl,
+                res.timestamp = datetime()
+            ON MATCH SET
+                res.crawlerResults = $crawl,
+                res.timestamp = datetime()
+            RETURN res
+        """, project_id=project_id,
+             results_id=results_id,
+             crawl=json.dumps(crawl))
+
+
+    
 def get_all_projects():
     with driver.session() as session:
         result = session.run("MATCH (p:Project) RETURN p")
@@ -49,23 +194,29 @@ def get_all_projects():
 
 def get_user_by_initials(initials: str):
     with driver.session() as session:
-        # Check if user already exists
         result = session.run("MATCH (u:User {name: $name}) RETURN u", name=initials)
-        user = result.single()
-        if user:
-            return {"id": user["u"]["id"], "name": user["u"]["name"], "role": user["u"]["role"]}
+        record = result.single()
+        if record:
+            user_node = record["u"]
+            return {
+                "id": user_node["id"],
+                "name": user_node["name"],
+                "role": user_node.get("role", "analyst")
+            }
+        return None  # clearly return None if not found
 
-        # Get max existing ID and increment
-        result = session.run("MATCH (u:User) RETURN MAX(u.id) AS maxId")
-        max_id = result.single()["maxId"] or 0
-        return max_id + 1  # Return new ID
 
-def create_user_node(user_id: int, name: str, role: str):
+def create_user_node(initials: str, role: str) -> int:
     with driver.session() as session:
+        result = session.run("MATCH (u:User) RETURN COALESCE(MAX(u.id), 0) + 1 AS newId")
+        new_id = result.single()["newId"]
+
         session.run(
             "CREATE (u:User {id: $id, name: $name, role: $role})",
-            id=user_id, name=name, role=role
+            id=new_id, name=initials, role=role
         )
+        return new_id
+
 
 def verify_user(user_id: int, name: str):
     with driver.session() as session:
@@ -106,12 +257,12 @@ def create_project_manager_node(pm: ProjectManager):
              dateRange=str(pm.dateRange),
              locked=pm.locked)
 
-def link_owner_to_project(user_id: int, project_id: str):
+def link_owner_to_project(initials: str, project_id: str):
     with driver.session() as session:
         session.run("""
-            MATCH (u:User {id: $user_id}), (p:Project {id: $project_id})
+            MATCH (u:User {name: $initials}), (p:Project {id: $project_id})
             MERGE (u)-[:OWNS]->(p)
-        """, user_id=user_id, project_id=project_id)
+        """, initials=initials, project_id=project_id)
 
 def get_project_node(project_id: str):
     with driver.session() as session:
@@ -156,7 +307,10 @@ def update_project_id(old_id: str, new_id: str):
 
 def update_project_lock(project_id: str, lock: bool):
     with driver.session() as session:
-        session.run("MATCH (p:Project {id: $id}) SET p.isLocked = $locked", id=project_id, locked=lock)
+        session.run("""
+            MATCH (p:Project {id: $id})
+            SET p.isLocked = $lock
+        """, id=project_id, lock=lock)
 
 def link_user_access_to_project(user_id: int, project_id: str):
     with driver.session() as session:
@@ -179,9 +333,13 @@ def get_all_users():
     
 def delete_project_node(project_id: str):
     with driver.session() as session:
+        session.run("MATCH (p:Project {id: $id}) DETACH DELETE p", id=project_id)
+
+def delete_project_and_results(project_id: str):
+    with driver.session() as session:
         session.run("""
-            MATCH (p:Project {id: $id})
-            DETACH DELETE p
+            MATCH (p:Project {id: $id})<-[:BELONGS_TO]-(r:Results)
+            DETACH DELETE p, r
         """, id=project_id)
 
 def user_owns_project(user_id: int, project_id: str) -> bool:
@@ -193,6 +351,32 @@ def user_owns_project(user_id: int, project_id: str) -> bool:
         record = result.single()
         return record and record["owns"]
 
+def get_recently_accessed_projects(user_id: int):
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (u:User {id: $user_id})-[:ACCESSED]->(p:Project)
+            RETURN p.id AS id, p.name AS name
+            ORDER BY p.name
+            LIMIT 5
+        """, user_id=user_id)
+        return [{"id": record["id"], "name": record["name"]} for record in result]
+    
+def log_user_project_access(user_id: int, project_id: str):
+    with driver.session() as session:
+        session.run("""
+            MATCH (u:User {id: $user_id}), (p:Project {id: $project_id})
+            MERGE (u)-[:ACCESSED]->(p)
+        """, user_id=user_id, project_id=project_id)
+
+
+def user_is_project_owner(initials: str, project_id: str) -> bool:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (u:User {name: $initials})-[:OWNS]->(p:Project {id: $project_id})
+            RETURN COUNT(p) > 0 AS isOwner
+        """, initials=initials, project_id=project_id)
+        record = result.single()
+        return record and record["isOwner"]
 def get_or_create_user(initials: str, role: str):
     with driver.session() as session:
         # Check if user already exists

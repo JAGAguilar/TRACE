@@ -7,7 +7,7 @@ I would also like if the project name could be provided
 -the file name should be "TRACE + [INITIALS] + [PROJECTNAME] + LOG + [random number]. txt"
 '''
 class Logger:
-    def __init__(self, analyst_initials="test", filename="Trace_analayst_Log.txt"):
+    def __init__(self, analyst_initials="test", filename="Trace_analayst2_Log.txt"):
         self.filename = filename
         self.analyst_initials = analyst_initials
 

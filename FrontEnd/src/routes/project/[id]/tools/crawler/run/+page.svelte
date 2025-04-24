@@ -8,10 +8,13 @@
     import ProgressBar from "$lib/components/ProgressBar.svelte";
     import RunningResultsTableCrawler from "$lib/components/RunningResultsTableCrawler.svelte";
 
+    let { data } = $props();
+    let projectID = $derived(data.projectId);
+
     let networkMap = $state([]);
     let networkMapSize = $state(0)
     let intervalId
-    let noContentCount = 0
+    let progress = $state(0)
     let delay = 1000
     let currTime = $state(0)
     let requestCount = $state(0)
@@ -20,64 +23,50 @@
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
-        let startTime = performance.now()
+        let startTime = performance.now();
 
-        intervalId= setInterval(async () => {
-            try {
-                const response = await fetch("http://127.0.0.1:8000/crawler/data");
-                const data = await response.json();
-                currTime = performance.now() - startTime;
-                if (data.error) {
-                    console.error("Error:", data.error);
-                } else if(response.status === 206) {
-                    networkMap = data.data;
-                    networkMapSize = countNodes(networkMap);
-                    if (page.url.searchParams.get('pageLimit')) {
-                        if (networkMapSize >= parseInt(page.url.searchParams.get('pageLimit').toString())) {
-                            clearInterval(intervalId);
-                            done = true
-                            console.log("Fetching stopped, networkMap has reached the desired length.");
-                        }
+        intervalId = setInterval(async () => {
+            const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/status`);
+            if (response.status !== 200) {
+                throw Error(response.statusText);
+            }
+            const status = await response.json();
+            progress = status.progress;
+            if (status.status === "Failed") {
+                clearInterval(intervalId);
+                await goto(`/project/${projectID}/tools/error?message=Internal+Crawler+Failure`);
+            } else {
+                if(progress!==0) {
+                    let data = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/data`);
+                    data = await data.json();
+                    requestCount += 1
+                    networkMap = data;
+                    if (status.status === "Complete") {
+                        clearInterval(intervalId);
+                        done = true
                     }
                 }
-                else if(response.status === 400) {
-                    noContentCount ++
-                }
-                if(noContentCount >= 5){
-                    clearInterval(intervalId)
-                    done = true
-                    console.log("Fetching stopped, no content was found.");
-                }
-                if(response.status === 200){
-                    networkMap = data;
-                    networkMapSize = countNodes(networkMap);
-                    done = true
-
-                    clearInterval(intervalId)
-                }
-                requestCount = networkMapSize
-                reqSec = currTime/requestCount/1000
-            } catch (err) {
-                console.error("Failed to fetch crawler data:", err);
             }
-        }, (delay*1.5))
+            currTime = performance.now() - startTime;
+            reqSec = currTime / requestCount / 1000;
+        }, delay *1.5);
     });
-    function countNodes(networkMap) {
-        let count = 0;
 
-        function traverse(nodes) {
-            for (const node of nodes) {
-                count++;
-                if (node.children && node.children.length > 0) {
-                    traverse(node.children);
-                }
+    function flattenNodes(nodes, targetList) {
+        if (!nodes) return;
+        for (const node of nodes) {
+            targetList.push(node);
+            if (node.children && node.children.length > 0) {
+                flattenNodes(node.children, targetList);
             }
         }
-
-        traverse(networkMap);
-        return count;
     }
 
+    let networkNodeList = $derived((() => {
+        const list = [];
+        flattenNodes(networkMap, list);
+        return list;
+    })());
 
     onDestroy(() => {
         clearInterval(intervalId);
@@ -89,10 +78,7 @@
 
 <h1 class="page-header">Crawler</h1>
 <div class="page-wrapper">
-    {#key networkMapSize}
-    <ProgressBar currentCount={networkMapSize}></ProgressBar>
-        {/key}
-    {#key done}
+    {#key requestCount}
     <ToolStatusHeader active={["Configuration", "Running",...(done ? ["Results"] : [])]} title="Running"></ToolStatusHeader>
         {/key}
     <div class="metrics">
@@ -102,7 +88,7 @@
         </div>
         <div class="metric">
             <div class="metric-title">Processed Requests</div>
-            <div class="metric-value">{requestCount}</div>
+            <div class="metric-value">{networkNodeList.length}</div>
         </div>
         <div class="metric">
             <div class="metric-title">Filtered Requests</div>
@@ -113,17 +99,21 @@
             <div class="metric-value">{reqSec.toFixed(2)}</div>
         </div>
     </div>
+    {#key progress}
+        <ProgressBar progress={progress}></ProgressBar>
+    {/key}
     <div class="table-display-area">
-        {#key networkMapSize}
-    <RunningResultsTableCrawler networkMap={networkMap} currSize={networkMapSize}></RunningResultsTableCrawler>
+        {#key progress}
+    <RunningResultsTableCrawler networkNodeList={networkNodeList}></RunningResultsTableCrawler>
             {/key}
     </div>
 </div>
 <div class="footer-buttons">
     <div class="left-buttons">
-        <ToolButton callback={()=>{}} content="<b>Pause</b>"></ToolButton>
-        <ToolButton callback={()=>{}} content="<b>Stop</b>"></ToolButton>
-        <ToolButton callback={()=>{}} content="<b>Restart</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+        <ToolButton callback={()=>{goto(`/project/${projectID}/tools/crawler`)}} content="<b>Start New Crawler</b>"></ToolButton>
     </div>
     <div class="right-button">
         <ToolButton callback={()=>{}} content="<b>Show Terminal</b>"></ToolButton>
@@ -154,13 +144,14 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        background: white;
+        background: transparent;
     }
     .metrics{
         display: flex;
         width: 90%;
         justify-content: space-evenly;
         align-items: center;
+        margin-bottom: 10px;
     }
     .metric{
         display: flex;

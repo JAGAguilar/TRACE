@@ -1,8 +1,11 @@
 <script>
-	// Default tool list for inactive project
 	import {goto} from "$app/navigation";
-
-	let tools = [
+	import {page} from "$app/state";
+	import DashboardProgressBar from "$lib/components/DashboardProgressBar.svelte";
+	let props = $props()
+	let projectName = props.projectName;
+	let projectID = page.params.id;
+	let tools = $state([
 		{
 			name: "HTTP Tester",
 			progress: 0,
@@ -11,7 +14,7 @@
 			tooltip: "Tests HTTP methods and headers for unexpected behavior",
 			action: "Set Up",
 			enabled: true, 
-			callback: ()=>{goto("/tools/HTTPRequests")}
+			callback: ()=>{goto(`/project/${projectID}/tools/HTTP-requests`)}
 		},
 		{
 			name: "SQL Injection",
@@ -20,7 +23,8 @@
 			color: "#ccc",
 			tooltip: "Fill with info .....",
 			action: "Set Up",
-			enabled: false
+			enabled: true,
+			callback: ()=>{ goto(`/project/${projectID}/tools/sql-injection`) }
 		},
 		{
 			name: "Parameter Fuzzing",
@@ -30,7 +34,8 @@
 			tooltip: "Tries random values for fuzzing parameters",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/tools/fuzzer")}
+			callback: ()=>{goto(`/project/${projectID}/tools/fuzzer`)},
+			results: ()=>{goto(`/project/${projectID}/tools/fuzzer/run`)}
 		},
 		{
 			name: "Brute Force Tester",
@@ -40,57 +45,42 @@
 			tooltip: "Attempts brute force attacks",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/tools/brute-forcer")}
+			callback: ()=>{goto(`/project/${projectID}/tools/brute-forcer`)},
+			results: ()=>{goto(`/project/${projectID}/tools/brute-forcer/run`)}
 		},
 		{
-			name: "Intruder",
+			name: "DB Enumeration",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
 			tooltip: "ill with info .....",
 			action: "Set Up",
-			enabled: false
+			enabled: true,
+			callback: ()=>{goto(`/project/${projectID}/tools/db_enumerator`)},
+
 		},
 		{
 			name: "Crawler",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
-			tooltip: "This tool scans a website to gather links and map its structure. It helps you understand how pages connect, find broken links, and improve navigation.",
+			tooltip: "Scan a website to gather links and map its structure.",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{goto("/tools/crawler")}
+			callback: ()=>{goto(`/project/${projectID}/tools/crawler`)},
+			results: ()=>{goto(`/project/${projectID}/tools/crawler/run`)}
 		}
-	];
+	]);
 </script>
 
-<h2 class="project-name">Base Perimeter Network</h2>
+<h2 class="project-name">{projectName}</h2>
 
 <div class="tools-list">
 	{#each tools as tool}
 		<div class="tool-row">
 			<div class="tool-name">{tool.name}</div>
+			<DashboardProgressBar tool={tool.name} projectID = {projectID} results={tool.results} callback={tool.callback} tooltip={tool.tooltip}></DashboardProgressBar>
 
-			<div class="tool-progress">
-				<div class="progress-bar">
-					<div
-						class="progress-fill"
-						style="width: {tool.progress}%; background-color: {tool.color};"
-					></div>
-				</div>
-				<div class="progress-label">
-					{tool.progress}% <span>{tool.status}</span>
-				</div>
-			</div>
-
-			<div class="tool-actions">
-				<div class="tooltip-wrapper">
-					<button class="info-btn" data-tooltip={tool.tooltip}>
-						<img class="info-logo" src="./fontawesome-free-6.7.2-desktop/svgs/regular/circle-question.svg" alt="Info">
-					</button>
-				</div>
-				<button class="action-btn" disabled={!tool.enabled} onclick={tool.callback}>{tool.action}</button>
-			</div>
 		</div>
 	{/each}
 </div>
@@ -120,7 +110,7 @@
 		width: 85%;
 		padding: 0.7rem;
 		border-radius: 12px;
-		background: #f2f2f2;
+		background: #e0dfe0;
 	}
 
 	.tool-name {
@@ -128,62 +118,7 @@
 		font-weight: 500;
 	}
 
-	.tool-progress {
-		width: 40%;
-		display: flex;
-		flex-direction: column;
-	}
 
-	.progress-bar {
-		background: #ddd;
-		height: 8px;
-		border-radius: 4px;
-		overflow: hidden;
-	}
-
-	.progress-fill {
-		height: 8px;
-		transition: width 0.3s ease-in-out;
-	}
-
-	.progress-label {
-		font-size: 0.85rem;
-		margin-top: 4px;
-		color: #333;
-	}
-
-	.tool-actions {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-	}
-
-	.info-btn {
-		border: none;
-		border-radius: 50%;
-		cursor: pointer;
-		font-weight: bold;
-		height: 4vh;
-	}
-
-	.info-logo{
-		height: 4vh
-
-	}
-
-	.action-btn {
-		background: #bde0fe;
-		border: none;
-		padding: 0.5rem 1rem;
-		border-radius: 6px;
-		cursor: pointer;
-		font-weight: bold;
-	}
-
-	.action-btn:disabled {
-		background: #ccc;
-		cursor: not-allowed;
-	}
 
 	.stop-btn {
 		margin: 2rem auto;
@@ -195,28 +130,6 @@
 		cursor: pointer;
 		font-weight: bold;
 		color: #000;
-	}
-
-	.info-btn::after {
-		content: attr(data-tooltip);
-		position: absolute;
-		background: #333;
-		color: white;
-		padding: 5px;
-		border-radius: 4px;
-		font-size: 12px;
-		white-space: nowrap;
-		opacity: 0;
-		visibility: hidden;
-		transition: opacity 0.2s;
-		bottom: 100%;
-		left: 50%;
-		transform: translateX(-50%);
-	}
-
-	.info-btn:hover::after {
-		opacity: 1;
-		visibility: visible;
 	}
 </style>
 

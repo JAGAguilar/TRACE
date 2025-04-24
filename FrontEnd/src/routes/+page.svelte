@@ -1,12 +1,10 @@
 <script>
     import { goto } from '$app/navigation';
-
+    import BackgroundLines from "$lib/components/BackgroundLines.svelte";
+    import {slide} from 'svelte/transition'
+    let startClicked = false;
     function goToRoleSelector() {
-      goto('./role-selector');
-    }
-
-    function goToSubSystem3() {
-      goto('./project');
+        goto('./role-selector');
     }
   </script>
 
@@ -29,7 +27,8 @@
 
     /* Overall page container */
     .page {
-      min-height: 100vh;
+      position: relative;
+      height: 100vh;
       display: flex;
       flex-direction: column;
     }
@@ -40,7 +39,7 @@
       justify-content: flex-end;
       align-items: center;
       padding: 1rem 2rem;
-      background-color: #f9f9f9;
+      background: transparent;
     }
 
     .top-nav a {
@@ -93,6 +92,7 @@
   </style>
 
   <div class="page">
+    <BackgroundLines />
     <!-- Top Navigation -->
     <nav class="top-nav">
       <a href="./">Dashboard</a>
@@ -100,7 +100,7 @@
     </nav>
 
     <!-- Hero Section -->
-    <section class="hero">
+    <section class="hero" transition:slide={{duration:1500}}>
       <h1>Elevate Your Security Strategy with TRACE</h1>
       <p>
         A Cybersecurity Platform to Protect Your Digital Assets. Detect Vulnerabilities,
@@ -108,6 +108,5 @@
         and Proactive Protection.
       </p>
       <button onclick={goToRoleSelector}>START</button>
-      <button onclick={goToSubSystem3}>SubSystem3</button>
     </section>
   </div>

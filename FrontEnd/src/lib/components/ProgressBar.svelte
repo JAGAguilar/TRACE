@@ -5,8 +5,7 @@
     let currentCount = props.currentCount
     let total = props.total
     let progress = $state()
-
-    $effect(()=>{progress = total > 0 ? (currentCount / total) * 100 : 0;})
+    progress = props.progress
 
 </script>
 <div class="progress-bar-wrapper">
@@ -20,11 +19,12 @@
 <style>
     .progress-container {
         width: 80%;
-        height: 20px;
+        height: 10px;
         background: #ddd;
         border-radius: 5px;
         overflow: hidden;
         margin-top: 10px;
+        margin-bottom: 10px;
     }
 
     .progress-bar {

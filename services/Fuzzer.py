@@ -8,6 +8,8 @@ from bs4 import BeautifulSoup
 
 from services.utils import send_get_request, send_post_request, send_put_request
 
+# TODO: Create method to report back status.
+
 class Fuzzer:
     config = dict()
     default_config =  {
@@ -133,7 +135,7 @@ class Fuzzer:
 
 
     def update_fuzzer_data(self, links, fuzzer_data):
-        from backend.api_endpoints import set_fuzzer_data, set_fuzzer_links
+        from routers.api_endpoints import set_fuzzer_data, set_fuzzer_links
         # Update fuzzer data and links in real-time
         set_fuzzer_links(links)
         set_fuzzer_data(fuzzer_data)
