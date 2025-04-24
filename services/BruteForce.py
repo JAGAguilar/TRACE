@@ -37,7 +37,7 @@ class BruteForce:
 
     # TODO: Add logic to send status to endpoint
     # TODO: Connect tree creator logic to bruteforcer
-    def __init__(self, config=None):
+    def __init__(self, config=None, projectID = None,  stop_event = None, pause_event = None):
         if config is None:
             self.reset()
             return
@@ -65,6 +65,10 @@ class BruteForce:
         self.visited_urls = set()
         #Track how many pages have been brute forced
         self.page_count = int(0)
+        self.projectID = projectID
+        self.pause_event = pause_event
+        self.stop_event = stop_event
+
 
     def reset(self):
         self.config = None
@@ -80,6 +84,9 @@ class BruteForce:
         return self.visited_urls
     
     def bruteForcer(self, word):
+        if self.stop_event.is_set():
+            return
+        self.pause_event.wait()
         curr_dir =  self.config['TargetURL']+"/"+word
         response, status_code = send_get_request(curr_dir, 0, self.page_count, 1, "", "") 
         #the 1 in the line above is page limit, this will just get ignored because the page limit for this should be the ammount of words in the wordlist 

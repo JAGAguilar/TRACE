@@ -22,7 +22,7 @@ class Fuzzer:
             "PageLimit": 100,
             "WordList": ["username", "password", "search", "admin"]
         }
-    def __init__(self, config=None):
+    def __init__(self, config=None, projectID = None,  stop_event = None, pause_event = None):
         if config is None:
             self.reset()
             return
@@ -52,6 +52,9 @@ class Fuzzer:
         self.visited_urls = set()
         #Track how many pages have been crawled
         self.page_count = int(0)
+        self.projectID = projectID
+        self.pause_event = pause_event
+        self.stop_event = stop_event
 
     def start(self):
         if self.config['HTTPMethod'] == "GET":
@@ -70,6 +73,9 @@ class Fuzzer:
 
 
     def fuzz(self, word, mode, fuzzed_string=None, json_string=None):
+        if self.stop_event.is_set():
+            return
+        self.pause_event.wait()
         curr_dir = self.config['TargetURL']+"/"+word+"/"+fuzzed_string
         # www.google.com/akjlsdhf www.google.com/search/alkdsjfh
         if mode == "GET":
