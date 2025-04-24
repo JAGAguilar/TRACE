@@ -68,7 +68,6 @@ class Crawler:
 		response = self.client.receive_response()
 		response_status = response.status_code
 		links = self.get_valid_links(response.body, curr_dir)
-		print(len(links))
 		if len(links) == 0:
 			return
 		soupText = BeautifulSoup(response.body, "html.parser")
@@ -132,11 +131,9 @@ class Crawler:
 				"links_found": len(links),
 				"status_code": response_status
 			}
-			print(parent_node, node)
 			if parent_node is not None:
 				if node not in parent_node["children"]:
 					parent_node["children"].append(node)
-					print(parent_node)
 					parent = (
 					parent_node["url"], parent_node["ip"], parent_node['char_count'], parent_node['word_count'],
 					parent_node['links_found'], parent_node['status_code'])
