@@ -88,7 +88,7 @@ class BruteForce:
             return
         self.pause_event.wait()
         curr_dir =  self.config['TargetURL']+"/"+word
-        response, status_code = send_get_request(curr_dir, 0, self.page_count, 1, "", "") 
+        response, status_code = send_get_request(curr_dir, 0, self.page_count, 1, "", self.config['cookies'])
         #the 1 in the line above is page limit, this will just get ignored because the page limit for this should be the ammount of words in the wordlist 
         if response is None or status_code is None:
             print(f"[ERROR] Failed to connect to {curr_dir}")

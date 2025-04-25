@@ -8,6 +8,7 @@
 	let tools = $state([
 		{
 			name: "HTTP Tester",
+			pathName: "HTTP Tester",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -28,6 +29,7 @@
 		},
 		{
 			name: "Parameter Fuzzing",
+			pathName: "fuzzer",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -39,6 +41,7 @@
 		},
 		{
 			name: "Brute Force Tester",
+			pathName: "bruteForce",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -61,6 +64,7 @@
 		},
 		{
 			name: "Crawler",
+			pathName: "crawler",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -79,7 +83,7 @@
 	{#each tools as tool}
 		<div class="tool-row">
 			<div class="tool-name">{tool.name}</div>
-			<DashboardProgressBar tool={tool.name} projectID = {projectID} results={tool.results} callback={tool.callback} tooltip={tool.tooltip}></DashboardProgressBar>
+			<DashboardProgressBar tool={tool.name} projectID = {projectID} results={tool.results} callback={tool.callback} tooltip={tool.tooltip} toolName={tool.pathName}></DashboardProgressBar>
 
 		</div>
 	{/each}

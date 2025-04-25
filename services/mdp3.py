@@ -4,6 +4,8 @@ from collections import defaultdict
 import numpy as np
 from typing import Dict, List, Tuple, Set
 import csv
+
+
 csv.field_size_limit(10**6)
 import os
 import time
@@ -236,20 +238,21 @@ class CredentialMDP:
 
 # Class for generating credentials using Markov Decision Process
 class CredentialGeneratorMDP:
+    from routers.api_endpoints import WebscraperConfig
     # constructor(self, csv_path, wordlist_path, user_settings, pw_settings)
-    def __init__(self, csv_path: str, wordlist_path: str, user_chars: bool = True, user_nums: bool = True, user_symbols: bool = True, user_len: int = 5, pw_chars: bool = True, pw_symbols: bool = True, pw_nums: bool =True, pass_len: int = 10):
+    def __init__(self, csv_path: str, wordlist_path: str, config: WebscraperConfig):
         try:
             self.web_text = load_web_text(csv_path)
             self.wordlists = load_wordlist(wordlist_path)
 
             # pw settings:
-            self.pw_chars = pw_chars
-            self.pw_nums = pw_nums
-            self.pw_symbols = pw_symbols
+            self.pw_chars = config['pw_chars']
+            self.pw_nums = config['pw_nums']
+            self.pw_symbols = config['pw_symbols']
             # username settings:
-            self.user_chars = user_chars
-            self.user_nums = user_nums
-            self.user_symbols = user_symbols
+            self.user_chars = config['user_chars']
+            self.user_nums = config['user_nums']
+            self.user_symbols = config['user_symbols']
 
             # self.wordlists = self.apply_filters(self.wordlists)  # NOTE removed this since now filters are separate for user and pw
             # For viewing purposes only
@@ -261,8 +264,8 @@ class CredentialGeneratorMDP:
             self.wordlists = wordlist_path
         self.username_mdp = CredentialMDP(order=2)
         self.password_mdp = CredentialMDP(order=3)
-        self.min_username_length = user_len
-        self.min_password_length = pass_len
+        self.min_username_length = config['user_len']
+        self.min_password_length = config['pass_len']
 
     # Preprocess text data
     def preprocess_text(self, text: str) -> List[str]:

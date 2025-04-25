@@ -148,33 +148,39 @@ def get_crawler_links_by_project_id(project_id: str) -> CrawlerResults:
                                        e.pos) from e
 
 import json
-def create_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
+def create_or_update_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
     with driver.session() as session:
         session.run("""
-            MATCH (p:Project {id: $project_id})
-            CREATE (r:Results {
-                id: $results_id,
-                fuzzerResults: $fuzz,
-                timestamp: datetime()
-            })
-            MERGE (p)-[:HAS_RESULTS]->(r)
-        """, project_id=project_id,
-             results_id=results_id,
-             fuzz=json.dumps(fuzz))
+               MATCH (p:Project {id: $project_id})
+               MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+               ON CREATE SET
+                   res.id = $results_id,
+                   res.fuzzerResults = $fuzzerResults,
+                   res.timestamp = datetime()
+               ON MATCH SET
+                   res.fuzzerResults = $fuzzerResults,
+                   res.timestamp = datetime()
+               RETURN res
+           """, project_id=project_id,
+                    results_id=results_id,
+                    fuzzerResults=json.dumps(fuzz))
 
-def create_and_link_brute_force_results(project_id: str, results_id: str, brute: list):
+def create_or_update_and_link_brute_force_results(project_id: str, results_id: str, brute: list):
     with driver.session() as session:
         session.run("""
-            MATCH (p:Project {id: $project_id})
-            CREATE (r:Results {
-                id: $results_id,
-                bruteForceResults: $brute,
-                timestamp: datetime()
-            })
-            MERGE (p)-[:HAS_RESULTS]->(r)
-        """, project_id=project_id,
-             results_id=results_id,
-             brute=json.dumps(brute))
+               MATCH (p:Project {id: $project_id})
+               MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+               ON CREATE SET
+                   res.id = $results_id,
+                   res.bruteForceResults = $brute,
+                   res.timestamp = datetime()
+               ON MATCH SET
+                   res.bruteForceResults = $brute,
+                   res.timestamp = datetime()
+               RETURN res
+           """, project_id=project_id,
+                    results_id=results_id,
+                    brute=json.dumps(brute) )
 
 def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list, crawler_links: list):
     with driver.session() as session:

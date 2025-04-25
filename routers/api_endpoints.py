@@ -15,9 +15,10 @@ from services.Crawler import Crawler
 from services.Fuzzer import Fuzzer
 from services.BruteForce import BruteForce
 from services.mdp3 import WebScraper, nlp_subroutine, CredentialGeneratorMDP
-from services.neo4j_service import create_and_link_brute_force_results, create_or_update_and_link_crawler_results, \
+from services.neo4j_service import create_or_update_and_link_crawler_results, \
     get_fuzzer_results_by_project_id, get_crawler_results_by_project_id, ResultsNotFoundError, \
-    get_crawler_links_by_project_id
+    get_crawler_links_by_project_id, get_brute_force_results_by_project_id, \
+    create_or_update_and_link_brute_force_results, create_or_update_and_link_fuzzer_results
 import uuid
 
 router = APIRouter()
@@ -88,20 +89,15 @@ class WebscraperConfig(BaseModel):
     passle: int
     credentialAmount: int
 
-
-# TODO: Modify fuzzer and bruteforcer endpoints to match the crawler
-# TODO: Add status endpoints to fuzzer and bruteforcer
 @router.post("/fuzzer")
 async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks, projectID: str):
-    global fuzzer_data, fuzzer_links
-    try:
-        def run_fuzzer():
+    if active_fuzzer.get(projectID):
+        raise HTTPException(status_code=409, detail="fuzzer is already running for this project.")
+    def run_fuzzer():
+        try:
             failed_fuzzer.pop(projectID, None)
             complete_fuzzer.pop(projectID, None)
             end_log = logger.log_action("running fuzzer")  # start log
-            global fuzzer_data, fuzzer_links, fuzzer, operation_done
-            fuzzer_data = None
-            fuzzer_links = None
             stop_event = threading.Event()
             pause_event = threading.Event()
             pause_event.set()
@@ -110,47 +106,38 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks,
             proxy_server = ProxyServer()
             client = HTTPClient(request_manager=req_manager, proxy_server=proxy_server)
             if config:
-                fuzzer = Fuzzer(config.model_dump(), client, projectID=projectID, stop_event=stop_event, pause_event=pause_event)
+                fuzzer = Fuzzer(config.model_dump(), projectID=projectID, stop_event=stop_event, pause_event=pause_event)
             else:
                 fuzzer = Fuzzer()
             active_fuzzer[projectID] = {"fuzzer": fuzzer, "stop_event": stop_event, "pause_event": pause_event}
             fuzzer.start()
-            fuzzer_data = None  # I don't know what is supposed to go here
-            fuzzer_links = None  # I don't know what is supposed to go here
-            operation_done = True
             fuzzer_data = fuzzer.get_data()
-            fuzzer_links = fuzzer.get_links()
+            create_or_update_and_link_fuzzer_results(projectID, str(uuid.uuid4()), fuzzer_data)
+            complete_crawlers[projectID] = True
             end_log()
-
+        except Exception as e:
+            failed_fuzzer[projectID] = True
+            logger.log_action(f"fuzzer failed: {e}")
+            raise HTTPException(status_code=499, detail=str(e))
+        finally:
+            active_fuzzer.pop(projectID, None)
         background_tasks.add_task(run_fuzzer)
         return {"message": " Fuzz completed successfully"}
 
-    except Exception as e:
-        failed_fuzzer[projectID] = True
-        logger.log_action(f"fuzzer failed: {e}")
-        raise HTTPException(status_code = 499, detail=str(e))
-    finally:
-        active_fuzzer.pop(projectID, None)
+
 
 @router.get("/{projectID}/fuzzer/data")
 def get_fuzzer_data(projectID: str):
-    global fuzzer_data, fuzzer_links, fuzzer
-    if fuzzer_data is None or fuzzer_links is None or fuzzer is None:
-        fuzzer_data = get_fuzzer_results_by_project_id(projectID).fuzzerResults
-        if fuzzer_data is None:
-            raise HTTPException(status_code=400, detail="No data available")
-        return fuzzer_data
-    elif len(fuzzer_links) < fuzzer.config['PageLimit'] and operation_done is False:
-        total_data_count = len(fuzzer_links)
-        return JSONResponse(
-            content={
-                "status": "partial",
-                "data": fuzzer_data
-            },
-            status_code=206,
-            headers={"Content-Range": total_data_count * "links"}
-        )
-    return fuzzer_data
+    try:
+        fuzzer_results = get_fuzzer_results_by_project_id(project_id=projectID)
+        return fuzzer_results
+    except ResultsNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse fuzzer data. {e.msg}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+
 
 @router.get("/{projectID}/fuzzer/status")
 def get_fuzzer_status(projectID: str):
@@ -170,61 +157,51 @@ def get_fuzzer_status(projectID: str):
 
 @router.post("/{projectID}/bruteForce")
 async def set_up_bruteForce(config: BruteForceConfig, background_tasks: BackgroundTasks, projectID: str):
-    global bruteForce_data, bruteForce_links
-    try:
+        if active_bruteForce.get(projectID):
+         raise HTTPException(status_code=409, detail="Bruteforcer is already running for this project.")
+
         def run_brute_force():
-            failed_bruteForce.pop(projectID, None)
-            complete_bruteForce.pop(projectID, None)
-            end_log = logger.log_action("running brute force")
-            global bruteForce_data, bruteForce_links, bruteForce, operation_done
-            bruteForce_data = None
-            bruteForce_links = None
-            stop_event = threading.Event()
-            pause_event = threading.Event()
-            pause_event.set()
-            print("Received config: ", config.model_dump())
-            if config:
-                bruteForce = BruteForce(config.model_dump(), projectID=projectID, stop_event=stop_event, pause_event=pause_event)
-            else:
-                bruteForce = BruteForce()
-            active_bruteForce[projectID] = {"bruteForce": bruteForce, "stop_event": stop_event, "pause_event": pause_event}
-            bruteForce.start_brute_force()
-            bruteForce_data = None
-            bruteForce_links = None
-            operation_done = True
-            bruteForce_data = bruteForce.get_data()
-            bruteForce_links = bruteForce.get_links()
-            end_log()
+            try:
+                failed_bruteForce.pop(projectID, None)
+                complete_bruteForce.pop(projectID, None)
+                end_log = logger.log_action("running brute force")
+                stop_event = threading.Event()
+                pause_event = threading.Event()
+                pause_event.set()
+                print("Received config: ", config.model_dump())
+                if config:
+                    bruteForce = BruteForce(config.model_dump(), projectID=projectID, stop_event=stop_event, pause_event=pause_event)
+                else:
+                    bruteForce = BruteForce()
+                active_bruteForce[projectID] = {"bruteForce": bruteForce, "stop_event": stop_event, "pause_event": pause_event}
+                bruteForce.start_brute_force()
+                bruteForce_data = bruteForce.get_data()
+                create_or_update_and_link_brute_force_results(projectID, str(uuid.uuid4()), bruteForce_data)
+                complete_bruteForce[projectID] = True
+                end_log()
+            except Exception as e:
+                failed_bruteForce[projectID] = True
+                logger.log_action(f"bruteForce failed: {e}")
+                raise HTTPException(status_code=499, detail=str(e))
+            finally:
+                active_bruteForce.pop(projectID, None)
 
         background_tasks.add_task(run_brute_force)
-        return {"message: " "Brute Force is completed successfully"}
+        return {"message: " "Brute Force started in the background successfully"}
 
+
+
+@router.get("/{projectID}/bruteForce/data")
+def get_brute_force_data(projectID: str):
+    try:
+        brute_forcer_results = get_brute_force_results_by_project_id(project_id=projectID)
+        return brute_forcer_results
+    except ResultsNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse brute forcer data. {e.msg}")
     except Exception as e:
-        failed_bruteForce[projectID] = True
-        logger.log_action(f"bruteForce failed: {e}")
-        raise HTTPException(status_code=499, detail=str(e))
-    finally:
-        active_bruteForce.pop(projectID, None)
-
-
-@router.get("/bruteForce/data")
-def get_brute_force_data():
-    global bruteForce_data, bruteForce_links, bruteForce
-    if bruteForce_data is None or bruteForce_links is None or bruteForce is None:
-        if bruteForce_data is None:
-            raise HTTPException(status_code=400, detail="No data available")
-        return fuzzer_data
-    elif operation_done is False:
-        total_data_count = len(bruteForce_links)
-        return JSONResponse(
-            content={
-                "status": "partial",
-                "data": bruteForce_data
-            },
-            status_code=206,
-            headers={"Content-Range": total_data_count * "links"}
-        )
-    return bruteForce_data
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
 
 @router.get("/{projectID}/bruteForce/status")
 def get_bruteForce_status(projectID: str):
@@ -232,7 +209,7 @@ def get_bruteForce_status(projectID: str):
         if projectID in complete_bruteForce:
             return {"status": "complete", "progress": 100}
         elif projectID in failed_bruteForce:
-            return {"status": "No running", "progress": 0}
+            return {"status": "Failed", "progress": 0}
         else:
             return {"status": "No running", "progress": 0}
     else:
@@ -420,7 +397,7 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
     nlp_subroutine(csv_path)
 
     try:
-        generator = CredentialGeneratorMDP(csv_path, wordlist_path)
+        generator = CredentialGeneratorMDP(csv_path, wordlist_path, options)
         credentials = generator.generate_credentials(15)
         end_log()
         return {"credentials": credentials}

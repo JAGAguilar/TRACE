@@ -3,8 +3,7 @@
     import {goto} from "$app/navigation";
 
     let props = $props()
-    // let toolName = props.toolsName;
-    let toolName = "crawler"
+    let toolName = props.toolName;
     let projectID = props.projectID
     let color =  $state("#4aa6b0");
     let results = props.results;
