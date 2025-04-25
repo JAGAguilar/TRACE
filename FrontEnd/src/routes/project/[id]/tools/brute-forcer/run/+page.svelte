@@ -7,64 +7,58 @@
 	import { page } from "$app/state";
 	import ProgressBar from "$lib/components/ProgressBar.svelte";
 	import RunningResultsTableBrute from "$lib/components/RunningResultsTableBrute.svelte";
+import {goto} from "$app/navigation";
 
-	let networkLinks = $state([]);
-	let networkLinksSize = $state(0);
-	let intervalId;
-	let noContentCount = 0;
-	let delay = 1000;
-	let currTime = $state(0);
-	let requestCount = $state(0);
-	let reqSec = $state(0);
-	let done = $state(false);
+let networkLinks = $state([]);
+let { data } = $props();
+let projectID = $derived(data.projectId);
+let progress = $state(0)
+let networkLinksSize = $state(0)
+let intervalId
+let noContentCount = 0
+let delay = 1000
+let currTime = $state(0)
+let requestCount = $state(0)
+let reqSec = $state(0)
 
 	if (page.url.searchParams.get("delay")) {
 		delay = page.url.searchParams.get("delay");
 	}
 
-	onMount(() => {
-		let startTime = performance.now();
-		intervalId = setInterval(async () => {
-			try {
-				const response = await fetch("http://127.0.0.1:8000/bruteForce/data");
-				const data = await response.json();
-				currTime = performance.now() - startTime;
+onMount(async () => {
+	let startTime = performance.now();
 
-				if (data.error) {
-					console.error("Error:", data.error);
-				} else if (response.status === 206) {
-					networkLinks = data.data;
-					networkLinksSize = networkLinks.length;
-					if (page.url.searchParams.get("pageLimit") && networkLinksSize >= parseInt(page.url.searchParams.get("pageLimit"))) {
-						clearInterval(intervalId);
-						done = true;
-					}
-				} else if (response.status === 400) {
-					noContentCount++;
-				}
-
-				if (noContentCount >= 5) {
+	intervalId = setInterval(async () => {
+		const response = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce/status`);
+		if (response.status !== 200) {
+			clearInterval(intervalId)
+			throw Error(response.statusText);
+		}
+		const status = await response.json();
+		progress = status.progress;
+		if (status.status === "Failed") {
+			clearInterval(intervalId);
+			await goto(`/project/${projectID}/tools/error?message=Internal+bruteForce+Failure`);
+		} else {
+			if(progress!==0) {
+				let data = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce/data`);
+				data = await data.json();
+				requestCount += 1
+				networkLinks = data.bruteForceResults;
+				console.log(networkLinks)
+				if (status.status === "Complete") {
 					clearInterval(intervalId);
-					done = true;
+					done = true
 				}
-
-				if (response.status === 200) {
-					networkLinks = data;
-					done = true;
-					clearInterval(intervalId);
-				}
-
-				requestCount = networkLinksSize;
-				reqSec = requestCount / (currTime / 1000);
-			} catch (err) {
-				console.error("Failed to fetch brute force data:", err);
 			}
-		}, delay * 1.5);
-	});
-
-	$effect(() => {
-		networkLinksSize = Object.keys(networkLinks).length;
-	});
+		}
+		if(status && status.status !== "Paused") {
+			currTime = performance.now() - startTime;
+			reqSec = currTime / requestCount / 1000;
+		}
+	}, delay *1.5);
+});
+let done = $state(false);
 
 	onDestroy(() => {
 		clearInterval(intervalId);
@@ -73,10 +67,8 @@
 
 <h1 class="page-header">Brute Force</h1>
 <div class="page-wrapper">
-	{#key networkLinksSize}
-		<ProgressBar currentCount={networkLinksSize} />
-	{/key}
-	{#key done}
+
+	{#key requestCount}
 		<ToolStatusHeader active={["Configuration", "Running", ...(done ? ["Results"] : [])]} title="Running" />
 	{/key}
 	<div class="metrics">
@@ -97,17 +89,21 @@
 			<div class="metric-value">{reqSec.toFixed(2)}</div>
 		</div>
 	</div>
+	{#key progress}
+		<ProgressBar progress={progress}></ProgressBar>
+	{/key}
 	<div class="table-display-area">
-		{#key networkLinks}
-			<RunningResultsTableBrute networkLinks={networkLinks} currSize={networkLinksSize} />
+		{#key progress}
+			<RunningResultsTableBrute networkLinks={networkLinks}/>
 		{/key}
 	</div>
 </div>
 <div class="footer-buttons">
 	<div class="left-buttons">
-		<ToolButton callback={() => {}} content="<b>Pause</b>" />
-		<ToolButton callback={() => {}} content="<b>Stop</b>" />
-		<ToolButton callback={() => {}} content="<b>Restart</b>" />
+		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+		<ToolButton callback={()=>{goto(`/project/${projectID}/tools/bruteForce`)}} content="<b>Start New Brute Forcer</b>"></ToolButton>
 	</div>
 	<div class="right-button">
 		<ToolButton callback={() => {}} content="<b>Show Terminal</b>" />
@@ -118,17 +114,17 @@
 	.page-header {
 		margin-left: 2.5vw;
 	}
-	.table-display-area {
+	.table-display-area{
 		width: 100%;
 		display: flex;
 		justify-content: center;
 		overflow: scroll;
-		scrollbar-width: none;
+		scrollbar-width: none;  /* Firefox */
 		-ms-overflow-style: none;
 		max-height: 50vh;
 	}
 	.table-display-area::-webkit-scrollbar {
-		display: none;
+		display: none;  /* Chrome, Safari */
 	}
 	.page-wrapper {
 		width: 90%;
@@ -137,23 +133,24 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		background: white;
+		background: transparent;
 	}
-	.metrics {
+	.metrics{
 		display: flex;
 		width: 90%;
 		justify-content: space-evenly;
 		align-items: center;
+		margin-bottom: 10px;
 	}
-	.metric {
+	.metric{
 		display: flex;
 		flex-direction: column;
 		justify-content: space-evenly;
 	}
-	.metric-value {
+	.metric-value{
 		font-weight: bold;
 	}
-	.footer-buttons {
+	.footer-buttons{
 		position: absolute;
 		display: flex;
 		margin-bottom: 1vh;

@@ -27,6 +27,10 @@
                 clearInterval(intervalId);
             }else if( status.status === "No running"){
                 const response = await fetch(`http://127.0.0.1:8000/${projectID}/${toolName}/exists`);
+                if(response.status !== 200){
+                    color = "#fa2424"
+                    clearInterval(intervalId)
+                }
                 const exists = await response.json()
                 if(exists.status === "No Content") {
                     color = "#52cecc"

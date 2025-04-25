@@ -1,8 +1,10 @@
 import re
+import uuid
 from typing import Dict, Any
 
 from bs4 import BeautifulSoup
 
+from services.neo4j_service import create_or_update_and_link_brute_force_results
 from services.utils import send_get_request
 
 class BruteForce:
@@ -68,6 +70,7 @@ class BruteForce:
         self.projectID = projectID
         self.pause_event = pause_event
         self.stop_event = stop_event
+        self.progress = 0
 
 
     def reset(self):
@@ -87,26 +90,48 @@ class BruteForce:
         if self.stop_event.is_set():
             return
         self.pause_event.wait()
-        curr_dir =  self.config['TargetURL']+"/"+word
-        response, status_code = send_get_request(curr_dir, 0, self.page_count, 1, "", self.config['cookies'])
+        target_url = self.config['TargetURL']
+        if self.config['TopLevelDirectory']:
+            top_dir = self.config['TopLevelDirectory'].strip('/')
+            curr_dir = f"{target_url}/{top_dir}/{word}"
+        else:
+            curr_dir = f"{target_url}/{word}"
+
+        response, status_code = send_get_request(curr_dir, 0, self.page_count, len(self.config['WordList']), "", "")
+
+        if status_code in self.config['HideStatusCode']:
+            return
+
+        if self.config['ShowOnlyStatusCode'] and status_code not in self.config['ShowOnlyStatusCode']:
+            return
         #the 1 in the line above is page limit, this will just get ignored because the page limit for this should be the ammount of words in the wordlist 
         if response is None or status_code is None:
             print(f"[ERROR] Failed to connect to {curr_dir}")
             return
         soupText = BeautifulSoup(response, "html.parser")
         text = soupText.get_text()
-
-        self.op_results[curr_dir] = response, status_code, len(re.sub(r"\s+", "", text)), len(re.findall(r'\b\w+\b', text))
+        node = {
+            "status": str(status_code),
+            "char": str(len(re.sub(r"\s+", "", text))),
+            "word_count": str(len(re.findall(r'\b\w+\b', text))),
+            "payload": word
+        }
+        self.op_results[curr_dir] = node
         self.visited_urls.add(curr_dir)
-        self.update_bruteForce_data(links=self.visited_urls, bruteForce_data=self.op_results)
+        self.page_count+=1
+        self.update_bruteForce_data(bruteForce_data=self.op_results)
         
 
     def start_brute_force(self):
         for word in self.config['WordList']:
             self.bruteForcer(word)
 
-    def update_bruteForce_data(self, links,bruteForce_data):
-        from routers.api_endpoints import set_bruteForce_data, set_bruteForce_links
-        set_bruteForce_links(links)
-        set_bruteForce_data(bruteForce_data)
-        print(f"Updated bruteForcer data for:")
+    def update_bruteForce_data(self, bruteForce_data):
+        # Update crawler data and links in real-time
+
+        create_or_update_and_link_brute_force_results(project_id=self.projectID, results_id=str(uuid.uuid4()),
+                                                 brute=bruteForce_data)
+        self.progress = round((self.page_count / len(self.config['WordList']) * 100))
+        print(self.page_count / len(self.config['WordList']) * 100)
+    def getProgress(self):
+        return self.progress

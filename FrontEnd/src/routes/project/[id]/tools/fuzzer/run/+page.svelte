@@ -101,6 +101,7 @@
         <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
         <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
         <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+        <ToolButton callback={()=>{goto(`/project/${projectID}/tools/fuzzer`)}} content="<b>Start New Fuzzer</b>"></ToolButton>
     </div>
     <div class="right-button">
         <ToolButton callback={()=>{}} content="<b>Show Terminal</b>"></ToolButton>

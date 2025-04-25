@@ -2,6 +2,7 @@
 	// @ts-nocheck
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
+	import {page} from "$app/state";
 
 	let config = {
 		TargetURL: "",
@@ -15,7 +16,7 @@
 	let fileName = "";
 	let startEnabled = false;
 	let errors = {};
-
+	const projectID = page.params.id
 	function validate() {
 		errors = {};
 		if (!config.TargetURL) errors.TargetURL = "Target URL is required.";
@@ -48,14 +49,14 @@
 		};
 
 		try {
-			const res = await fetch("http://127.0.0.1:8000/bruteForce", {
+			const res = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)
 			});
 
 			if (!res.ok) throw new Error("Brute force scan failed");
-			goto("/tools/brute-forcer/run");
+			goto(`/project/${projectID}/tools/brute-forcer/run`);
 		} catch (err) {
 			console.error(err);
 		}
@@ -71,6 +72,8 @@
 		title="Enter the target URL to scan"
 		bind:value={config.TargetURL}
 		class:error={errors.TargetURL}
+		autocomplete="url"
+		name="targetURL"
 	/>
 	{#if errors.TargetURL}<span class="error-msg">{errors.TargetURL}</span>{/if}
 
@@ -82,6 +85,7 @@
 	/>
 	<input type="file" accept=".txt" on:change={handleFileUpload} title="Upload wordlist" />
 	{#if errors.WordList}<span class="error-msg">{errors.WordList}</span>{/if}
+
 
 	<input
 		type="text"
@@ -119,6 +123,18 @@
 		width: 60%;
 		max-width: 700px;
 		margin: auto;
+	}
+
+	input[type="file"] {
+		width: 100%;
+	}
+	input[type="file"]::-webkit-file-upload-button {
+		background: #90cdd2;
+		border: none;
+		padding: 0.75rem;
+		border-radius: 6px;
+		cursor: pointer;
+		font-weight: bold;
 	}
 	input[type="text"],
 	input[type="url"] {

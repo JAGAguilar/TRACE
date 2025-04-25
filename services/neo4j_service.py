@@ -27,7 +27,7 @@ class ProjectManager(BaseModel):
 
 class BruteForceResults(BaseModel):
     id: str
-    bruteForceResults: list
+    bruteForceResults: Dict[str, Dict[str, str]]
 
 class CrawlerResults(BaseModel):
     id: str
@@ -35,7 +35,7 @@ class CrawlerResults(BaseModel):
 
 class FuzzerResults(BaseModel):
     id: str
-    fuzzerResults: Dict[str, Dict[str, int]]
+    fuzzerResults: Dict[str, Dict[str, str]]
 
 # def get_results_by_project_id(project_id: str) -> results:
 #     with driver.session() as session:

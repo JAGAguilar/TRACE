@@ -21,11 +21,11 @@
     {#each Object.entries(networkLinks) as [link, values], i}
         <tr class="running-result">
             <td class="running-result-ID">{i}</td>
-            <td class="running-result-response">{link}</td>
+            <td class="running-result-response">{values.status}</td>
             <td class="running-result-lines"></td>
             <td class="running-result-word-count">{values.word_count}</td>
             <td class="running-result-character-count">{values.char}</td>
-            <td class="running-result-payload">{link}</td>
+            <td class="running-result-payload">{values.payload}</td>
             <td class="running-result-character-error">{values.status.toString().startsWith("4")}</td>
         </tr>
     {/each}

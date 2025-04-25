@@ -15,21 +15,21 @@
             <th class="running-results-table-header">Word</th>
             <th class="running-results-table-header">Chars</th>
             <th class="running-results-table-header">Payload</th>
-            <th class="running-results-table-header">Length</th>
+            <th class="running-results-table-header">Error</th>
         </tr>
     </thead>
     <tbody>
-        {#each Object.entries(networkLinks) as [link, values], i}
-            <tr class="running-result" transition:slide>
-                <td>{i}</td>
-                <td>{values[1]}</td>
-                <td>--</td>
-                <td>--</td>
-                <td>--</td>
-                <td>{link}</td>
-                <td>--</td>
-            </tr>
-        {/each}
+    {#each Object.entries(networkLinks) as [link, values], i}
+        <tr class="running-result">
+            <td class="running-result-ID">{i}</td>
+            <td class="running-result-response">{values.status}</td>
+            <td class="running-result-lines"></td>
+            <td class="running-result-word-count">{values.word_count}</td>
+            <td class="running-result-character-count">{values.char}</td>
+            <td class="running-result-payload">{values.payload}</td>
+            <td class="running-result-character-error">{values.status.toString().startsWith("4")}</td>
+        </tr>
+    {/each}
     </tbody>
 </table>
 
@@ -41,30 +41,36 @@
     table {
         margin-top: 1.5vh;
         border-collapse: collapse;
-        font-size: 0.6rem;
+        font-size: 0.8rem;
         letter-spacing: 1px;
         width: 85%;
     }
 
-    th:first-child, td:first-child {
+    th:first-child {
         border-top-left-radius: 7px;
-        border-bottom-left-radius: 7px;
     }
 
-    th:last-child, td:last-child {
+    th:last-child{
         border-top-right-radius: 7px;
-        border-bottom-right-radius: 7px;
     }
 
     td, th {
+        max-width: 30vw;
         text-align: justify;
+        padding: 8px 4px;
+        overflow: scroll;
+        scrollbar-width: none;  /* Firefox */
+        -ms-overflow-style: none;
     }
 
     tbody tr:nth-child(even) {
-        background-color: #f2f2f2;
+        background-color: #f0f0f1;
     }
 
     tbody tr:nth-child(odd) {
-        background-color: #ffffff;
+        background-color: #e0dfe0;
+    }
+    table::-webkit-scrollbar {
+        display: none;  /* Chrome, Safari */
     }
 </style>

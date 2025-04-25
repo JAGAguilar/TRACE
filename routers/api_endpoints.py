@@ -156,10 +156,26 @@ def get_fuzzer_status(projectID: str):
         else:
             return {"status": "Paused", "progress": fuzzer.getProgress()}
 
+@router.get("/{projectID}/fuzzer/exists")
+def get_if_fuzzer_exists(projectID: str):
+    try:
+        fuzzer_results = get_fuzzer_results_by_project_id(project_id=projectID)
+        if fuzzer_results:
+            complete_fuzzer[projectID] = True
+            return {"status": "Complete"}
+        else:
+            return {"status": "No Content"}
+    except ResultsNotFoundError as e:
+        return {"status": "No Content"}
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse fuzzer data. {e.msg}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
+
 @router.post("/{projectID}/bruteForce")
 async def set_up_bruteForce(config: BruteForceConfig, background_tasks: BackgroundTasks, projectID: str):
         if active_bruteForce.get(projectID):
-         raise HTTPException(status_code=409, detail="Bruteforcer is already running for this project.")
+         raise HTTPException(status_code=409, detail="Brute forcer is already running for this project.")
 
         def run_brute_force():
             try:
@@ -208,7 +224,7 @@ def get_brute_force_data(projectID: str):
 def get_bruteForce_status(projectID: str):
     if projectID not in active_bruteForce:
         if projectID in complete_bruteForce:
-            return {"status": "complete", "progress": 100}
+            return {"status": "Complete", "progress": 100}
         elif projectID in failed_bruteForce:
             return {"status": "Failed", "progress": 0}
         else:
@@ -220,6 +236,22 @@ def get_bruteForce_status(projectID: str):
         else:
             return {"status": "Paused", "progress": bruteForce.getProgress()}
 
+
+@router.get("/{projectID}/bruteForce/exists")
+def get_if_bruteForce_exists(projectID: str):
+    try:
+        bruteForce_results = get_brute_force_results_by_project_id(project_id=projectID)
+        if bruteForce_results:
+            complete_bruteForce[projectID] = True
+            return {"status": "Complete"}
+        else:
+            return {"status": "No Content"}
+    except ResultsNotFoundError as e:
+        return {"status": "No Content"}
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse brute force data. {e.msg}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
 
 @router.post("/{projectID}/crawler")
 async def set_up_crawler(config: CrawlerConfig, background_tasks: BackgroundTasks, projectID: str):
@@ -342,7 +374,7 @@ def stop_bruteForce(projectID: str):
         return {"status": "Not Running"}
 
 @router.post("/{projectID}/bruteForce/pause")
-def stop_crawler(projectID: str):
+def pause_bruteForce(projectID: str):
     if projectID in active_bruteForce:
         active_bruteForce[projectID]["pause_event"].clear()
         return {"status": "Paused"}
@@ -350,7 +382,7 @@ def stop_crawler(projectID: str):
         return {"status": "Not Running"}
 
 @router.post("/{projectID}/bruteForce/resume")
-def stop_crawler(projectID: str):
+def resume_bruteForce(projectID: str):
     if projectID in active_bruteForce:
         active_bruteForce[projectID]["pause_event"].set()
         return {"status": "Running"}
@@ -358,7 +390,7 @@ def stop_crawler(projectID: str):
         return {"status": "Not Running"}
 
 @router.post("/{projectID}/fuzzer/stop")
-def stop_bruteForce(projectID: str):
+def stop_fuzzer(projectID: str):
     if projectID in active_fuzzer:
         active_fuzzer[projectID]["pause_event"].set()
         active_fuzzer[projectID]["stop_event"].set()
@@ -368,7 +400,7 @@ def stop_bruteForce(projectID: str):
         return {"status": "Not Running"}
 
 @router.post("/{projectID}/fuzzer/pause")
-def stop_crawler(projectID: str):
+def pause_fuzzer(projectID: str):
     if projectID in active_fuzzer:
         active_fuzzer[projectID]["pause_event"].clear()
         return {"status": "Paused"}
@@ -376,7 +408,7 @@ def stop_crawler(projectID: str):
         return {"status": "Not Running"}
 
 @router.post("/{projectID}/fuzzer/resume")
-def stop_crawler(projectID: str):
+def resume_fuzzer(projectID: str):
     if projectID in active_fuzzer:
         active_fuzzer[projectID]["pause_event"].set()
         return {"status": "Running"}

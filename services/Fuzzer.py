@@ -89,12 +89,21 @@ class Fuzzer:
             response, status_code = send_put_request(curr_dir, 0, json_string, self.page_count, self.config['PageLimit'], "", self.config['Cookies'])
         else:
             raise TypeError("Invalid mode")
+        if status_code in self.config['HideStatusCode']:
+            return
+        if self.config['ShowOnlyStatusCode'] and status_code not in self.config['ShowOnlyStatusCode']:
+            return
         soupText = BeautifulSoup(response, "html.parser")
         text = soupText.get_text()
+        if mode == "GET":
+            payload = curr_dir
+        else:
+            payload = word + ": " + fuzzed_string
         node = {
-            "status": status_code,
-            "char": len(re.sub(r"\s+", "", text)),
-            "word_count": len(re.findall(r'\b\w+\b',text))
+            "status": str(status_code),
+            "char": str(len(re.sub(r"\s+", "", text))),
+            "word_count": str(len(re.findall(r'\b\w+\b',text))),
+            "payload": payload
         }
         self.op_results[curr_dir] = node
         self.visited_urls.add(curr_dir)
