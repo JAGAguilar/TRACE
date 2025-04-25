@@ -397,7 +397,7 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
     nlp_subroutine(csv_path)
 
     try:
-        generator = CredentialGeneratorMDP(csv_path, wordlist_path, options)
+        generator = CredentialGeneratorMDP(csv_path, wordlist_path, options.model_dump())
         credentials = generator.generate_credentials(15)
         end_log()
         return {"credentials": credentials}

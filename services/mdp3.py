@@ -238,9 +238,9 @@ class CredentialMDP:
 
 # Class for generating credentials using Markov Decision Process
 class CredentialGeneratorMDP:
-    from routers.api_endpoints import WebscraperConfig
+
     # constructor(self, csv_path, wordlist_path, user_settings, pw_settings)
-    def __init__(self, csv_path: str, wordlist_path: str, config: WebscraperConfig):
+    def __init__(self, csv_path: str, wordlist_path: str, config: dict):
         try:
             self.web_text = load_web_text(csv_path)
             self.wordlists = load_wordlist(wordlist_path)
