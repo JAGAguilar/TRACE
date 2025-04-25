@@ -13,24 +13,19 @@
         </a>
     </div>
     <div class="side-bar-section mid">
-        <button class="side-bar-button" aria-label="Tools button" type="button">
-            <a class="side-bar-logo-link" href="/project/{projectID}/tools" aria-label="tools button">
-                <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/hammer.svg" alt="Tools logo">
+        <button class="side-bar-button" aria-label="Project selection button" type="button">
+            <a class="side-bar-logo-link" href="/project" aria-label="Project selection button">
+                <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/folder-open.svg" alt="Project selection logo">
             </a>
         </button>
-        <button class="side-bar-button" aria-label="network tree button">
-            <a class="side-bar-logo-link" href="/project/{projectID}/tools/tree-graph">
-                <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/folder-tree.svg" alt="Network Tree logo">
+        <button class="side-bar-button" aria-label="Project folders button">
+            <a class="side-bar-logo-link" href="/project">
+                <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/folder.svg" alt="Project folders logo">
             </a>
         </button>
-        <button class="side-bar-button" aria-label="results button">
-            <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist">
-                <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/list-check.svg" alt="results logo">
-            </a>
-        </button>
-        <button class="side-bar-button" aria-label="AI Credential Generator button">
-            <a class="side-bar-logo-link" href="/project/{projectID}/wordlist">
-                <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/brain.svg" alt="AI Credential Generator logo">
+        <button class="side-bar-button" aria-label="Deleted projects button">
+            <a class="side-bar-logo-link" href="/project">
+                <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/trash-can.svg" alt="Deleted projects logo">
             </a>
         </button>
     </div>
