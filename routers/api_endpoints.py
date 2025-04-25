@@ -89,7 +89,7 @@ class WebscraperConfig(BaseModel):
     passle: int
     credentialAmount: int
 
-@router.post("/fuzzer")
+@router.post("/{projectID}/fuzzer")
 async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks, projectID: str):
     if active_fuzzer.get(projectID):
         raise HTTPException(status_code=409, detail="fuzzer is already running for this project.")
@@ -112,8 +112,9 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks,
             active_fuzzer[projectID] = {"fuzzer": fuzzer, "stop_event": stop_event, "pause_event": pause_event}
             fuzzer.start()
             fuzzer_data = fuzzer.get_data()
+            print(fuzzer_data)
             create_or_update_and_link_fuzzer_results(projectID, str(uuid.uuid4()), fuzzer_data)
-            complete_crawlers[projectID] = True
+            complete_fuzzer[projectID] = True
             end_log()
         except Exception as e:
             failed_fuzzer[projectID] = True
@@ -121,8 +122,8 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks,
             raise HTTPException(status_code=499, detail=str(e))
         finally:
             active_fuzzer.pop(projectID, None)
-        background_tasks.add_task(run_fuzzer)
-        return {"message": " Fuzz completed successfully"}
+    background_tasks.add_task(run_fuzzer)
+    return {"message": " Fuzz started on the background successfully"}
 
 
 

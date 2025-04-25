@@ -16,6 +16,7 @@
         intervalId = setInterval(async () => {
             const response = await fetch(`http://127.0.0.1:8000/${projectID}/${toolName}/status`);
             if (response.status !== 200) {
+                clearInterval(intervalId)
                 throw Error(response.statusText);
             }
             const status = await response.json();

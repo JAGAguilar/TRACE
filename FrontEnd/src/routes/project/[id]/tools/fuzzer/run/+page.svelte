@@ -9,6 +9,9 @@
     import RunningResultsTableFuzzer from "$lib/components/RunningResultsTableFuzzer.svelte";
 
     let networkLinks = $state([]);
+    let { data } = $props();
+    let projectID = $derived(data.projectId);
+    let progress = $state(0)
     let networkLinksSize = $state(0)
     let intervalId
     let noContentCount = 0
@@ -20,51 +23,37 @@
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
-        let startTime = performance.now()
+        let startTime = performance.now();
 
-        intervalId= setInterval(async () => {
-            try {
-                const response = await fetch("http://127.0.0.1:8000/fuzzer/data");
-                const data = await response.json();
-                currTime = performance.now() - startTime;
-                if (data.error) {
-                    console.error("Error:", data.error);
-                } else if(response.status === 206) {
-                    networkLinks = data.data;
-                    networkLinksSize = networkLinks.length
-                    if (page.url.searchParams.get('pageLimit')) {
-                        if (networkLinksSize >= parseInt(page.url.searchParams.get('pageLimit').toString())) {
-                            clearInterval(intervalId);
-                            done = true
-                            console.log("Fetching stopped, networkMap has reached the desired length.");
-                        }
+        intervalId = setInterval(async () => {
+            const response = await fetch(`http://127.0.0.1:8000/${projectID}/fuzzer/status`);
+            if (response.status !== 200) {
+                clearInterval(intervalId)
+                throw Error(response.statusText);
+            }
+            const status = await response.json();
+            progress = status.progress;
+            if (status.status === "Failed") {
+                clearInterval(intervalId);
+                await goto(`/project/${projectID}/tools/error?message=Internal+Fuzzer+Failure`);
+            } else {
+                if(progress!==0) {
+                    let data = await fetch(`http://127.0.0.1:8000/${projectID}/fuzzer/data`);
+                    data = await data.json();
+                    requestCount += 1
+                    networkLinks = data;
+                    if (status.status === "Complete") {
+                        clearInterval(intervalId);
+                        done = true
                     }
                 }
-                else if(response.status === 400) {
-                    noContentCount ++
-                }
-                if(noContentCount >= 5){
-                    clearInterval(intervalId)
-                    done = true
-                    console.log("Fetching stopped, no content was found.");
-                }
-                if(response.status === 200){
-                    networkLinks = data;
-                    done = true
-                    clearInterval(intervalId)
-                }
-                requestCount = networkLinksSize
-                reqSec = currTime/requestCount/1000
-            } catch (err) {
-                console.error("Failed to fetch fuzzer data:", err);
             }
-        }, (delay*1.5))
+            if(status && status.status !== "Paused") {
+                currTime = performance.now() - startTime;
+                reqSec = currTime / requestCount / 1000;
+            }
+        }, delay *1.5);
     });
-
-    $effect(()=>{
-        networkLinksSize = Object.keys(networkLinks).length;
-        console.log(networkLinksSize)
-    })
 
     onDestroy(() => {
         clearInterval(intervalId);
@@ -76,10 +65,7 @@
 
 <h1 class="page-header">Fuzzer</h1>
 <div class="page-wrapper">
-    {#key networkLinksSize}
-    <ProgressBar currentCount={networkLinksSize}></ProgressBar>
-        {/key}
-    {#key done}
+    {#key requestCount}
     <ToolStatusHeader active={["Configuration", "Running",...(done ? ["Results"] : [])]} title="Running"></ToolStatusHeader>
         {/key}
     <div class="metrics">
@@ -100,17 +86,20 @@
             <div class="metric-value">{reqSec.toFixed(2)}</div>
         </div>
     </div>
+    {#key progress}
+        <ProgressBar progress={progress}></ProgressBar>
+    {/key}
     <div class="table-display-area">
-        {#key networkLinks}
-    <RunningResultsTableFuzzer networkLinks={networkLinks} currSize={networkLinksSize}></RunningResultsTableFuzzer>
+        {#key progress}
+    <RunningResultsTableFuzzer networkLinks={networkLinks}></RunningResultsTableFuzzer>
             {/key}
     </div>
 </div>
 <div class="footer-buttons">
     <div class="left-buttons">
-        <ToolButton callback={()=>{}} content="<b>Pause</b>"></ToolButton>
-        <ToolButton callback={()=>{}} content="<b>Stop</b>"></ToolButton>
-        <ToolButton callback={()=>{}} content="<b>Restart</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
     </div>
     <div class="right-button">
         <ToolButton callback={()=>{}} content="<b>Show Terminal</b>"></ToolButton>
@@ -141,13 +130,14 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        background: white;
+        background: transparent;
     }
     .metrics{
         display: flex;
         width: 90%;
         justify-content: space-evenly;
         align-items: center;
+        margin-bottom: 10px;
     }
     .metric{
         display: flex;
@@ -165,5 +155,6 @@
         width: 90%;
         justify-content: space-between;
     }
+
 
 </style>

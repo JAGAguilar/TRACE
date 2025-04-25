@@ -1,11 +1,13 @@
 import random
 import re
+import uuid
 from typing import Dict, Any
 import json
 import string
 
 from bs4 import BeautifulSoup
 
+from services.neo4j_service import create_or_update_and_link_fuzzer_results
 from services.utils import send_get_request, send_post_request, send_put_request
 
 # TODO: Create method to report back status.
@@ -23,6 +25,7 @@ class Fuzzer:
             "WordList": ["username", "password", "search", "admin"]
         }
     def __init__(self, config=None, projectID = None,  stop_event = None, pause_event = None):
+        self.progress = 0
         if config is None:
             self.reset()
             return
@@ -90,7 +93,7 @@ class Fuzzer:
         text = soupText.get_text()
         self.op_results[curr_dir] = response, status_code, len(re.sub(r"\s+", "", text)), len(re.findall(r'\b\w+\b', text))
         self.visited_urls.add(curr_dir)
-        self.update_fuzzer_data(links=self.visited_urls, fuzzer_data=self.op_results)
+        self.update_fuzzer_data(fuzzer_data=self.op_results)
         self.page_count+=1
         if self.page_count >= self.config['PageLimit']:
             return
@@ -139,11 +142,11 @@ class Fuzzer:
         self.visited_urls = set() #reset curr list of visited urls
         self.page_count = 0 #reset pages count
 
+    def update_fuzzer_data(self, fuzzer_data):
+        # Update crawler data and links in real-time
+        create_or_update_and_link_fuzzer_results(project_id=self.projectID, results_id=str(uuid.uuid4()),
+                                                  fuzz=fuzzer_data)
+        self.progress = round(self.page_count / self.config['PageLimit'] * 100)
 
-    def update_fuzzer_data(self, links, fuzzer_data):
-        from routers.api_endpoints import set_fuzzer_data, set_fuzzer_links
-        # Update fuzzer data and links in real-time
-        set_fuzzer_links(links)
-        set_fuzzer_data(fuzzer_data)
-        print(f"Updated fuzzer data for:")
-    
+    def getProgress(self):
+        return self.progress

@@ -3,6 +3,7 @@
 
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
+import {page} from "$app/state";
     
 	let config = {
 		TargetURL: "",
@@ -18,7 +19,7 @@
 	let fileName = "";
 	let startEnabled = false;
 	let errors = {};
-
+	const projectID = page.params.id
 	function validate() {
 		errors = {};
 		if (!config.TargetURL) errors.TargetURL = "Target URL is required.";
@@ -53,14 +54,14 @@
 		};
 		sessionStorage.setItem("fuzzerPageLimit", config.PageLimit);
 		try {
-			const res = await fetch("http://127.0.0.1:8000/fuzzer", {
+			const res = await fetch(`http://127.0.0.1:8000/${projectID}/fuzzer`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)
 			});
 
 			if (!res.ok) throw new Error("Fuzzing failed");
-			goto("/tools/fuzzer/run");
+			goto(`/project/${projectID}/tools/fuzzer/run`);
 		} catch (err) {
 			console.error(err);
 		}

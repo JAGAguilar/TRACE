@@ -3,7 +3,6 @@
     let props = $props()
     let networkLinks = $state([])
     networkLinks = props.networkLinks
-    import { fade, slide } from "svelte/transition";
 </script>
 
 <table class="running-results-table">
@@ -20,7 +19,7 @@
     </thead>
     <tbody>
     {#each Object.entries(networkLinks) as [link, values], i}
-        <tr class="running-result" transition:slide>
+        <tr class="running-result">
             <td class="running-result-ID">{i}</td>
             <td class="running-result-response">{values[1]}</td>
             <td class="running-result-lines">{values[2]}</td>
@@ -34,36 +33,43 @@
 </table>
 
 <style>
-    thead{
+    thead {
         background: rgba(74, 166, 176, 0.6);
     }
+
     table {
         margin-top: 1.5vh;
         border-collapse: collapse;
-        font-size: 0.6rem;
+        font-size: 0.8rem;
         letter-spacing: 1px;
         width: 85%;
     }
-    th:first-child, td:first-child {
+
+    th:first-child {
         border-top-left-radius: 7px;
-        border-bottom-left-radius: 7px;
     }
 
-    th:last-child, td:last-child {
+    th:last-child{
         border-top-right-radius: 7px;
-        border-bottom-right-radius: 7px;
     }
-    td{
+
+    td, th {
+        max-width: 30vw;
         text-align: justify;
+        padding: 8px 4px;
+        overflow: scroll;
+        scrollbar-width: none;  /* Firefox */
+        -ms-overflow-style: none;
     }
-    th{
-        text-align: justify;
-    }
+
     tbody tr:nth-child(even) {
-        background-color: #f2f2f2;
+        background-color: #f0f0f1;
     }
 
     tbody tr:nth-child(odd) {
-        background-color: #ffffff;
+        background-color: #e0dfe0;
+    }
+    table::-webkit-scrollbar {
+        display: none;  /* Chrome, Safari */
     }
 </style>
