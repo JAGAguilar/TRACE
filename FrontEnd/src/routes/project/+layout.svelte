@@ -2,8 +2,6 @@
     import {page} from '$app/state'
     let { children } = $props();
     let projectID = page.params.id;
-    let requesterId = $derived(data.requesterId);
-    let initials = $derived(data.initials);
 </script>
 
 <nav class="side-bar">
