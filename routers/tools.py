@@ -1,6 +1,4 @@
 from typing import Any
-
-import requests
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
@@ -16,6 +14,8 @@ class ClientRequest(BaseModel):
     parameters: dict = {}
     payload: Any = None
     cookies: dict = {} 
+    hide_status_codes: list[int] = []     
+    show_only_status_codes: list[int] = []
 
 
 @router.post("/send")
@@ -33,18 +33,22 @@ async def send_client_request(client_request: ClientRequest):
     else:
         data = client_request.payload
 
-    try:
-        client.send_request_with_cookies(
-            url=client_request.url,
-            data=data,
-            req_type=client_request.method,
-            headers=client_request.headers,
-            cookies=client_request.cookies
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+
+    client.send_request_with_cookies(
+    url=client_request.url,
+    data=data,
+    req_type=client_request.method,
+    headers=client_request.headers,
+    cookies=client_request.cookies,
+    hide_status_codes=client_request.hide_status_codes,
+    show_only_status_codes=client_request.show_only_status_codes,
+    )
+
     
     response = client.receive_response()
+
+    if response is None:
+        return {"message": "No response or filtered"}
     print("Endpoint /tools-dashboard/send sending final response:")
     print("  Status:", response.status_code)
     print("  Headers:", response.headers)

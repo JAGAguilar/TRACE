@@ -4,15 +4,19 @@
   import { currentUser } from "$lib/stores/user";
   import { get } from "svelte/store";
   import "$lib/styles/trace.css";
-
+  import JoinProjectButton from "$lib/components/JoinProjectButton.svelte";
   const user = get(currentUser);
+
+
+
 
   let message = "";
   let showDialog = false;
-
+  let joined = new Set<string>();
   let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
   let recentProjects: { id: string; name: string }[] = [];
 
+  
   // Project creation fields
   let newProjectId = "";
   let newProjectName = "";
@@ -30,6 +34,30 @@
   function removeFile(index: number) {
     uploadedFiles.splice(index, 1);
   }
+
+  async function toggleLock(projectId: string, lock: boolean) {
+  try {
+    const res = await fetch(
+      `http://localhost:8000/project/${projectId}/lock-toggle`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.id,
+          initials: user.name,
+          lock
+        })
+      }
+    );
+    const payload = await res.json();
+    message = res.ok
+      ? payload.message
+      : payload.detail || "Failed to toggle lock.";
+    if (res.ok) await loadProjects();
+  } catch {
+    message = "Failed to connect to server.";
+  }
+}
 
   async function createProject() {
     if (!newProjectName || !startDate || !startTime || !leadAnalyst) {
@@ -116,10 +144,27 @@
     }
   }
 
-  onMount(() => {
-    loadProjects();
-    loadRecentProjects();
-  });
+  async function loadJoinedProjects() {
+  if (!user?.id) return;
+  try {
+    const res = await fetch(
+      `http://localhost:8000/project/joined?user_id=${user.id}`
+    );
+    if (!res.ok) throw new Error(await res.text());
+    const joinedList = await res.json() as { id: string; name: string }[];
+    joinedList.forEach(p => joined.add(p.id));
+  } catch (e) {
+    console.error("Failed to load joined projects:", e);
+  }
+}
+
+
+  onMount(async () => {
+  await loadProjects();
+  await loadRecentProjects();
+  await loadJoinedProjects();
+  joined = new Set(joined);
+});
 </script>
 
 <div>
@@ -130,9 +175,9 @@
   {/if}
 
   <div class="header-bar">
-    <h1>TRACE System</h1>
+    <h1>Project Selection</h1>
     <div class="nav-buttons">
-      <button on:click={() => showDialog = true}>+ Create Project</button>
+      <button on:click={() => showDialog = true} disabled={user.role === 'analyst'}>+ Create Project</button>
       <button on:click={() => {
         const dataStr = JSON.stringify(projects, null, 2);
         const blob = new Blob([dataStr], { type: "application/json" });
@@ -204,16 +249,41 @@
             <td>{p.id}</td>
             <td>{p.owner}</td>
             <td>{p.isLocked ? "Locked" : "Unlocked"}</td>
-            <td><button on:click={() => openProject(p.id)}>Open</button></td>
+            <td class="actions-cell">
+              <!-- only the owner sees Lock/Unlock -->
+              {#if user.role !== 'analyst' && user.name === p.owner}
+                {#if p.isLocked}
+                  <button on:click={() => toggleLock(p.id, false)}>Unlock</button>
+                {:else}
+                  <button on:click={() => toggleLock(p.id, true)}>Lock</button>
+                {/if}
+              {/if}
+
+              <!-- then Join or Open -->
+              {#if !joined.has(p.id)}
+                <JoinProjectButton
+                  projectId={p.id}
+                  userInitials={user.name}
+                  on:joined={() => {
+                    joined.add(p.id);
+                    joined = new Set(joined);
+                  }}
+                />
+              {:else}
+                <button on:click={() => openProject(p.id)}>Open</button>
+              {/if}
+            </td>
           </tr>
         {/each}
       </tbody>
     </table>
+    {#if user && user.role !== 'analyst'}
     <a href="/project-delete">
       <button style="background-color: #dc2626; color: white; margin-top: 1rem;">
         Manage/Delete Projects
       </button>
     </a>
+  {/if}
   </div>
 
   {#if showDialog}

@@ -8,7 +8,7 @@
   
     // Modify button function navigates back to the configuration page.
     function modifyTool() {
-      goto("/tools/HTTPRequests");
+      goto("/tools/HTTP-requests");
     }
   </script>
   

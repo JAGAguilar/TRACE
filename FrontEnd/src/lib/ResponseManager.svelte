@@ -41,20 +41,33 @@
 </script>
   
 <style>
-  .response-container {
-    padding: 1rem;
-    background-color: #fdfdfd;
-    border-radius: 5px;
-    margin: 1rem 0;
-    font-family: sans-serif;
-  }
+.response-container {
+  padding: 1rem;
+  background-color: #fdfdfd;
+  border-radius: 5px;
+  margin: 1rem auto;      /* center horizontally */
+  font-family: sans-serif;
+
+  /* fluid size based on viewport */
+  width: 80vw;             /* 80% of viewport width */
+  max-width: 800px;        /* optional cap */
+  height: 60vh;            /* 60% of viewport height */
+  max-height: 600px;       /* optional cap */
+  overflow: auto;          /* scroll both axes if needed */
+  box-sizing: border-box;
+}
+
+
   .response-header {
     font-weight: bold;
     margin-bottom: 0.5rem;
+    flex-shrink: 0;
   }
+
   .response-body {
-    white-space: pre-wrap;
+    white-space: pre;      /* keep JSON formatting */
     font-family: monospace;
+    /* no need for its own overflow, container handles it */
   }
 </style>
   
