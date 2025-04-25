@@ -41,7 +41,8 @@
                     let data = await fetch(`http://127.0.0.1:8000/${projectID}/fuzzer/data`);
                     data = await data.json();
                     requestCount += 1
-                    networkLinks = data;
+                    networkLinks = data.fuzzerResults;
+                    console.log(networkLinks)
                     if (status.status === "Complete") {
                         clearInterval(intervalId);
                         done = true

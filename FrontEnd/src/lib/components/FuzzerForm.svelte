@@ -76,7 +76,8 @@ import {page} from "$app/state";
 		placeholder="Enter target URL"
 		title="Enter the target URL for fuzzing"
 		bind:value={config.TargetURL}
-		class:error={errors.TargetURL}
+		class:error={errors.TargetURL} autocomplete="url"
+		name="targetURL"
 	/>
 	{#if errors.TargetURL}<span class="error-msg">{errors.TargetURL}</span>{/if}
 
@@ -138,6 +139,17 @@ import {page} from "$app/state";
 		width: 60%;
 		max-width: 700px;
 		margin: auto;
+	}
+	input[type="file"] {
+		width: 100%;
+	}
+	input[type="file"]::-webkit-file-upload-button {
+		background: #90cdd2;
+		border: none;
+		padding: 0.75rem;
+		border-radius: 6px;
+		cursor: pointer;
+		font-weight: bold;
 	}
 	input[type="text"],
 	input[type="url"] {

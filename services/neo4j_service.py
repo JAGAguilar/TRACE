@@ -1,6 +1,6 @@
 from neo4j import GraphDatabase
 from pydantic import BaseModel
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Dict
 from datetime import date
 import json
 # Config (replace if you're using env variables or a config file)
@@ -35,7 +35,7 @@ class CrawlerResults(BaseModel):
 
 class FuzzerResults(BaseModel):
     id: str
-    fuzzerResults: list
+    fuzzerResults: Dict[str, Dict[str, int]]
 
 # def get_results_by_project_id(project_id: str) -> results:
 #     with driver.session() as session:

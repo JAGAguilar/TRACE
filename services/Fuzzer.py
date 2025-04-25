@@ -91,7 +91,12 @@ class Fuzzer:
             raise TypeError("Invalid mode")
         soupText = BeautifulSoup(response, "html.parser")
         text = soupText.get_text()
-        self.op_results[curr_dir] = response, status_code, len(re.sub(r"\s+", "", text)), len(re.findall(r'\b\w+\b', text))
+        node = {
+            "status": status_code,
+            "char": len(re.sub(r"\s+", "", text)),
+            "word_count": len(re.findall(r'\b\w+\b',text))
+        }
+        self.op_results[curr_dir] = node
         self.visited_urls.add(curr_dir)
         self.update_fuzzer_data(fuzzer_data=self.op_results)
         self.page_count+=1
@@ -105,6 +110,8 @@ class Fuzzer:
             for word in self.config['WordList']:
                 if self.page_count >= self.config['PageLimit']:
                     return
+                if self.stop_event.is_set():
+                    return
                 fuzzed_string = self.generate_fuzzing_params()
                 self.fuzz(word, "GET" , fuzzed_string)
 
@@ -113,7 +120,8 @@ class Fuzzer:
             for word in self.config['WordList']:
                 if self.page_count >= self.config['PageLimit']:
                     return
-
+                if self.stop_event.is_set():
+                    return
                 fuzzed_string = self.generate_fuzzing_params()
                 json_string = json.dumps({word: fuzzed_string})
                 self.fuzz(word, "PUT", fuzzed_string, json_string)
@@ -124,7 +132,8 @@ class Fuzzer:
             for word in self.config['WordList']:
                 if self.page_count >= self.config['PageLimit']:  # Double check to prevent overflow
                     return
-
+                if self.stop_event.is_set():
+                    return
                 fuzzed_string = self.generate_fuzzing_params()
                 json_string = json.dumps({word: fuzzed_string})
                 self.fuzz(word, "POST", fuzzed_string, json_string)

@@ -31,12 +31,12 @@
                 if(exists.status === "No Content") {
                     color = "#52cecc"
                     toolStatus = "Ready To Run";
+                    clearInterval(intervalId);
                 }
                 else if(exists.status === "Complete"){
                     toolStatus = "Complete"
                     color = "#6fc287"
                 }
-                clearInterval(intervalId);
             }
             else {
                 if(progress!==0) {
