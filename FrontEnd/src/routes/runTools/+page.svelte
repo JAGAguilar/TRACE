@@ -71,20 +71,20 @@ import { goto } from '$app/navigation';
   }
 
   async function runHttpTester() {
-  try {
-    const response = await fetch('https://httpbin.org/get');
-    const data = await response.json();
-    console.log('HTTP Tester Response:', data);
-    
-    // Update the response store with the fetched data
-    responseStore.set(data);
-    
-    // Redirect to the Response Manager page (assumes route is '/response-manager')
-    goto('/tools/HTTPRequests');
-    } catch (error) {
-    console.error('Error executing HTTP Tester:', error);
-    alert('Error executing HTTP Tester.');
-    }
+    try {
+      const response = await fetch('https://httpbin.org/get');
+      const data = await response.json();
+      console.log('HTTP Tester Response:', data);
+      
+      // Update the response store with the fetched data
+      responseStore.set(data);
+      
+      // Redirect to the Response Manager page (assumes route is '/response-manager')
+      goto('/tools/HTTPRequests');
+      } catch (error) {
+      console.error('Error executing HTTP Tester:', error);
+      alert('Error executing HTTP Tester.');
+      }
   }
 </script>
 

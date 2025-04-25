@@ -79,16 +79,6 @@
     uploadedFiles = [];
   }
 
-  function resetCreateForm() {
-    newProjectId = "";
-    newProjectName = "";
-    startDate = "";
-    startTime = "";
-    leadAnalyst = "";
-    projectDescription = "";
-    uploadedFiles = [];
-  }
-
   async function loadProjects() {
     const res = await fetch("http://localhost:8000/project");
     const data = await res.json();
