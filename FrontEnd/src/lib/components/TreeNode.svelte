@@ -38,6 +38,14 @@
         height: 1px;
         background: darkgrey;
     }
+    @media (prefers-color-scheme: dark) {
+        .dividing-line{
+            background: #006699;
+        }
+        .tree-node{
+            background: #1f2937;
+        }
+    }
 
 
 </style>

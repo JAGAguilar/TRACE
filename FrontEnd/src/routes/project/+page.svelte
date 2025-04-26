@@ -244,3 +244,20 @@
     </div>
   {/if}
 </div>
+<style>
+  @media (prefers-color-scheme: dark) {
+    tr, .header-bar{
+      background: #1d282c;
+    }
+    p{
+      color: white;
+    }
+    .modal-content{
+      background: #243136;
+    }
+    .modal-content input, .modal-content textarea{
+      background: #243136;
+      color: white;
+    }
+  }
+</style>

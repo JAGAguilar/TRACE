@@ -181,4 +181,11 @@ import {page} from "$app/state";
 		cursor: pointer;
 		font-weight: bold;
 	}
+	@media (prefers-color-scheme: dark) {
+		input[type="text"],
+		input[type="url"] {
+			background: #1f2937;
+			color: #bebebe;
+		}
+	}
 </style>

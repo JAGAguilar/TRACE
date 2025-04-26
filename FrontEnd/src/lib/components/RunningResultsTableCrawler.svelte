@@ -72,4 +72,12 @@
     table::-webkit-scrollbar {
         display: none;  /* Chrome, Safari */
     }
+    @media (prefers-color-scheme: dark) {
+        tbody tr:nth-child(even) {
+            background-color: #1a2024;
+        }
+        tbody tr:nth-child(odd) {
+            background-color:#171d21;
+        }
+    }
 </style>

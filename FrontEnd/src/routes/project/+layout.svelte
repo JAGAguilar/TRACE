@@ -22,7 +22,7 @@
             </a>
         </button>
         <button class="side-bar-button" aria-label="Deleted projects button">
-            <a class="side-bar-logo-link" href="/project">
+            <a class="side-bar-logo-link" href="/project-delete">
                 <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/trash-can.svg" alt="Deleted projects logo">
             </a>
         </button>
@@ -102,5 +102,18 @@
         height: 100%;
         display: flex;
         flex-direction: column;
+    }
+    @media (prefers-color-scheme: dark){
+        .side-bar{
+            background: #12181b;
+        }
+        .side-bar-button:hover{
+            border: #7e7d7d;
+            background: white;
+            transform: scale(1.2);
+        }
+        .side-bar-button{
+            background: #4aa6b0;
+        }
     }
 </style>

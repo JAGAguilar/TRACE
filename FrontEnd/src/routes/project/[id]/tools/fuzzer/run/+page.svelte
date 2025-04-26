@@ -12,13 +12,12 @@
     let { data } = $props();
     let projectID = $derived(data.projectId);
     let progress = $state(0)
-    let networkLinksSize = $state(0)
     let intervalId
-    let noContentCount = 0
     let delay = 1000
     let currTime = $state(0)
     let requestCount = $state(0)
     let reqSec = $state(0)
+    let nonFilteredCount = $state(0)
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
@@ -44,6 +43,7 @@
                     networkLinks = data.fuzzerResults;
                     let results = Object.values(networkLinks);
                     filteredCount = results.filter(r => r.filtered === "True").length;
+                    nonFilteredCount = results.filter(r => r.filtered === "False").length;
                     if (status.status === "Complete") {
                         clearInterval(intervalId);
                         done = true
@@ -78,7 +78,7 @@
         </div>
         <div class="metric">
             <div class="metric-title">Processed Requests</div>
-            <div class="metric-value">{requestCount}</div>
+            <div class="metric-value">{nonFilteredCount}</div>
         </div>
         <div class="metric">
             <div class="metric-title">Filtered Requests</div>
@@ -93,9 +93,8 @@
         <ProgressBar progress={progress}></ProgressBar>
     {/key}
     <div class="table-display-area">
-        {#key progress}
     <RunningResultsTableFuzzer networkLinks={networkLinks}></RunningResultsTableFuzzer>
-            {/key}
+
     </div>
 </div>
 <div class="footer-buttons">

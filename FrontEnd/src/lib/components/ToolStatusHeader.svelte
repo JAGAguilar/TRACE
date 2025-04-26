@@ -89,4 +89,12 @@
         width: 12px;
         height: 12px;
     }
+    @media (prefers-color-scheme: dark) {
+        .circle{
+            background: #020101;
+        }
+        .line{
+            background: #020101;
+        }
+    }
 </style>

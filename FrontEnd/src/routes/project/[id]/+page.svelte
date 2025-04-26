@@ -73,6 +73,12 @@
     font-weight: bold;
     margin-top: 1rem;
   }
+  @media (prefers-color-scheme: dark){
+    .project-info{
+      background:#12181b;
+      color: #e0e0e0;
+    }
+  }
 </style>
 
 <div class="project-container">

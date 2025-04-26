@@ -12,7 +12,6 @@
     let projectID = $derived(data.projectId);
 
     let networkMap = $state([]);
-    let networkMapSize = $state(0)
     let intervalId
     let progress = $state(0)
     let delay = 1000

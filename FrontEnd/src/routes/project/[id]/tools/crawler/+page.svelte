@@ -18,4 +18,5 @@
         align-items: center;
         max-height: 87vh;
     }
+
 </style>

@@ -80,8 +80,14 @@
       font-size: 1rem;
     }
 
-    .hero button:hover {
+    .hero button:hover{
       background-color: #3b8991;
+    }
+
+    @media (prefers-color-scheme: dark){
+      .hero p, .top-nav a{
+        color: #bebebe;
+      }
     }
   </style>
 
@@ -89,8 +95,7 @@
     <BackgroundLines />
     <!-- Top Navigation -->
     <nav class="top-nav">
-      <a href="./">Dashboard</a>
-      <a href="./">Settings</a>
+      <a href="./settings">Settings</a>
     </nav>
 
     <!-- Hero Section -->

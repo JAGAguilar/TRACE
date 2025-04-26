@@ -110,4 +110,19 @@
         display: flex;
         flex-direction: column;
     }
+    @media (prefers-color-scheme: dark) {
+        .side-bar {
+            background: #12181b;
+        }
+
+        .side-bar-button:hover {
+            border: #7e7d7d;
+            background: white;
+            transform: scale(1.2);
+        }
+
+        .side-bar-button {
+            background: #4aa6b0;
+        }
+    }
 </style>

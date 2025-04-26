@@ -185,5 +185,12 @@
 		color: #fa2424;
 		margin-top: 5vh;
 	}
+	@media (prefers-color-scheme: dark) {
+		input[type="text"],
+		input[type="url"] {
+			background: #1f2937;
+			color: #bebebe;
+		}
+	}
 </style>
 

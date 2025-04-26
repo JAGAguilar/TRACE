@@ -101,4 +101,9 @@
   button:hover {
     background-color: #3b8991;
   }
+  @media (prefers-color-scheme: dark){
+    input{
+      background: #bebebe;
+    }
+  }
 </style>

@@ -135,5 +135,17 @@
 		font-weight: bold;
 		color: #000;
 	}
+	@media (prefers-color-scheme: dark) {
+		.project-name{
+			color: #e5e7eb;
+		}
+		.tool-row{
+			background: #1f2937;
+		}
+		.stop-btn{
+			background: #273949;
+			color: #bebebe;
+		}
+	}
 </style>
 

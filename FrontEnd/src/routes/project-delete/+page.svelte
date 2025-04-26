@@ -71,7 +71,7 @@
       justify-content: space-between;
       align-items: center;
     }
-  
+
     button {
       background-color: #dc2626;
       color: white;
@@ -88,6 +88,12 @@
     .message {
       margin: 1rem 2rem;
       font-weight: bold;
+    }
+    @media (prefers-color-scheme: dark){
+      .project-card{
+        background: #243136;
+        color: #e0e0e0;
+      }
     }
   </style>
   

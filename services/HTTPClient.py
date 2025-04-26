@@ -106,7 +106,7 @@ class HTTPClient:
             # Ensuring the encoding is set before accessing the text
             if response.encoding is None:
                 response.encoding = 'utf-8'  # or whatever character set you expect
-
+            print(response.text)
             # Now check the response body as text
             body_text = response.text  # This should automatically handle gzip decompression
 

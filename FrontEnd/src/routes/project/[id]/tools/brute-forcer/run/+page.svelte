@@ -21,7 +21,7 @@ let currTime = $state(0)
 let requestCount = $state(0)
 let reqSec = $state(0)
 let filteredCount = $state(0)
-
+let nonFilteredCount = $state(0)
 	if (page.url.searchParams.get("delay")) {
 		delay = page.url.searchParams.get("delay");
 	}
@@ -48,6 +48,7 @@ onMount(async () => {
 				networkLinks = data.bruteForceResults;
 				let results = Object.values(networkLinks);
 				filteredCount = results.filter(r => r.filtered === "True").length;
+				nonFilteredCount = results.filter(r => r.filtered === "False").length;
 				console.log(networkLinks)
 				if (status.status === "Complete") {
 					let results = Object.values(networkLinks);
@@ -82,7 +83,7 @@ let done = $state(false);
 		</div>
 		<div class="metric">
 			<div class="metric-title">Processed Requests</div>
-			<div class="metric-value">{requestCount}</div>
+			<div class="metric-value">{nonFilteredCount}</div>
 		</div>
 		<div class="metric">
 			<div class="metric-title">Filtered Requests</div>
@@ -97,9 +98,7 @@ let done = $state(false);
 		<ProgressBar progress={progress}></ProgressBar>
 	{/key}
 	<div class="table-display-area">
-		{#key progress}
 			<RunningResultsTableBrute networkLinks={networkLinks}/>
-		{/key}
 	</div>
 </div>
 <div class="footer-buttons">

@@ -131,6 +131,7 @@
 
 	input[type="file"] {
 		width: 100%;
+		display: block;
 	}
 	input[type="file"]::-webkit-file-upload-button {
 		background: #90cdd2;
@@ -161,5 +162,12 @@
 		border-radius: 6px;
 		cursor: pointer;
 		font-weight: bold;
+	}
+	@media (prefers-color-scheme: dark) {
+		input[type="text"],
+		input[type="url"] {
+			background: #1f2937;
+			color: #bebebe;
+		}
 	}
 </style>
