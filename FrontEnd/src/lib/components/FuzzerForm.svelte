@@ -46,8 +46,12 @@ import {page} from "$app/state";
 			TargetURL: config.TargetURL,
 			HTTPMethod: config.HTTPMethod,
 			Cookies: config.Cookies ? config.Cookies.split(";") : [],
-			HideStatusCode: config.HideStatusCode.split(",").map(x => x.trim()),
-			ShowOnlyStatusCode: config.ShowOnlyStatusCode.split(",").map(x => x.trim()),
+			HideStatusCode: config.HideStatusCode
+					? config.HideStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
+			ShowOnlyStatusCode: config.ShowOnlyStatusCode
+					? config.ShowOnlyStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
 			FilterContentLength: parseInt(config.FilterContentLength || "0"),
 			PageLimit: config.PageLimit,
 			WordList: config.WordList

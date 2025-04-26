@@ -71,6 +71,7 @@ class BruteForce:
         self.pause_event = pause_event
         self.stop_event = stop_event
         self.progress = 0
+        self.filtered_requests = 0
 
 
     def reset(self):
@@ -98,12 +99,14 @@ class BruteForce:
             curr_dir = f"{target_url}/{word}"
 
         response, status_code = send_get_request(curr_dir, 0, self.page_count, len(self.config['WordList']), "", "")
+        filtered = False
+        if str(status_code) in self.config['HideStatusCode']:
+            self.filtered_requests += 1
+            filtered = True
 
-        if status_code in self.config['HideStatusCode']:
-            return
-
-        if self.config['ShowOnlyStatusCode'] and status_code not in self.config['ShowOnlyStatusCode']:
-            return
+        if self.config['ShowOnlyStatusCode'] and str(status_code) not in self.config['ShowOnlyStatusCode']:
+            self.filtered_requests += 1
+            filtered = True
         #the 1 in the line above is page limit, this will just get ignored because the page limit for this should be the ammount of words in the wordlist 
         if response is None or status_code is None:
             print(f"[ERROR] Failed to connect to {curr_dir}")
@@ -114,7 +117,9 @@ class BruteForce:
             "status": str(status_code),
             "char": str(len(re.sub(r"\s+", "", text))),
             "word_count": str(len(re.findall(r'\b\w+\b', text))),
-            "payload": word
+            "payload": word,
+            "filtered_requests": str(self.filtered_requests),
+            "filtered": str(filtered)
         }
         self.op_results[curr_dir] = node
         self.visited_urls.add(curr_dir)

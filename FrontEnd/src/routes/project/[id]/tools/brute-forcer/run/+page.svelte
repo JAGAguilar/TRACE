@@ -20,6 +20,7 @@ let delay = 1000
 let currTime = $state(0)
 let requestCount = $state(0)
 let reqSec = $state(0)
+let filteredCount = $state(0)
 
 	if (page.url.searchParams.get("delay")) {
 		delay = page.url.searchParams.get("delay");
@@ -45,8 +46,12 @@ onMount(async () => {
 				data = await data.json();
 				requestCount += 1
 				networkLinks = data.bruteForceResults;
+				let results = Object.values(networkLinks);
+				filteredCount = results.filter(r => r.filtered === "True").length;
 				console.log(networkLinks)
 				if (status.status === "Complete") {
+					let results = Object.values(networkLinks);
+					filteredCount = results.filter(r => r.filtered === "True").length;
 					clearInterval(intervalId);
 					done = true
 				}
@@ -59,7 +64,6 @@ onMount(async () => {
 	}, delay *1.5);
 });
 let done = $state(false);
-
 	onDestroy(() => {
 		clearInterval(intervalId);
 	});
@@ -82,7 +86,7 @@ let done = $state(false);
 		</div>
 		<div class="metric">
 			<div class="metric-title">Filtered Requests</div>
-			<div class="metric-value">0</div>
+			<div class="metric-value">{filteredCount}</div>
 		</div>
 		<div class="metric">
 			<div class="metric-title">Requests/sec</div>
@@ -103,7 +107,7 @@ let done = $state(false);
 		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
 		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
 		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
-		<ToolButton callback={()=>{goto(`/project/${projectID}/tools/bruteForce`)}} content="<b>Start New Brute Forcer</b>"></ToolButton>
+		<ToolButton callback={()=>{goto(`/project/${projectID}/tools/brute-forcer`)}} content="<b>Start New Brute Forcer</b>"></ToolButton>
 	</div>
 	<div class="right-button">
 		<ToolButton callback={() => {}} content="<b>Show Terminal</b>" />

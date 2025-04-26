@@ -58,6 +58,7 @@ class Fuzzer:
         self.projectID = projectID
         self.pause_event = pause_event
         self.stop_event = stop_event
+        self.filtered_requests = 0
 
     def start(self):
         if self.config['HTTPMethod'] == "GET":
@@ -89,10 +90,13 @@ class Fuzzer:
             response, status_code = send_put_request(curr_dir, 0, json_string, self.page_count, self.config['PageLimit'], "", self.config['Cookies'])
         else:
             raise TypeError("Invalid mode")
-        if status_code in self.config['HideStatusCode']:
-            return
-        if self.config['ShowOnlyStatusCode'] and status_code not in self.config['ShowOnlyStatusCode']:
-            return
+        filtered = False
+        if str(status_code) in self.config['HideStatusCode']:
+            filtered = True
+
+        if self.config['ShowOnlyStatusCode'] and str(status_code) not in self.config['ShowOnlyStatusCode']:
+            filtered = True
+
         soupText = BeautifulSoup(response, "html.parser")
         text = soupText.get_text()
         if mode == "GET":
@@ -103,7 +107,8 @@ class Fuzzer:
             "status": str(status_code),
             "char": str(len(re.sub(r"\s+", "", text))),
             "word_count": str(len(re.findall(r'\b\w+\b',text))),
-            "payload": payload
+            "payload": payload,
+            "filtered": str(filtered)
         }
         self.op_results[curr_dir] = node
         self.visited_urls.add(curr_dir)

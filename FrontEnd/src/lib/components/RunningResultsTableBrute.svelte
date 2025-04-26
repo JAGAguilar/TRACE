@@ -20,6 +20,7 @@
     </thead>
     <tbody>
     {#each Object.entries(networkLinks) as [link, values], i}
+        {#if values.filtered !== "True"}
         <tr class="running-result">
             <td class="running-result-ID">{i}</td>
             <td class="running-result-response">{values.status}</td>
@@ -29,6 +30,7 @@
             <td class="running-result-payload">{values.payload}</td>
             <td class="running-result-character-error">{values.status.toString().startsWith("4")}</td>
         </tr>
+            {/if}
     {/each}
     </tbody>
 </table>

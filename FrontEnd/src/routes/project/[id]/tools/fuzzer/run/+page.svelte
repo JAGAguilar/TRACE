@@ -42,7 +42,8 @@
                     data = await data.json();
                     requestCount += 1
                     networkLinks = data.fuzzerResults;
-                    console.log(networkLinks)
+                    let results = Object.values(networkLinks);
+                    filteredCount = results.filter(r => r.filtered === "True").length;
                     if (status.status === "Complete") {
                         clearInterval(intervalId);
                         done = true
@@ -60,6 +61,7 @@
         clearInterval(intervalId);
     });
     let done = $state(false);
+    let filteredCount = $state(0)
 </script>
 
 
@@ -80,7 +82,7 @@
         </div>
         <div class="metric">
             <div class="metric-title">Filtered Requests</div>
-            <div class="metric-value">0</div>
+            <div class="metric-value">{filteredCount}</div>
         </div>
         <div class="metric">
             <div class="metric-title">Requests/sec</div>

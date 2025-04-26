@@ -42,8 +42,12 @@
 		const payload = {
 			TargetURL: config.TargetURL,
 			TopLevelDirectory: config.TopLevelDirectory,
-			HideStatusCode: config.HideStatusCode.split(",").map(x => x.trim()),
-			ShowOnlyStatusCode: config.ShowOnlyStatusCode.split(",").map(x => x.trim()),
+			HideStatusCode: config.HideStatusCode
+					? config.HideStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
+			ShowOnlyStatusCode: config.ShowOnlyStatusCode
+					? config.ShowOnlyStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
 			FilterContentLength: parseInt(config.FilterContentLength || "0"),
 			WordList: config.WordList
 		};
