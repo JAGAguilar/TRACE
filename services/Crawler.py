@@ -19,7 +19,8 @@ class Crawler:
 		"CrawlDepth": 10,
 		"PageNumberLimit": int(20),
 		"UserAgent": "",
-		"RequestDelay": 1000
+		"RequestDelay": 1000,
+		"FilterRelative": True
 	}
 
 	def __init__(self, config=None, http_client=None, projectID = None,  stop_event = None, pause_event = None):
@@ -32,6 +33,7 @@ class Crawler:
 			return
 		for key in self.default_config.keys():
 			if key not in config:
+				print(key + " is not configured")
 				raise KeyError("Invalid config dictionary")
 		try:
 			self.config = {
@@ -40,6 +42,7 @@ class Crawler:
 				"PageNumberLimit": int(config["PageNumberLimit"]),
 				"UserAgent": config["UserAgent"],
 				"RequestDelay": float(config["RequestDelay"]),
+				"FilterRelative": config["FilterRelative"]
 			}
 		except ValueError as e:
 			raise ValueError(f"Invalid config values: {e}")
@@ -57,6 +60,8 @@ class Crawler:
 		self.projectID = projectID
 		self.pause_event = pause_event
 		self.stop_event = stop_event
+		self.filter_relative = self.config['FilterRelative']
+		print(self.filter_relative)
 		if self.client is None:
 			raise ValueError("HTTPClient instance required")
 
@@ -170,7 +175,8 @@ class Crawler:
 		soup = BeautifulSoup(response, 'html.parser')
 		links = [a.get('href') for a in soup.find_all('a', href=True)]
 		links = links[:self.MAX_LINKS_PER_PAGE]
-		links = [link for link in links if not link.startswith("#")]
+		if self.filter_relative:
+			links = [link for link in links if not link.startswith("#")]
 		valid_links = []
 		for link in links:
 			parsed = urlparse(link)

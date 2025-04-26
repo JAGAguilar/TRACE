@@ -50,6 +50,7 @@ class CrawlerConfig(BaseModel):
     PageNumberLimit: int
     UserAgent: str
     RequestDelay: float
+    FilterRelative: bool
 
 class CrawlerStatusResponse(BaseModel):
     status: Literal["Starting", "Running", "Complete", "Failed", "Not Found"] = Field(..., description="Current status of the crawler for the project.")

@@ -20,6 +20,7 @@
 		sessionStorage.setItem("crawlerPageLimit", pageNumberLimit);
 		let userAgent = data.get("UserAgent") ? data.get('UserAgent') : "Mozilla/3.0"
 		let delay = data.get("RequestDelay") ? data.get("RequestDelay") : 1000
+		let FilterRelative = data.has("FilterRelativePaths");
 		sessionStorage.setItem("crawlerDelay", delay);
 		let backendAddress = sessionStorage.getItem("backendAddress") || "http://127.0.0.1:8000";
 		const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler`, {
@@ -31,6 +32,7 @@
 				PageNumberLimit: pageNumberLimit,
 				UserAgent: userAgent,
 				RequestDelay: delay,
+				FilterRelative:FilterRelative
 			}),
 		});
 		if (response.status === 409) {
@@ -88,6 +90,10 @@
 						<input type="number" id="RequestDelay" name="RequestDelay" value="1000" 	min="250"
 							   max="100000000"/>
 					</div>
+						<div class="form-group">
+							<label for="FilterRelative">Filter Relative Paths</label>
+							<input type="checkbox" id="FilterRelative" name="FilterRelativePaths" value="true" checked />
+						</div>
 					</div>
 					{/if}
 
@@ -146,6 +152,7 @@
 		font-size: 0.9rem;
 		margin-bottom: 0.25rem;
 		color: #333;
+		margin-top: 2px;
 	}
 
 	input,
@@ -155,7 +162,12 @@
 		border-radius: 6px;
 		border: 1px solid #ccc;
 	}
-
+	input[type="checkbox"] {
+		text-align: center;
+		height: 25px;
+		accent-color: #0d9488;
+		cursor: pointer;
+	}
 	.start-btn {
 		background-color: rgba(74, 166, 176, 0.6);
 		color: #000;
@@ -186,10 +198,17 @@
 		margin-top: 5vh;
 	}
 	@media (prefers-color-scheme: dark) {
-		input[type="text"],
-		input[type="url"] {
+		input[type="number"],
+		input[type="url"], textarea, select {
 			background: #1f2937;
 			color: #bebebe;
+		}
+		.crawler-container{
+			background: #1f2937;
+			color: #e5e7eb;
+		}
+		label{
+			color: #e5e7eb;
 		}
 	}
 </style>
