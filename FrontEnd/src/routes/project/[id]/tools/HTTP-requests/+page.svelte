@@ -1,12 +1,14 @@
 <script lang="ts">
   import { responseStore } from '$lib/stores/responseStore';
   import ToolStatusHeader from '$lib/components/ToolStatusHeader.svelte';
-  import { goto } from '$app/navigation';
-  import { onMount } from "svelte";
+  import ResponseManager from "$lib/ResponseManager.svelte";
 
 
   // Local state for the request inputs
   let url: string = "";
+ const steps = ["Configuration", "Running", "Results"];
+ let activeSteps: string[] = [ steps[0] ];
+
   // Use a config object for the radio group HTTP method selection.
   let HTTPMethod = "GET";
   let headers: string = '{"Content-Type": "application/json"}';
@@ -19,6 +21,8 @@
   let showOnlyStatusCodes: string = "";    // Comma-separated list (e.g., "200")
   
   async function sendRequest() {
+    activeSteps = [ steps[0], steps[1] ];
+
     console.log("=== Sending HTTP Request ===");
     console.log("URL:", url);
     console.log("HTTP Method:", HTTPMethod);
@@ -110,26 +114,26 @@
       console.log("Received data from backend:", data);
       // Update the response store so that the Response Manager displays it.
       responseStore.set(data);
+      activeSteps = [ ...steps ];
 
-
-      goto("/tools/HTTPRequests/run");
     } catch (error) {
       console.error("Request failed", error);
       alert("Request failed: " + error);
     }
-
-
-
+    
   }
+ 
 </script>
 
 <!-- Main page container (centered) -->
 <div class="page-container">
-  <!-- ToolStatusHeader is kept and displayed above the form -->
-  <ToolStatusHeader active={["Configuration"]} title="HTTP Tester" />
+  {#key JSON.stringify(activeSteps)}
+    <ToolStatusHeader active={activeSteps} />
+  {/key}
 
   <!-- HTTP form container -->
   <div class="httprequest-container">
+    <div class ="config-panel">
     <h2>HTTP Tester</h2>
     <form class="httprequest-form">
       <div class="form-group">
@@ -221,81 +225,107 @@
       <!-- Only the Start button is included -->
       <button type="button" class="action-btn" on:click={sendRequest}>Start</button>
     </form>
+    </div>
+
+    <div class="panel">
+      <h2>Results</h2>
+
+      <ResponseManager />
+    </div>
   </div>
 </div>
 
 <style>
   :global(body) {
-    background: white;
+  background: #f1f1f1;
+  margin: 0;
+  font-family: sans-serif;
+}
+
+:global(body) {
     margin: 0;
-    font-family: sans-serif;
-  }
-  
-  /* Centered page container */
-  .page-container {
-    width: 90%;
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 2rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2rem;
-  }
-  
-  /* Container for the HTTP request form */
-  .httprequest-container {
-    width: 100%;
-    padding: 2rem;
-    border-radius: 12px;
-    background: #fdfdfd;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    background: #f1f1f1;
+    min-height: 100vh;   /* body always at least as tall as the viewport */
   }
 
-  .httprequest-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-  
-  .form-group {
-    display: flex;
-    flex-direction: column;
-  }
-  
-  label {
-    font-size: 0.9rem;
-    margin-bottom: 0.25rem;
-    color: #333;
-  }
-  
-  input,
-  textarea {
-    padding: 0.6rem;
-    font-size: 1rem;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-  }
-  
-  .radio-group {
-    display: flex;
-    gap: 1rem;
-  }
-  
-  .action-btn {
-    background-color: rgba(74, 166, 176, 0.6);
-    color: #000;
-    border: none;
-    padding: 0.75rem;
-    border-radius: 6px;
-    font-size: 1rem;
-    cursor: pointer;
-    width: 100%;
-    transition: ease-in-out 0.25s;
-  }
-  
-  .action-btn:hover {
-    background: #4aa6b0;
-    transform: scale(1.05);
-  }
+/* Make the page fill more width and align items to the left */
+.page-container {
+  width: 100%;
+  max-width: 1200px;       /* bump up max width */
+  margin: 0 auto;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;    /* stretch children full width */
+  gap: 2rem;
+}
+
+/* Side-by-side layout of form + results */
+.httprequest-container {
+  display: flex;
+  align-items: flex-start;
+  gap: 2rem;
+  width: 100%;
+}
+
+.config-panel,
+.panel {
+  flex: 1;
+}
+
+/* Both panels take equal space */
+.httprequest-form,
+.panel {
+  flex: 1;
+}
+
+/* Ensure the form itself still stacks its fields vertically */
+.httprequest-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+
+/* Keep your existing form-group, labels, inputs, etc. */
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+  color: #333;
+}
+
+input,
+textarea {
+  padding: 0.6rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.radio-group {
+  display: flex;
+  gap: 1rem;
+}
+
+.action-btn {
+  background-color: rgba(74, 166, 176, 0.6);
+  color: #000;
+  border: none;
+  padding: 0.75rem;
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 100%;
+  transition: ease-in-out 0.25s;
+}
+.action-btn:hover {
+  background: #4aa6b0;
+  transform: scale(1.05);
+}
+
 </style>

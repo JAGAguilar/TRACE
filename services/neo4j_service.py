@@ -377,6 +377,63 @@ def user_is_project_owner(initials: str, project_id: str) -> bool:
         """, initials=initials, project_id=project_id)
         record = result.single()
         return record and record["isOwner"]
+
+def join_project(project_id: str, user_id: int):
+    """
+    Creates a relationship between an existing User and Project:
+      (u:User {id:user_id})-[:ON_PROJECT]->(p:Project {id:project_id})
+    """
+    with driver.session() as session:
+        session.run(
+            """
+            MATCH (u:User {id: $user_id}), (p:Project {id: $project_id})
+            MERGE (u)-[:ON_PROJECT]->(p)
+            """,
+            user_id=user_id,
+            project_id=project_id,
+        )
+
+def get_joined_projects_for_user(user_id: int) -> List[dict]:
+    """
+    Returns all projects that the given user has joined
+    (i.e. (u:User)-[:ON_PROJECT]->(p:Project)).
+    """
+    with driver.session() as session:
+        result = session.run(
+            """
+            MATCH (u:User {id: $user_id})-[:ON_PROJECT]->(p:Project)
+            RETURN p.id AS id, p.name AS name
+            """,
+            user_id=user_id
+        )
+        return [{"id": record["id"], "name": record["name"]} for record in result]
+
+
+def get_project_members(project_id: str) -> List[dict]:
+    with driver.session() as session:
+        result = session.run(
+            """
+            MATCH (u:User)-[:ON_PROJECT]->(p:Project {id:$project_id})
+            RETURN u.id AS id, u.name AS name, u.role AS role
+            """,
+            project_id=project_id
+        )
+        return [{
+            "id": r["id"],
+            "name": r["name"],
+            "role": r["role"]
+        } for r in result]
+
+def remove_project_member(project_id: str, user_initials: str):
+    with driver.session() as session:
+        session.run(
+            """
+            MATCH (u:User {name:$initials})-[r:ON_PROJECT]->(p:Project {id:$project_id})
+            DELETE r
+            """,
+            initials=user_initials,
+            project_id=project_id
+        )
 def get_or_create_user(initials: str, role: str):
     with driver.session() as session:
         # Check if user already exists
