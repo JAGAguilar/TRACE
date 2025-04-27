@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { API_BASE } from '../../../../../config'
+  import { API_BASE } from '../../../../../config.js'
   import { onMount } from "svelte";
   let tables = [];
   let columnNames = {};
@@ -8,7 +8,7 @@
   // Fetch table names and columns from the backend
   async function fetchDatabaseInfo() {
     try {
-      const response = await fetch(`http://${API_BASE}/enumerate-db`);
+      const response = await fetch(`${API_BASE}/enumerate-db`);
       const data = await response.json();
       tables = data.tableNames;
       columnNames = data.columnNames;

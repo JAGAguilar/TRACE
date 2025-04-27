@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {API_BASE} from '../../config'
+    import {API_BASE} from '../../config.js'
     import { createEventDispatcher } from 'svelte';          
     export let projectId: string;
     export let userInitials: string;

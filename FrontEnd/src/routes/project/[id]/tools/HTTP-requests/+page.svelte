@@ -94,8 +94,8 @@
     console.log("Final requestData to send:", requestData);
     
     try {
-      console.log(`Sending HTTP request to http://${API_BASE}/tools/send`);
-      const res = await fetch(`http://${API_BASE}/tools/send`, {
+      console.log(`Sending HTTP request to ${API_BASE}/tools/send`);
+      const res = await fetch(`${API_BASE}/tools/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestData)

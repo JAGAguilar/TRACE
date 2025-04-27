@@ -5,6 +5,7 @@
     import ToolButton from "$lib/components/ToolButton.svelte";
     import ResultsTableAIGenerator from "$lib/components/ResultsTableAIGenerator.svelte";
     import { onMount, onDestroy } from "svelte";
+    import {API_BASE} from "../../../../../../config.js";
   
     let credentials = $state([]);
     let startTime;
@@ -22,7 +23,7 @@
   
     async function fetchData() {
       try {
-        const res = await fetch("http://127.0.0.1:8000/webscraper");
+        const res = await fetch(`${API_BASE}/webscraper`);
         const data = await res.json();
         credentials = data.credentials;
         usernamesCount = credentials.length;

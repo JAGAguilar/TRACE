@@ -16,7 +16,7 @@
   async function selectRole(role: string) {
     if (!initials.trim()) return;
 
-    const response = await fetch(`http://${API_BASE}/user/identify`, {
+    const response = await fetch(`${API_BASE}/user/identify`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

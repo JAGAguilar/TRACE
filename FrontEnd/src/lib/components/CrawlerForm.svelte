@@ -4,6 +4,7 @@
 	import { fade, slide } from "svelte/transition";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
 	import { page } from '$app/state';
+	import {API_BASE} from "../../config";
 	let crawling = false;
 
 	let res = null;
@@ -21,8 +22,8 @@
 		let userAgent = data.get("UserAgent") ? data.get('UserAgent') : "Mozilla/3.0"
 		let delay = data.get("RequestDelay") ? data.get("RequestDelay") : 1000
 		sessionStorage.setItem("crawlerDelay", delay);
-		let backendAddress = sessionStorage.getItem("backendAddress") || "http://127.0.0.1:8000";
-		const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler`, {
+		let backendAddress = sessionStorage.getItem("backendAddress") || `${API_BASE}`;
+		const response = await fetch(`${API_BASE}/${projectID}/crawler`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({

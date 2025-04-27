@@ -7,6 +7,7 @@
     import {goto} from "$app/navigation";
     import ProgressBar from "$lib/components/ProgressBar.svelte";
     import RunningResultsTableFuzzer from "$lib/components/RunningResultsTableFuzzer.svelte";
+    import {API_BASE} from "../../../../../../config.js";
 
     let networkLinks = $state([]);
     let networkLinksSize = $state(0)
@@ -24,7 +25,7 @@
 
         intervalId= setInterval(async () => {
             try {
-                const response = await fetch("http://127.0.0.1:8000/fuzzer/data");
+                const response = await fetch(`${API_BASE}/fuzzer/data`);
                 const data = await response.json();
                 currTime = performance.now() - startTime;
                 if (data.error) {

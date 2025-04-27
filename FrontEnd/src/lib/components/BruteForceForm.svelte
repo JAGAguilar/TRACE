@@ -2,6 +2,7 @@
 	// @ts-nocheck
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
+	import {API_BASE} from "../../config.js"
 
 	let config = {
 		TargetURL: "",
@@ -48,7 +49,7 @@
 		};
 
 		try {
-			const res = await fetch("http://127.0.0.1:8000/bruteForce", {
+			const res = await fetch("/bruteForce", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)
