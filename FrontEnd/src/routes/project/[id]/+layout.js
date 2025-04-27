@@ -7,7 +7,7 @@ export const load = async ({ params, fetch, url }) => {
     const initials = url.searchParams.get("initials") || "";
 
     try {
-        const res = await fetch(`http://${API_BASE}/project/${projectId}?requester_id=${requesterId}`);
+        const res = await fetch(`${API_BASE}/project/${projectId}?requester_id=${requesterId}`);
 
         if (!res.ok) {
             let errorMsg = `API error: ${res.status}`;
