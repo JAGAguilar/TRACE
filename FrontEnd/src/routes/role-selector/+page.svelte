@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { currentUser } from '$lib/stores/user';
+  import { API_BASE } from '../../config';
 
   type User = {
     id: number;
@@ -15,7 +16,7 @@
   async function selectRole(role: string) {
     if (!initials.trim()) return;
 
-    const response = await fetch('http://localhost:8000/user/identify', {
+    const response = await fetch(`http://${API_BASE}/user/identify`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

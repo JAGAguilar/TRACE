@@ -3,8 +3,9 @@
   import { currentUser } from "$lib/stores/user";
   import { get } from "svelte/store";
   import { goto } from "$app/navigation";
+  import { API_BASE } from "../../config";
 
-  const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
+  //const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 
   let projects: any[] = [];
   let message = "";

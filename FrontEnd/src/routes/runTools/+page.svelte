@@ -1,9 +1,10 @@
 <script lang="ts">
 import { responseStore } from '$lib/stores/responseStore.js';
 import { goto } from '$app/navigation';
+import { API_BASE } from '../../config';
 
   // Adjust the API base URL if necessary
-  const API_BASE_URL = 'http://localhost:8000';
+  //const API_BASE_URL = 'http://localhost:8000';
 
   // Variables to hold the user-entered URLs
   let urlInput = '';
@@ -16,7 +17,7 @@ import { goto } from '$app/navigation';
     }
     try {
       const res = await fetch(
-        `${API_BASE_URL}/tools/run-crawler?url=${encodeURIComponent(urlInput)}`, 
+        `${API_BASE}/tools/run-crawler?url=${encodeURIComponent(urlInput)}`, 
         {
           method: 'POST'
         }
@@ -47,7 +48,7 @@ import { goto } from '$app/navigation';
     // Placeholder for your actual brute forcing logic
     try {
       const res = await fetch(
-        `${API_BASE_URL}/tools/run-bruteforce?url=${encodeURIComponent(bruteInput)}`, 
+        `${API_BASE}/tools/run-bruteforce?url=${encodeURIComponent(bruteInput)}`, 
         {
           method: 'POST'
         }

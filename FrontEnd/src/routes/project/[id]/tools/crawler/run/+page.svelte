@@ -7,6 +7,7 @@
     import {goto} from "$app/navigation";
     import ProgressBar from "$lib/components/ProgressBar.svelte";
     import RunningResultsTableCrawler from "$lib/components/RunningResultsTableCrawler.svelte";
+    import { API_BASE } from '../../../../../../config';
 
     let { data } = $props();
     let projectID = $derived(data.projectId);
@@ -110,9 +111,9 @@
 </div>
 <div class="footer-buttons">
     <div class="left-buttons">
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://${API_BASE}/${projectID}/crawler/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://${API_BASE}/${projectID}/crawler/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`http://${API_BASE}/${projectID}/crawler/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
         <ToolButton callback={()=>{goto(`/project/${projectID}/tools/crawler`)}} content="<b>Start New Crawler</b>"></ToolButton>
     </div>
     <div class="right-button">

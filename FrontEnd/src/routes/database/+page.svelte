@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {API_BASE} from '../../config';
+
     let query: string = "";
     let results: any[] = [];
     let tables: string[] = [];
@@ -6,17 +8,17 @@
 
 
     async function openConnection() {
-        await fetch("http://localhost:8000/open_connection", { method: "POST" });
+        await fetch(`http://${API_BASE}/open_connection`, { method: "POST" });
         alert("Database connection opened!");
     }
 
     async function closeConnection() {
-        await fetch("http://localhost:8000/close_connection", { method: "POST" });
+        await fetch(`http://${API_BASE}/close_connection`, { method: "POST" });
         alert("Database connection closed!");
     }
 
     async function initializeQuery() {
-        await fetch("http://localhost:8000/initialize_enumeration", {
+        await fetch(`http://${API_BASE}/initialize_enumeration`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ query })
@@ -25,17 +27,17 @@
     }
 
     async function executeQuery() {
-        await fetch("http://localhost:8000/execute_query", { method: "POST" });
+        await fetch(`http://${API_BASE}/execute_query`, { method: "POST" });
         alert("Query executed!");
     }
 
     async function fetchResults() {
-        let res = await fetch("http://localhost:8000/get_query_results");
+        let res = await fetch(`http://${API_BASE}/get_query_results`);
         results = await res.json();
     }
 
     async function storeTable(tableName: string) {
-        await fetch("http://localhost:8000/store_table", {
+        await fetch(`http://${API_BASE}/store_table`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ table_name: tableName })
@@ -44,12 +46,12 @@
     }
 
     async function fetchTables() {
-        let res = await fetch("http://localhost:8000/get_table_names");
+        let res = await fetch(`http://${API_BASE}/get_table_names`);
         tables = await res.json();
     }
 
     async function fetchTableFeatures(tableName: string) {
-        let res = await fetch(`http://localhost:8000/get_table_features?table_name=${tableName}`);
+        let res = await fetch(`http://${API_BASE}/get_table_features?table_name=${tableName}`);
         features = (await res.json()).features;
     }
 </script>

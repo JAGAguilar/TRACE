@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {API_BASE} from '../../config'
     import { createEventDispatcher } from 'svelte';          
     export let projectId: string;
     export let userInitials: string;
@@ -11,7 +12,7 @@
     };
   
     let status: Status | null = null;
-    const API_BASE: string = import.meta.env.VITE_API_BASE || "http://localhost:8000";
+    //const API_BASE: string = import.meta.env.VITE_API_BASE || "http://localhost:8000";
   
     /**
      * Sends a join request to the backend and updates status.

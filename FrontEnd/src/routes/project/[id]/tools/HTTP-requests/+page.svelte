@@ -2,7 +2,7 @@
   import { responseStore } from '$lib/stores/responseStore';
   import ToolStatusHeader from '$lib/components/ToolStatusHeader.svelte';
   import ResponseManager from "$lib/ResponseManager.svelte";
-
+  import { API_BASE } from '../../../../../config'
 
   // Local state for the request inputs
   let url: string = "";
@@ -94,8 +94,8 @@
     console.log("Final requestData to send:", requestData);
     
     try {
-      console.log("Sending HTTP request to http://localhost:8000/tools/send");
-      const res = await fetch("http://localhost:8000/tools/send", {
+      console.log(`Sending HTTP request to http://${API_BASE}/tools/send`);
+      const res = await fetch(`http://${API_BASE}/tools/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestData)
