@@ -18,5 +18,5 @@ def identify_or_create_user(data: UserInitRequest):
         return existing
 
     user_id = create_user_node(initials=data.initials, role=data.role)
-    Logger.set_initials(data.initials)
+    Logger.set_initials(str(data.initials))
     return {"id": user_id, "name": data.initials, "role": data.role}

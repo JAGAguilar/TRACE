@@ -38,6 +38,8 @@ def create_project(project: Project):
 def get_project(project_id: str, requester_id: int = 0):
     try:
         project_data = get_project_node(project_id)
+        
+        Logger.set_project(str(project_data.name))
         return { "project": project_data }
     except Exception:
         raise HTTPException(status_code=404, detail="Project not found.")
