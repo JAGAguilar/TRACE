@@ -2,10 +2,27 @@
     import { goto } from '$app/navigation';
     import BackgroundLines from "$lib/components/BackgroundLines.svelte";
     import {slide} from 'svelte/transition'
+    import {onMount} from "svelte";
+    import LoadingSpinner from "$lib/components/LoadingSpinner.svelte";
     let startClicked = false;
+    let buttonDisabled = $state(true)
     function goToRoleSelector() {
         goto('./role-selector');
     }
+    onMount(()=>{
+      let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost:8000";
+      buttonDisabled = true
+      fetch(`${backendUrl}/status`)
+              .then(res => {
+                if (!res.ok) throw new Error();
+                buttonDisabled = false
+                currState = "Backend found. Ready to start TRACE"
+              })
+              .catch(() => {
+                currState = "Could not connect to localhost. Please go to settings and adjust backend IP address:";
+              });
+    })
+    let currState = $state("Attempting connection to backend");
   </script>
 
   <style>
@@ -83,7 +100,20 @@
     .hero button:hover{
       background-color: #3b8991;
     }
+     .loader {
+       border: 4px solid #f3f3f3;
+       border-top: 4px solid #4aa6b0;
+       border-radius: 50%;
+       width: 40px;
+       height: 40px;
+       animation: spin 1s linear infinite;
+       margin: 20px auto;
+     }
 
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
     @media (prefers-color-scheme: dark){
       .hero p, .top-nav a{
         color: #bebebe;
@@ -106,6 +136,14 @@
         Strengthen Defense, and Secure Your Network Seamlessly. Gain Real-Time Insights
         and Proactive Protection.
       </p>
+      <div class="button-container">
+        {#if buttonDisabled}
+          <p>{currState}</p>
+          <div class="loader">
+      </div>
+          {:else}
       <button onclick={goToRoleSelector}>START</button>
+        {/if}
+      </div>
     </section>
   </div>

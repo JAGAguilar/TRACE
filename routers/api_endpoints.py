@@ -438,7 +438,9 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
 
-
+@router.get("/status")
+def check_connection():
+    return {"status":"active"}
 
 
 def set_fuzzer_data(data):
