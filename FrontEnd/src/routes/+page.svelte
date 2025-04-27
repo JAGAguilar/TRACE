@@ -26,7 +26,7 @@
     serverMode = isIpMode ? 'ip' : 'local';
     setServerMode(serverMode);
     localStorage.setItem("serverMode", serverMode);
-    console.log(`has been toggled to ${serverMode}`);
+    console.log(`Server mode has been toggled to ${serverMode === 'ip' ? 'Server IP (10.1.0.10)' : 'Localhost (127.0.0.1)'}`);
   }
 </script>
 
@@ -62,6 +62,7 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     font-size: 0.9rem;
     gap: 0.5rem;
+    z-index: 10;
   }
 
   .switch {
