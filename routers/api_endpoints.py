@@ -1,5 +1,6 @@
 import json
 import threading
+import socket
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
@@ -441,6 +442,12 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
 @router.get("/status")
 def check_connection():
     return {"status":"active"}
+
+@router.get("/ip")
+def get_ip():
+    hostname = socket.gethostname()
+    ip_address = socket.gethostbyname(hostname)
+    return {"ip": ip_address}
 
 
 def set_fuzzer_data(data):
