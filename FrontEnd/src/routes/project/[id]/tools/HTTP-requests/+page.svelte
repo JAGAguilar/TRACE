@@ -225,11 +225,6 @@
 </div>
 
 <style>
-  :global(body) {
-    background: white;
-    margin: 0;
-    font-family: sans-serif;
-  }
   
   /* Centered page container */
   .page-container {
@@ -297,5 +292,14 @@
   .action-btn:hover {
     background: #4aa6b0;
     transform: scale(1.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    .httprequest-container{
+      background: #1f2937;
+      color: #e5e7eb;
+    }
+    label{
+      color: #e5e7eb;
+    }
   }
 </style>
