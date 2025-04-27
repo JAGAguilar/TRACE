@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from models.Project import Project
+from services.logger import Logger
 from services.neo4j_service import (
     create_project_node,
     get_all_projects,
@@ -22,6 +23,7 @@ def get_all_projects_route():
 
 @router.post("/project/create")
 def create_project(project: Project):
+    Logger.set_project(project.name)
     if project.id in project_db:
         raise HTTPException(status_code=400, detail="Project ID already exists.")
     
