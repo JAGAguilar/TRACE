@@ -2,7 +2,7 @@
 	// @ts-nocheck
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
-	import {API_BASE} from "../../config.js"
+	import { getApiBase } from "../../config.js"
 
 	let config = {
 		TargetURL: "",

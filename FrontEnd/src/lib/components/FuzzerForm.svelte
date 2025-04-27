@@ -3,7 +3,7 @@
 
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
-	import { API_BASE} from "../../config.js";
+	import { getApiBase } from "../../config.js";
     
 	let config = {
 		TargetURL: "",
@@ -54,7 +54,7 @@
 		};
 		sessionStorage.setItem("fuzzerPageLimit", config.PageLimit);
 		try {
-			const res = await fetch(`${API_BASE}/fuzzer`, {
+			const res = await fetch(`${getApiBase()}/fuzzer`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)

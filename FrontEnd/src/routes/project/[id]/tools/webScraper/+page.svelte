@@ -1,11 +1,11 @@
 <script>
     import {onMount} from "svelte";
-    import {API_BASE} from "../../../../../config.js";
+    import {getApiBase} from "../../../../../config.js";
 
     let credentials = $state()
     onMount(async () => {
         try {
-            const response = await fetch(`${API_BASE}/webscraper`);
+            const response = await fetch(`${getApiBase()}/webscraper`);
             const data = await response.json();
             if (data.error) {
                 console.error("Error:", data.error);

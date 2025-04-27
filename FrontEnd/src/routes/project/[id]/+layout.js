@@ -1,4 +1,4 @@
-import { API_BASE } from '../../../config.js';
+import { getApiBase } from '../../../config.js';
 
 // No changes needed to how params/url are accessed here
 export const load = async ({ params, fetch, url }) => {
@@ -7,7 +7,7 @@ export const load = async ({ params, fetch, url }) => {
     const initials = url.searchParams.get("initials") || "";
 
     try {
-        const res = await fetch(`${API_BASE}/project/${projectId}?requester_id=${requesterId}`);
+        const res = await fetch(`${getApiBase()}/project/${projectId}?requester_id=${requesterId}`);
 
         if (!res.ok) {
             let errorMsg = `API error: ${res.status}`;

@@ -1,7 +1,7 @@
 <script>
     import {onMount} from "svelte";
     import {goto} from "$app/navigation";
-    import {API_BASE} from "../../config.js";
+    import {getApiBase} from "../../config.js";
 
     let props = $props()
     // let toolName = props.toolsName;
@@ -16,7 +16,7 @@
     let intervalId;
     onMount(async () => {
         intervalId = setInterval(async () => {
-            const response = await fetch(`${API_BASE}/${projectID}/${toolName}/status`);
+            const response = await fetch(`${getApiBase()}/${projectID}/${toolName}/status`);
             if (response.status !== 200) {
                 throw Error(response.statusText);
             }
@@ -27,7 +27,7 @@
                 color = "#fa2424"
                 clearInterval(intervalId);
             }else if( status.status === "No running"){
-                const response = await fetch(`${API_BASE}/${projectID}/${toolName}/exists`);
+                const response = await fetch(`${getApiBase()}/${projectID}/${toolName}/exists`);
                 const exists = await response.json()
                 if(exists.status === "No Content") {
                     color = "#52cecc"

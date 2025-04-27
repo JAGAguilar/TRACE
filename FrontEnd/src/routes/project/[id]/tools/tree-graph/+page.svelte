@@ -7,7 +7,7 @@
     import {page} from "$app/state";
     import LoadingSpinner from "$lib/components/LoadingSpinner.svelte";
     import ToolButton from "$lib/components/ToolButton.svelte";
-    import {API_BASE} from "../../../../../config.js";
+    import {getApiBase} from "../../../../../config.js";
 
     // let networkMap = [
     //     {
@@ -115,7 +115,7 @@
             displayZoneElement.addEventListener('wheel', handleWheelZoom, { passive: false });
         }
         intervalId = setInterval(async () => {
-            const response = await fetch(`${API_BASE}/${projectID}/${chosenTool}/status`);
+            const response = await fetch(`${getApiBase()}/${projectID}/${chosenTool}/status`);
             if (response.status !== 200) {
                 throw Error(response.statusText);
             }
@@ -126,7 +126,7 @@
                 await goto(`/project/${projectID}/tools/error?message=Internal+${chosenTool}+Failure`);
             } else {
                 if(progress!==0) {
-                    let data = await fetch(`${API_BASE}/${projectID}/${chosenTool}/data`);
+                    let data = await fetch(`${getApiBase()}/${projectID}/${chosenTool}/data`);
                     data = await data.json();
                     networkMap = data;
                     if (status.status === "Complete") {

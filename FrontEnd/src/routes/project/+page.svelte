@@ -5,7 +5,7 @@
   import { get } from "svelte/store";
   import "$lib/styles/trace.css";
   import JoinProjectButton from "$lib/components/JoinProjectButton.svelte";
-  import {API_BASE} from "../../config.js";
+  import {getApiBase} from "../../config.js";
 
   const user = get(currentUser);
 
@@ -37,7 +37,7 @@
   async function toggleLock(projectId: string, lock: boolean) {
   try {
     const res = await fetch(
-      `${API_BASE}/project/${projectId}/lock-toggle`,
+      `${getApiBase()}/project/${projectId}/lock-toggle`,
       {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -76,7 +76,7 @@
     };
 
     try {
-      const res = await fetch(`${API_BASE}/project/create`, {
+      const res = await fetch(`${getApiBase()}/project/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -107,7 +107,7 @@
   }
 
   async function loadProjects() {
-    const res = await fetch(`${API_BASE}/project`);
+    const res = await fetch(`${getApiBase()}/project`);
     const data = await res.json();
     if (Array.isArray(data)) projects = data;
   }
@@ -119,7 +119,7 @@
     }
 
     try {
-      await fetch(`${API_BASE}/project/${projectId}/access`, {
+      await fetch(`${getApiBase()}/project/${projectId}/access`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: user.id })
@@ -135,7 +135,7 @@
   async function loadRecentProjects() {
     if (!user?.id) return;
     try {
-      const res = await fetch(`${API_BASE}/project/recent?user_id=${user.id}`);
+      const res = await fetch(`${getApiBase()}/project/recent?user_id=${user.id}`);
       const data = await res.json();
       if (Array.isArray(data)) recentProjects = data;
     } catch (e) {
@@ -146,7 +146,7 @@
   async function loadJoinedProjects() {
   if (!user?.id) return;
   try {
-    const res = await fetch(`${API_BASE}/project/joined?user_id=${user.id}`
+    const res = await fetch(`${getApiBase()}/project/joined?user_id=${user.id}`
     );
     if (!res.ok) throw new Error(await res.text());
     const joinedList = await res.json() as { id: string; name: string }[];

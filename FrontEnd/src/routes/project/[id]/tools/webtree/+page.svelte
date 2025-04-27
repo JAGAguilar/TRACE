@@ -2,7 +2,7 @@
   import { page } from '$app/stores';
   import { onMount } from 'svelte';
   import TreeGraph from '$lib/TreeGraph.svelte';
-  import { API_BASE } from '../../../../../config';
+  import { getApiBase } from '../../../../../config';
 
   let treeData = null;
   let loading = true;
@@ -12,7 +12,7 @@
 
   onMount(async () => {
     try {
-      const res = await fetch(`http://${API_BASE}/webtree/?projectId=${projectId}`);
+      const res = await fetch(`http://${getApiBase()}/webtree/?projectId=${projectId}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const result = await res.json();
 

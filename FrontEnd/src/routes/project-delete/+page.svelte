@@ -3,7 +3,7 @@
   import { currentUser } from "$lib/stores/user";
   import { get } from "svelte/store";
   import { goto } from "$app/navigation";
-  import { API_BASE } from "../../config";
+  import { getApiBase } from "../../config";
 
   //const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 
@@ -16,7 +16,7 @@
   // load all projects
   async function loadProjects() {
     try {
-      const res = await fetch(`${API_BASE}/project`);
+      const res = await fetch(`${getApiBase()}/project`);
       projects = await res.json();
       // once we have projects, fetch their members
       await Promise.all(projects.map(p => loadMembers(p.id)));
@@ -29,7 +29,7 @@
   // fetch members for one project
   async function loadMembers(projectId: string) {
     try {
-      const res = await fetch(`${API_BASE}/project/${projectId}/members`);
+      const res = await fetch(`${getApiBase()}/project/${projectId}/members`);
       membersByProject[projectId] = res.ok ? await res.json() : [];
     } catch (err) {
       console.error(`couldn't load members for ${projectId}`, err);
@@ -45,7 +45,7 @@
   const caller = get(currentUser).name;
 
   // build the URL with both required query params
-  const url = `${API_BASE}/project/${projectId}/add_member`
+  const url = `${getApiBase()}/project/${projectId}/add_member`
     + `?user_initials=${encodeURIComponent(initials)}`
     + `&caller_initials=${encodeURIComponent(caller)}`;
 
@@ -68,7 +68,7 @@
   // call your remove_member endpoint
   async function removeMember(projectId: string, initials: string) {
     const res = await fetch(
-      `${API_BASE}/project/${projectId}/remove_member?user_initials=${encodeURIComponent(initials)}`,
+      `${getApiBase()}/project/${projectId}/remove_member?user_initials=${encodeURIComponent(initials)}`,
       { method: "DELETE" }
     );
     if (res.ok) {
@@ -157,7 +157,7 @@
           if (
             confirm(`Delete project "${project.name}" permanently?`)
           ) {
-            fetch(`${API_BASE}/project-manager/${project.id}/delete?initials=${encodeURIComponent(get(currentUser).name)}`, {
+            fetch(`${getApiBase()}/project-manager/${project.id}/delete?initials=${encodeURIComponent(get(currentUser).name)}`, {
               method: "DELETE"
             })
               .then(r => r.json())

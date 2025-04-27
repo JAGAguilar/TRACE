@@ -7,7 +7,7 @@
 	import { page } from "$app/state";
 	import ProgressBar from "$lib/components/ProgressBar.svelte";
 	import RunningResultsTableBrute from "$lib/components/RunningResultsTableBrute.svelte";
-	import { API_BASE } from "../../../../../../config.js";
+	import { getApiBase } from "../../../../../../config.js";
 
 	let networkLinks = $state([]);
 	let networkLinksSize = $state(0);
@@ -27,7 +27,7 @@
 		let startTime = performance.now();
 		intervalId = setInterval(async () => {
 			try {
-				const response = await fetch(`${API_BASE}/bruteForce/data`);
+				const response = await fetch(`${getApiBase()}/bruteForce/data`);
 				const data = await response.json();
 				currTime = performance.now() - startTime;
 

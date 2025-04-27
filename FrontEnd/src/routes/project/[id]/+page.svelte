@@ -1,6 +1,6 @@
 <script>
   import {goto} from "$app/navigation";
-  import { API_BASE } from "../../../config.js";
+  import { getApiBase } from "../../../config.js";
   export let data;
 
   let actionMessage = "";
@@ -17,7 +17,7 @@
     }
 
     try {
-      const res = await fetch(`${API_BASE}/project/${data.projectId}/lock-toggle`, {
+      const res = await fetch(`${getApiBase()}/project/${data.projectId}/lock-toggle`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({

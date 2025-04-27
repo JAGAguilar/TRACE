@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {API_BASE} from '../../config.js'
+    import {getApiBase} from '../../config.js';
     import { createEventDispatcher } from 'svelte';          
     export let projectId: string;
     export let userInitials: string;
@@ -20,7 +20,7 @@
     async function handleJoin(): Promise<void> {
       status = null;
       try {
-        const url = `${API_BASE}/project/${projectId}/join?user_initials=${encodeURIComponent(userInitials)}`;
+        const url = `${getApiBase()}/project/${projectId}/join?user_initials=${encodeURIComponent(userInitials)}`;
         const res = await fetch(url, { method: "POST" });
         if (!res.ok) {
           const err = await res.json().catch(() => null);
