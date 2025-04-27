@@ -1,112 +1,77 @@
 <script>
-    import { goto } from '$app/navigation';
-    import BackgroundLines from "$lib/components/BackgroundLines.svelte";
-    import {slide} from 'svelte/transition'
-    let startClicked = false;
-    function goToRoleSelector() {
-        goto('./role-selector');
+  import { getApiBase, setServerMode } from '../config.js';
+  import { onMount } from 'svelte';
+
+  let serverMode = "ip"; // default
+  let isIpMode = true; // 🛠️ New boolean variable for toggle
+
+  onMount(() => {
+    const stored = localStorage.getItem("serverMode");
+    if (stored) {
+      serverMode = stored;
+      isIpMode = serverMode === 'ip';
     }
-  </script>
+  });
 
-  <style>
-    /* Basic Reset + Global Font */
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
+  function toggleMode() {
+    isIpMode = !isIpMode;
+    serverMode = isIpMode ? 'ip' : 'local';
+    // @ts-ignore
+    setServerMode(serverMode);
+    localStorage.setItem("serverMode", serverMode);
+  }
+</script>
 
-    html, body {
-      height: 100%;
-      width: 100%;
-      background-color: #f0f1f1; /* Page background color */
-    }
+<style>
+  /* same style as before */
+  .toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 26px;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0;
+    right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: 0.4s;
+    border-radius: 34px;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 20px; width: 20px;
+    left: 3px; bottom: 3px;
+    background-color: white;
+    transition: 0.4s;
+    border-radius: 50%;
+  }
+  input:checked + .slider {
+    background-color: #4ea8b2;
+  }
+  input:checked + .slider:before {
+    transform: translateX(24px);
+  }
+</style>
 
-    /* Overall page container */
-    .page {
-      position: relative;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Top Navigation Bar */
-    .top-nav {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      padding: 1rem 2rem;
-      background: transparent;
-    }
-
-    .top-nav a {
-      margin-left: 1.5rem;
-      text-decoration: none;
-      color: #333;
-      font-weight: 500;
-    }
-
-    /* Hero Section */
-    .hero {
-      flex: 1;
-      position: relative;
-      padding: 3rem 2rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      overflow: hidden;
-    }
-
-    .hero h1 {
-      font-size: 3rem;
-      margin-bottom: 1rem;
-      font-weight: bold;
-    }
-
-    .hero p {
-      max-width: 600px;
-      font-size: 1rem;
-      color: #555;
-      margin-bottom: 2rem;
-      line-height: 1.5;
-    }
-
-    .hero button {
-      background-color: #4ea8b2; /* START button color */
-      color: #fff;
-      border: none;
-      padding: 0.8rem 1.5rem;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-
-    .hero button:hover {
-      background-color: #3b8991;
-    }
-  </style>
-
-  <div class="page">
-    <BackgroundLines />
-    <!-- Top Navigation -->
-    <nav class="top-nav">
-      <a href="./">Dashboard</a>
-      <a href="./">Settings</a>
-    </nav>
-
-    <!-- Hero Section -->
-    <section class="hero" transition:slide={{duration:1500}}>
-      <h1>Elevate Your Security Strategy with TRACE</h1>
-      <p>
-        A Cybersecurity Platform to Protect Your Digital Assets. Detect Vulnerabilities,
-        Strengthen Defense, and Secure Your Network Seamlessly. Gain Real-Time Insights
-        and Proactive Protection.
-      </p>
-      <button onclick={goToRoleSelector}>START</button>
-    </section>
-  </div>
+<div class="toggle-container">
+  <label>Mode:</label>
+  <label class="switch">
+    <input type="checkbox" bind:checked={isIpMode} on:change={toggleMode}>
+    <span class="slider"></span>
+  </label>
+  <span>{isIpMode ? 'Server IP' : 'Localhost'}</span>
+</div>
