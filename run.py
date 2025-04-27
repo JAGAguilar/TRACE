@@ -21,7 +21,7 @@ try:
     # but avoid if possible. If needed, set based on OS.
     is_windows = sys.platform.startswith("win")
     npm_process = subprocess.Popen(
-        ["npm", "run", "dev"],
+        ["npm", "run", "dev", "--", "--host"],
         cwd="FrontEnd",
         shell=is_windows, # Often needed for npm on Windows
         # Use CREATE_NEW_PROCESS_GROUP on Win to help Ctrl+C work better
