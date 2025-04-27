@@ -4,6 +4,11 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [sveltekit()],
+	server: {
+		host: '0.0.0.0',
+		port: 5173,      //(optional, but nice for consistency)
+		strictPort: true 
+	},
 	test: {
 		workspace: [
 			{
@@ -30,3 +35,4 @@ export default defineConfig({
 		]
 	}
 });
+
