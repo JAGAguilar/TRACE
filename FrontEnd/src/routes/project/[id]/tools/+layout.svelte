@@ -29,7 +29,7 @@
         </a>
     </button>
         <button class="side-bar-button" aria-label="AI Credential Generator button">
-            <a class="side-bar-logo-link" href="/project/{projectID}/wordlist">
+            <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist">
                 <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/brain.svg" alt="AI Credential Generator logo">
             </a>
         </button>

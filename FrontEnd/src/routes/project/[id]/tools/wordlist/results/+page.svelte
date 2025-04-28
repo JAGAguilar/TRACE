@@ -5,34 +5,47 @@
     import ToolButton from "$lib/components/ToolButton.svelte";
     import ResultsTableAIGenerator from "$lib/components/ResultsTableAIGenerator.svelte";
     import { onMount, onDestroy } from "svelte";
+import {goto} from "$app/navigation";
+import {page} from "$app/state";
   
     let credentials = $state([]);
     let startTime;
     let runningTime = $state(0);
     let usernamesCount = $state(0);
     let passwordsCount = $state(0);
-  
+    let projectId = page.params.id
     let intervalId;
-  
-    onMount(async () => {
-      startTime = performance.now();
-      fetchData();
-      intervalId = setInterval(fetchData, 1500);
-    });
-  
-    let backendAddress = sessionStorage.getItem("backendAddress") || "http://127.0.0.1:8000";
-    async function fetchData() {
-        try {
-            const res = await fetch(`${backendAddress}/webscraper`);
-            const data = await res.json();
-            credentials = data.credentials;
-            usernamesCount = credentials.length;
-            passwordsCount = credentials.length;
-            runningTime = (performance.now() - startTime) / 1000;
-        } catch (err) {
-            console.error("Failed to fetch AI credentials:", err);
-        }
+    let backendUrl
+    let progress = $state(0)
+
+onMount(async () => {
+  startTime = performance.now();
+  backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+  intervalId = setInterval(async () => {
+    const response = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/status`);
+    if (response.status !== 200) {
+      clearInterval(intervalId)
+      throw Error(response.statusText);
     }
+    runningTime = (performance.now() - startTime) / 1000;
+    const status = await response.json();
+    progress = status.progress;
+    if (status.status === "Failed") {
+      clearInterval(intervalId);
+      await goto(`/project/${projectID}/tools/error?message=Internal+ai+Generator+Failure`);
+    } else {
+      if (status.status === "Complete" ) {
+        let data = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/data`);
+        data = await data.json();
+        console.log(data)
+        credentials = data;
+        usernamesCount = credentials.length;
+        passwordsCount = credentials.length;
+        clearInterval(intervalId);
+      }
+    }
+  },1000)})
+
   
     onDestroy(() => {
       clearInterval(intervalId);
