@@ -2,9 +2,16 @@
 	import {goto} from "$app/navigation";
 	import {page} from "$app/state";
 	import DashboardProgressBar from "$lib/components/DashboardProgressBar.svelte";
+	import ToolButton from "$lib/components/ToolButton.svelte";
+	import {onMount} from "svelte";
 	let props = $props()
 	let projectName = props.projectName;
 	let projectID = page.params.id;
+	let backendUrl
+
+	onMount(()=>{
+		backendUrl = backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+	})
 	let tools = $state([
 		{
 			name: "HTTP Tester",
@@ -89,7 +96,9 @@
 	{/each}
 </div>
 
-<button class="stop-btn">Stop Project</button>
+<ToolButton callback={async ()=>{await fetch(`${backendUrl}:8000/${projectID}/bruteForce/stop`, {method: 'POST'});
+												await fetch(`${backendUrl}:8000/${projectID}/crawler/stop`, {method: 'POST'});
+												await fetch(`${backendUrl}:8000/${projectID}/fuzzer/stop`, {method: 'POST'})}} content="<b>Stop Project</b>"></ToolButton>
 
 <style>
 	.project-name {
