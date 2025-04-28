@@ -12,10 +12,12 @@
     onMount(()=>{
       let backendUrl = ""
       backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+      console.log(backendUrl)
       buttonDisabled = true
       fetch(`${backendUrl}:8000/status`)
               .then(res => {
                 if (!res.ok) throw new Error();
+
                 buttonDisabled = false
                 sessionStorage.setItem("backendUrl", backendUrl);
                 currState = "Backend found. Ready to start TRACE"
