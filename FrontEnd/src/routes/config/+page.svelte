@@ -34,7 +34,7 @@ onMount(async () => {
             {#if connected}
             <div class="form-group">
                 <label for="TargetURL">Current Backend URL (Use this to connect with another computer)</label>
-                <input type="url" id="TargetURL" name="TargetURL" required value={currBackendIP} disabled/>
+                <input type="text" id="TargetURL" name="TargetURL" required value={currBackendIP} disabled/>
             </div>
                     {/if}
                 <div class="form-group">
