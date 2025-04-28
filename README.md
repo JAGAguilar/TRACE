@@ -16,15 +16,15 @@ TRACE (Targeted Reconnaissance for Advanced Content Exploitation) is a fullstack
 
 ## Project Structure
 CS4311_TRACE_Beta_Spring2025/
-├── backend/                # Python backend modules (crawler, fuzzer, etc.)
-├── src/                    # SvelteKit frontend code
-├── venv/                   # Python virtual environment
-├── create_env.py           # Creates virtual environment
-├── setup.py                # Installs Python dependencies
-├── run.py                  # Starts backend server
-├── requirements.txt        # Python dependencies
-├── package.json            # Node.js dependencies for frontend
-└── README.md               # Project documentation
+- backend/                # Python backend modules (crawler, fuzzer, etc.)
+- src/                    # SvelteKit frontend code
+- venv/                   # Python virtual environment
+- create_env.py           # Creates virtual environment
+- setup.py                # Installs Python dependencies
+- run.py                  # Starts backend server
+- requirements.txt        # Python dependencies
+- package.json            # Node.js dependencies for frontend
+- README.md               # Project documentation
 
 ## Prerequisites
 
