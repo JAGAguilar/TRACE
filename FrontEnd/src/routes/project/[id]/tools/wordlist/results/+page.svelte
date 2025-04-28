@@ -11,28 +11,27 @@
     let runningTime = $state(0);
     let usernamesCount = $state(0);
     let passwordsCount = $state(0);
-    let backendUrl
+  
     let intervalId;
   
     onMount(async () => {
       startTime = performance.now();
-      backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
       fetchData();
       intervalId = setInterval(fetchData, 1500);
-
     });
   
+    let backendAddress = sessionStorage.getItem("backendAddress") || "http://127.0.0.1:8000";
     async function fetchData() {
-      try {
-        const res = await fetch(`${backendUrl}:8000/webscraper`);
-        const data = await res.json();
-        credentials = data.credentials;
-        usernamesCount = credentials.length;
-        passwordsCount = credentials.length;
-        runningTime = (performance.now() - startTime) / 1000;
-      } catch (err) {
-        console.error("Failed to fetch AI credentials:", err);
-      }
+        try {
+            const res = await fetch(`${backendAddress}/webscraper`);
+            const data = await res.json();
+            credentials = data.credentials;
+            usernamesCount = credentials.length;
+            passwordsCount = credentials.length;
+            runningTime = (performance.now() - startTime) / 1000;
+        } catch (err) {
+            console.error("Failed to fetch AI credentials:", err);
+        }
     }
   
     onDestroy(() => {

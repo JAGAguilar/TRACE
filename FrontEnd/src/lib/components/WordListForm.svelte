@@ -2,6 +2,7 @@
     // @ts-nocheck
     
         import { goto } from "$app/navigation";
+        import { page } from "$app/state";
         import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
     
         let wordlistConfig = { file: null };
@@ -46,8 +47,9 @@
         function submitWordlist() {
             validate();
             if (Object.keys(errors).length > 0) return;
-            console.log("Wordlist submitted:", wordlistConfig);
-            goto("/tools/wordlist/results");
+
+            const projectID = page.params.id;
+            goto(`/project/${projectID}/tools/wordlist/results`);
         }
     </script>
     
