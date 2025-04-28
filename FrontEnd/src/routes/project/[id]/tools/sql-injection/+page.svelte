@@ -1,142 +1,72 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
+  let targetUrl = 'https://juice-shop.herokuapp.com';
+  let port = '3306';
+  let username = 'admin';
+  let password = 'password';
+  let enumerationLevel = 'Basic';
+  let timeout = 30;
+  let additionalParams = '';
+  let databaseEnumeration = true;
 
-  let formData = {
-    url: '',
-    port: '',
-    username: '',
-    password: '',
-    enumLevel: '',
-    timeout: '',
-    additional: '',
-    enumeration: true
-  };
+  async function startScan() {
+    try {
+      const response = await fetch('http://localhost:8000/tools/sql-injection/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetUrl,
+          port,
+          username,
+          password,
+          enumerationLevel,
+          timeout,
+          additionalParams,
+          databaseEnumeration
+        })
+      });
 
-  function handleSubmit() {
-    goto('/tools/sql-injection/running');
+      if (response.ok) {
+        alert('Scan started successfully!');
+        window.location.href = '/project/1/tools/sql-injection/running'; // Replace '1' dynamically later
+      } else {
+        alert('Failed to start scan.');
+      }
+    } catch (error) {
+      console.error('Error starting scan:', error);
+      alert('An error occurred.');
+    }
   }
 </script>
 
-  <!-- Main Content -->
-  <div class="sql">
-    <!-- Header -->
-    <header class="header">
-      <h1>SQL Injection</h1>
-    </header>
+<div class="flex flex-col gap-6 p-8">
+  <h1 class="text-2xl font-bold">SQL Injection</h1>
 
-  <div class="space-y-5 max-w-lg">
+  <div class="flex items-center gap-4">
     <label class="flex items-center gap-2">
-      <input
-        type="checkbox"
-        bind:checked={formData.enumeration}
-        class="w-5 h-5 accent-blue-600"
-      />
-      <span class="text-md">Database Enumeration</span>
+      <input type="checkbox" bind:checked={databaseEnumeration} class="accent-blue-500" />
+      Database Enumeration
     </label>
-
-    <div>
-    <label for="url" class="block text-sm font-medium mb-1">Target URL *</label>
-    <input
-        id="url"
-        type="text"
-        bind:value={formData.url}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="https://example.com"
-    />
-    </div>
-
-
-    <div>
-      <label class="block text-sm font-medium mb-1">Port</label>
-      <input
-        id="port"
-        type="text"
-        bind:value={formData.port}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder=""
-      />
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium mb-1">Database Username</label>
-      <input
-        id= "username"
-        type="text"
-        bind:value={formData.username}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="username"
-      />
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium mb-1">Database Password</label>
-      <input
-        id = "password"
-        type="password"
-        bind:value={formData.password}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="password"
-      />
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium mb-1">Enumeration Level</label>
-      <input
-        id="enumlevel"
-        type="text"
-        bind:value={formData.enumLevel}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder=""
-      />
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium mb-1">Time Out</label>
-      <input
-        id="timeout"
-        type="text"
-        bind:value={formData.timeout}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder=""
-      />
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium mb-1">Additional Parameters (if applicable)</label>
-      <input
-        id="additional"
-        type="text"
-        bind:value={formData.additional}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="NULL"
-      />
-    </div>
   </div>
 
-  <button
-    on:click={handleSubmit}
-    class="mt-6 px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-  >
+  <div class="flex flex-col gap-4">
+    <input type="text" placeholder="Target URL" bind:value={targetUrl} class="input" />
+    <input type="text" placeholder="Port" bind:value={port} class="input" />
+    <input type="text" placeholder="Database Username" bind:value={username} class="input" />
+    <input type="password" placeholder="Database Password" bind:value={password} class="input" />
+    <input type="text" placeholder="Enumeration Level" bind:value={enumerationLevel} class="input" />
+    <input type="number" placeholder="Timeout (seconds)" bind:value={timeout} class="input" />
+    <input type="text" placeholder="Additional Parameters" bind:value={additionalParams} class="input" />
+  </div>
+
+  <button on:click={startScan} class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 w-32">
     Start
   </button>
 </div>
 
 <style>
-  input:focus {
-    margin: 2rem auto;
-    outline: none;
-    border-color: #fff;
-    box-shadow: 0 0 0 1px #fff;
-    background-color: #fff;
-    font-family: Arial, sans-serif;
-    color: #333;
+  .input {
+    border: 1px solid #ccc;
+    padding: 0.5rem;
+    border-radius: 0.375rem;
   }
-
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
-  }    
-
 </style>

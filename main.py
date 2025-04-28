@@ -2,7 +2,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers import analysts, lead_analysts, role_manager, webtree, request_manager, api_endpoints, tools
-from routers import Project, ProjectManager, User, DbEnumerator
+from routers import Project, ProjectManager, User, DbEnumerator, sql_injection
 from services.neo4j_driver import create_database_if_not_exists, get_driver
 import logging
 import uvicorn
@@ -57,6 +57,7 @@ app.include_router(ProjectManager.router)
 app.include_router(User.router)
 app.include_router(DbEnumerator.router)
 app.include_router(api_endpoints.router)
+app.include_router(sql_injection.router, prefix="/tools/sql-injection", tags=["sql_injection"])
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
