@@ -10,6 +10,15 @@ class SQLInjectionScan:
         r"(?i)(drop\s+table)",
         r"(?i)(--|#|/\*|\*/|xp_)"
     ]
+
+    SQL_PAYLOADS = [
+        "' OR 1=1 --",
+        '" OR 1=1 --',
+        "' OR 'a'='a'",
+        '" OR "a"="a"',
+        "'; DROP TABLE users; --",
+        "' UNION SELECT NULL, version(); --"
+    ]
     
     @staticmethod
     def scan_input_sql_injection(user_input: str) -> bool:

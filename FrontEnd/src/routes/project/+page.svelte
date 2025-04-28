@@ -135,6 +135,16 @@
   <div class="header-bar">
     <h1>TRACE System</h1>
     <div class="nav-buttons">
+      <script lang="ts">
+        import { page } from '$app/stores';
+        import { get } from 'svelte/store';
+      
+        const id = get(page).params.id;
+      </script>
+      
+      <a href={'/project/${id}/tools/db_enumerator'}><button>Database Enumerator</button></a>
+      <a href={'/project/${id}/tools/sql-injection'}><button>SQL Injection</button></a><br><br>
+
       <button on:click={() => showDialog = true}>+ Create Project</button>
       <button on:click={() => {
         const dataStr = JSON.stringify(projects, null, 2);
