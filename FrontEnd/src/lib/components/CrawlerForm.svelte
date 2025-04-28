@@ -4,11 +4,15 @@
 	import { fade, slide } from "svelte/transition";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
 	import { page } from '$app/state';
+	import {onMount} from "svelte";
 	let crawling = false;
 
 	let res = null;
 	let advancedOptions = $state(false);
-
+	let backendUrl
+	onMount(()=>{
+		backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+	})
 	async function startCrawl(event) {
 		event.preventDefault();
 		crawling = true;
@@ -22,8 +26,8 @@
 		let delay = data.get("RequestDelay") ? data.get("RequestDelay") : 1000
 		let FilterRelative = data.has("FilterRelativePaths");
 		sessionStorage.setItem("crawlerDelay", delay);
-		let backendAddress = sessionStorage.getItem("backendAddress") || "http://127.0.0.1:8000";
-		const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler`, {
+
+		const response = await fetch(`${backendUrl}:8000/${projectID}/crawler`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({

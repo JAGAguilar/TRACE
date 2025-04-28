@@ -12,7 +12,7 @@
 
   let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
   let recentProjects: { id: string; name: string }[] = [];
-
+  let backendUrl
   // Project creation fields
   let newProjectId = "";
   let newProjectName = "";
@@ -31,6 +31,9 @@
     uploadedFiles.splice(index, 1);
   }
 
+  onMount(()=>{
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+  })
   async function createProject() {
     if (!newProjectName || !startDate || !startTime || !leadAnalyst) {
       message = "Please fill all required fields.";
@@ -49,7 +52,7 @@
     };
 
     try {
-      const res = await fetch("http://localhost:8000/project/create", {
+      const res = await fetch(`${backendUrl}:8000/project/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -80,7 +83,7 @@
   }
 
   async function loadProjects() {
-    const res = await fetch("http://localhost:8000/project");
+    const res = await fetch(`${backendUrl}:8000/project`);
     const data = await res.json();
     if (Array.isArray(data)) projects = data;
   }
@@ -92,7 +95,7 @@
     }
 
     try {
-      await fetch(`http://localhost:8000/project/${projectId}/access`, {
+      await fetch(`${backendUrl}/project/${projectId}/access`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: user.id })
@@ -108,7 +111,7 @@
   async function loadRecentProjects() {
     if (!user?.id) return;
     try {
-      const res = await fetch(`http://localhost:8000/project/recent?user_id=${user.id}`);
+      const res = await fetch(`${backendUrl}/project/recent?user_id=${user.id}`);
       const data = await res.json();
       if (Array.isArray(data)) recentProjects = data;
     } catch (e) {

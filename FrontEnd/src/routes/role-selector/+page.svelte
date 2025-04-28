@@ -2,12 +2,16 @@
   import { goto } from '$app/navigation';
   import { currentUser } from '$lib/stores/user';
   import {fade} from 'svelte/transition'
+  import {onMount} from "svelte";
   let initials = '';
-
+let backendUrl
+  onMount(()=>{
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+  })
   async function selectRole(role: string) {
     if (!initials.trim()) return;
 
-    const response = await fetch('http://localhost:8000/user/identify', {
+    const response = await fetch(`${backendUrl}:8000/user/identify`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

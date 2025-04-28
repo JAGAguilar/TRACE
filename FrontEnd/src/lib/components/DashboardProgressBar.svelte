@@ -13,8 +13,9 @@
     let toolStatus = $state("Loading");
     let intervalId;
     onMount(async () => {
+        let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         intervalId = setInterval(async () => {
-            const response = await fetch(`http://127.0.0.1:8000/${projectID}/${toolName}/status`);
+            const response = await fetch(`${backendUrl}:8000/${projectID}/${toolName}/status`);
             if (response.status !== 200) {
                 clearInterval(intervalId)
                 throw Error(response.statusText);
@@ -26,7 +27,7 @@
                 color = "#fa2424"
                 clearInterval(intervalId);
             }else if( status.status === "No running"){
-                const response = await fetch(`http://127.0.0.1:8000/${projectID}/${toolName}/exists`);
+                const response = await fetch(`${backendUrl}:8000/${projectID}/${toolName}/exists`);
                 if(response.status !== 200){
                     color = "#fa2424"
                     clearInterval(intervalId)

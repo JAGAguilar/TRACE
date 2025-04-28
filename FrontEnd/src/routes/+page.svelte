@@ -10,16 +10,18 @@
         goto('./role-selector');
     }
     onMount(()=>{
-      let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost:8000";
+      let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
       buttonDisabled = true
-      fetch(`${backendUrl}/status`)
+      fetch(`${backendUrl}:8000/status`)
               .then(res => {
                 if (!res.ok) throw new Error();
                 buttonDisabled = false
+                sessionStorage.setItem("backendUrl", backendUrl);
                 currState = "Backend found. Ready to start TRACE"
               })
               .catch(() => {
                 currState = "Could not connect to localhost. Please go to settings and adjust backend IP address:";
+                sessionStorage.clear()
               });
     })
     let currState = $state("Attempting connection to backend");
@@ -125,7 +127,7 @@
     <BackgroundLines />
     <!-- Top Navigation -->
     <nav class="top-nav">
-      <a href="./settings">Settings</a>
+      <a href="/config">Settings</a>
     </nav>
 
     <!-- Hero Section -->

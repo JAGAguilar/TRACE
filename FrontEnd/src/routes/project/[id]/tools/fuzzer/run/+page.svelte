@@ -18,14 +18,15 @@
     let requestCount = $state(0)
     let reqSec = $state(0)
     let nonFilteredCount = $state(0)
+    let backendUrl
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
         let startTime = performance.now();
-
+        backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         intervalId = setInterval(async () => {
-            const response = await fetch(`http://127.0.0.1:8000/${projectID}/fuzzer/status`);
+            const response = await fetch(`${backendUrl}:8000/${projectID}/fuzzer/status`);
             if (response.status !== 200) {
                 clearInterval(intervalId)
                 throw Error(response.statusText);
@@ -37,7 +38,7 @@
                 await goto(`/project/${projectID}/tools/error?message=Internal+Fuzzer+Failure`);
             } else {
                 if(progress!==0) {
-                    let data = await fetch(`http://127.0.0.1:8000/${projectID}/fuzzer/data`);
+                    let data = await fetch(`${backendUrl}:8000/${projectID}/fuzzer/data`);
                     data = await data.json();
                     requestCount += 1
                     networkLinks = data.fuzzerResults;
@@ -99,9 +100,9 @@
 </div>
 <div class="footer-buttons">
     <div class="left-buttons">
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/fuzzer/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/fuzzer/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/fuzzer/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/fuzzer/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
         <ToolButton callback={()=>{goto(`/project/${projectID}/tools/fuzzer`)}} content="<b>Start New Fuzzer</b>"></ToolButton>
     </div>
     <div class="right-button">

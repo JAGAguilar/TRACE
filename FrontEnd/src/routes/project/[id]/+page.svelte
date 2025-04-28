@@ -1,10 +1,14 @@
 <script>
   import {goto} from "$app/navigation";
+  import {onMount} from "svelte";
   export let data;
 
   let actionMessage = "";
   let actionError = "";
-
+let backendUrl
+  onMount(()=>{
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+  })
   async function toggleLock(lockState) {
     actionMessage = "";
     actionError = "";
@@ -16,7 +20,7 @@
     }
 
     try {
-      const res = await fetch(`http://localhost:8000/project/${data.projectId}/lock-toggle`, {
+      const res = await fetch(`${backendUrl}/project/${data.projectId}/lock-toggle`, {
         method: "PUT",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({

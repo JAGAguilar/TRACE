@@ -6,10 +6,14 @@
   
     let projects: any[] = [];
     let message: string = "";
-  
+    let backendUrl
+
+    onMount(()=>{
+      backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+    })
     async function loadProjects() {
       try {
-        const res = await fetch("http://localhost:8000/project");
+        const res = await fetch(`${backendUrl}:8000/project`);
         const data = await res.json();
         if (Array.isArray(data)) {
           projects = data;
@@ -31,7 +35,7 @@
       if (!confirmDelete) return;
   
       try {
-        const res = await fetch(`http://localhost:8000/project-manager/${id}/delete?initials=${encodeURIComponent(user.name)}`, {
+        const res = await fetch(`${backendUrl}:8000/project-manager/${id}/delete?initials=${encodeURIComponent(user.name)}`, {
           method: "DELETE"
         });
 

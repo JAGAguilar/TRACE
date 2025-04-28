@@ -3,6 +3,7 @@
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
 	import {page} from "$app/state";
+	import {onMount} from "svelte";
 
 	let config = {
 		TargetURL: "",
@@ -13,6 +14,7 @@
 		FilterContentLength: "",
 	};
 
+	let backendUrl
 	let fileName = "";
 	let startEnabled = false;
 	let errors = {};
@@ -34,7 +36,9 @@
 		};
 		reader.readAsText(file);
 	}
-
+	onMount(()=>{
+		backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+	})
 	async function startBruteForce() {
 		validate();
 		if (!startEnabled) return;
@@ -53,7 +57,7 @@
 		};
 
 		try {
-			const res = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce`, {
+			const res = await fetch(`${backendUrl}:8000/${projectID}/bruteForce`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)

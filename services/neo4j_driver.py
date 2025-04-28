@@ -2,7 +2,7 @@ from neo4j import GraphDatabase
 
 uri = "bolt://localhost:7687"
 user = "neo4j"
-password = "neo4j"
+password = "12345678"
 
 driver = GraphDatabase.driver(uri, auth=(user, password))
 DEFAULT_DATABASE = "neo4j"  # Or main database name

@@ -28,9 +28,9 @@ let nonFilteredCount = $state(0)
 
 onMount(async () => {
 	let startTime = performance.now();
-
+	let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
 	intervalId = setInterval(async () => {
-		const response = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce/status`);
+		const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/status`);
 		if (response.status !== 200) {
 			clearInterval(intervalId)
 			throw Error(response.statusText);
@@ -42,7 +42,7 @@ onMount(async () => {
 			await goto(`/project/${projectID}/tools/error?message=Internal+bruteForce+Failure`);
 		} else {
 			if(progress!==0) {
-				let data = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce/data`);
+				let data = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/data`);
 				data = await data.json();
 				requestCount += 1
 				networkLinks = data.bruteForceResults;
@@ -103,9 +103,9 @@ let done = $state(false);
 </div>
 <div class="footer-buttons">
 	<div class="left-buttons">
-		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
-		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
-		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
 		<ToolButton callback={()=>{goto(`/project/${projectID}/tools/brute-forcer`)}} content="<b>Start New Brute Forcer</b>"></ToolButton>
 	</div>
 	<div class="right-button">

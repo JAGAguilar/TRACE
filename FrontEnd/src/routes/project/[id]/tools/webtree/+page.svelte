@@ -10,8 +10,9 @@
   $: projectId = $page.url.searchParams.get('projectId');
 
   onMount(async () => {
+    let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
     try {
-      const res = await fetch(`http://localhost:8000/webtree/?projectId=${projectId}`);
+      const res = await fetch(`${backendUrl}:8000/webtree/?projectId=${projectId}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const result = await res.json();
 
