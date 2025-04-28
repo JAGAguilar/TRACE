@@ -36,9 +36,13 @@ onMount(async () => {
       clearInterval(intervalId);
       await goto(`/project/${projectID}/tools/error?message=Internal+ai+Generator+Failure`);
     }
-    else if(status.status === "No Running"){
+    else if(status.status === "No running"){
+      let data = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/data`);
+      data = await data.json();
+      if(!data){
+        noContent = true
+      }
       clearInterval(intervalId)
-      noContent = true
     }
     else {
       if (status.status === "Complete" ) {

@@ -37,7 +37,7 @@
             if (status.status === "Failed") {
                 clearInterval(intervalId);
                 await goto(`/project/${projectID}/tools/error?message=Internal+Crawler+Failure`);
-            }else if(status.status === "No Running"){
+            }else if(status.status === "No running"){
                 clearInterval(intervalId)
                 noContent = true
             }
