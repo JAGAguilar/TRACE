@@ -19,6 +19,7 @@
     let reqSec = $state(0)
     let nonFilteredCount = $state(0)
     let backendUrl
+    let noContent = $state(false)
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
@@ -36,7 +37,11 @@
             if (status.status === "Failed") {
                 clearInterval(intervalId);
                 await goto(`/project/${projectID}/tools/error?message=Internal+Fuzzer+Failure`);
-            } else {
+            }else if(status.status === "No Running"){
+                clearInterval(intervalId)
+                noContent = true
+            }
+            else {
                 if(progress!==0) {
                     let data = await fetch(`${backendUrl}:8000/${projectID}/fuzzer/data`);
                     data = await data.json();
@@ -93,10 +98,14 @@
     {#key progress}
         <ProgressBar progress={progress}></ProgressBar>
     {/key}
+    {#if noContent}
+        <div>No Content, Try Running This Tool Again</div>
+    {:else}
     <div class="table-display-area">
     <RunningResultsTableFuzzer networkLinks={networkLinks}></RunningResultsTableFuzzer>
 
     </div>
+        {/if}
 </div>
 <div class="footer-buttons">
     <div class="left-buttons">

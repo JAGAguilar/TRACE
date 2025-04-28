@@ -431,7 +431,9 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
     crawler_links = get_crawler_links_by_project_id(project_id=projectID)
     if crawler_links is None:
         raise HTTPException(status_code=400, detail="No data available")
-
+    if active_generators.get(projectID):
+        raise HTTPException(status_code=409, detail="Generator is already running for this project.")
+    active_generators[projectID] = True
     csv_path = "web_text.csv"
     wordlist_path = options.wordlist
     end_log = logger.log_action("generating wordlist of usernames and passwords")  # start log
@@ -441,12 +443,11 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
             scraper.generate_csv(csv_path)
             nlp_subroutine(csv_path)
             generator = CredentialGeneratorMDP(csv_path, wordlist_path, options.model_dump())
-            active_generators[projectID] = generator
             credentials = generator.generate_credentials(options.credentialAmount)
             create_or_update_and_link_credentials(project_id=projectID, results_id=str(uuid.uuid4()), credentials=credentials)
             end_log()
             print(credentials)
-            complete_generators[projectID] = True
+            complete_generators[projectID] = generator
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
         finally:
@@ -465,8 +466,7 @@ def get_ai_generator_status(projectID: str):
         else:
             return {"status": "No running", "progress": 0}
     else:
-        generator = active_generators.get(projectID)
-        return {"status": "Running", "progress": generator.progress}
+        return {"status": "Running", "progress": 0}
 
 @router.get("/{projectID}/aiGenerator/data")
 def get_crawler_data(projectID: str):

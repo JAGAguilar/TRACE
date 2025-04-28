@@ -24,7 +24,7 @@
         </a>
     </button>
     <button class="side-bar-button" aria-label="results button">
-        <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist">
+        <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist/results">
             <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/list-check.svg" alt="results logo">
         </a>
     </button>

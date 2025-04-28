@@ -19,6 +19,7 @@
     let requestCount = $state(0)
     let reqSec = $state(0)
     let backendUrl
+    let noContent = $state(false)
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
@@ -36,7 +37,11 @@
             if (status.status === "Failed") {
                 clearInterval(intervalId);
                 await goto(`/project/${projectID}/tools/error?message=Internal+Crawler+Failure`);
-            } else {
+            }else if(status.status === "No Running"){
+                clearInterval(intervalId)
+                noContent = true
+            }
+            else {
                 if(progress!==0) {
                     let data = await fetch(`${backendUrl}:8000/${projectID}/crawler/data`);
                     data = await data.json();
@@ -106,11 +111,15 @@
     {#key progress}
         <ProgressBar progress={progress}></ProgressBar>
     {/key}
+    {#if noContent}
+        <div>No Content, Try Running This Tool Again</div>
+    {:else}
     <div class="table-display-area">
         {#key progress}
     <RunningResultsTableCrawler networkNodeList={networkNodeList}></RunningResultsTableCrawler>
             {/key}
     </div>
+        {/if}
 </div>
 <div class="footer-buttons">
     <div class="left-buttons">

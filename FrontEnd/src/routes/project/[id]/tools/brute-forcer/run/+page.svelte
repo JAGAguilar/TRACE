@@ -1,6 +1,4 @@
 <script>
-// @ts-nocheck
-
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
 	import ToolButton from "$lib/components/ToolButton.svelte";
 	import { onMount, onDestroy } from "svelte";
@@ -22,13 +20,15 @@ let requestCount = $state(0)
 let reqSec = $state(0)
 let filteredCount = $state(0)
 let nonFilteredCount = $state(0)
+let noContent = $state(false)
+let backendUrl;
 	if (page.url.searchParams.get("delay")) {
 		delay = page.url.searchParams.get("delay");
 	}
 
 onMount(async () => {
 	let startTime = performance.now();
-	let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+	backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
 	intervalId = setInterval(async () => {
 		const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/status`);
 		if (response.status !== 200) {
@@ -40,7 +40,11 @@ onMount(async () => {
 		if (status.status === "Failed") {
 			clearInterval(intervalId);
 			await goto(`/project/${projectID}/tools/error?message=Internal+bruteForce+Failure`);
-		} else {
+		} else if(status.status === "No Running"){
+			clearInterval(intervalId)
+			noContent = true
+		}
+		else {
 			if(progress!==0) {
 				let data = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/data`);
 				data = await data.json();
@@ -97,9 +101,13 @@ let done = $state(false);
 	{#key progress}
 		<ProgressBar progress={progress}></ProgressBar>
 	{/key}
+	{#if noContent}
+		<div>No Content, Try Running This Tool Again</div>
+	{:else}
 	<div class="table-display-area">
 			<RunningResultsTableBrute networkLinks={networkLinks}/>
 	</div>
+		{/if}
 </div>
 <div class="footer-buttons">
 	<div class="left-buttons">

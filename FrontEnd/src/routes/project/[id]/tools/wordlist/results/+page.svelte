@@ -17,6 +17,7 @@ import {page} from "$app/state";
     let intervalId;
     let backendUrl
     let progress = $state(0)
+    let noContent = $state(false)
 
 onMount(async () => {
   startTime = performance.now();
@@ -25,6 +26,7 @@ onMount(async () => {
     const response = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/status`);
     if (response.status !== 200) {
       clearInterval(intervalId)
+      await goto(`/project/${projectID}/tools/error?message=Internal+ai_Generator+Failure`);
       throw Error(response.statusText);
     }
     runningTime = (performance.now() - startTime) / 1000;
@@ -33,7 +35,12 @@ onMount(async () => {
     if (status.status === "Failed") {
       clearInterval(intervalId);
       await goto(`/project/${projectID}/tools/error?message=Internal+ai+Generator+Failure`);
-    } else {
+    }
+    else if(status.status === "No Running"){
+      clearInterval(intervalId)
+      noContent = true
+    }
+    else {
       if (status.status === "Complete" ) {
         let data = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/data`);
         data = await data.json();
@@ -78,9 +85,13 @@ onMount(async () => {
       <div class="metric-value">{passwordsCount}</div>
     </div>
   </div>
+  {#if noContent}
+    <div>No Content, Try Running This Tool Again</div>
+    {:else}
   <div class="table-display-area">
   <ResultsTableAIGenerator {credentials} />
   </div>
+    {/if}
   <div class="footer-buttons">
     <div class="left">
       <ToolButton callback={regenerate} content="<b>Re-Generate</b>" />
