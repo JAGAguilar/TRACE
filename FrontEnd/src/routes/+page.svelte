@@ -6,8 +6,8 @@
   import { onMount } from 'svelte';
 
   let startClicked = false;
-  let serverMode = "ip"; // default mode
-  let isIpMode = true;
+  let serverMode = "local"; // default mode
+  let isIpMode = false;
 
   onMount(() => {
     const stored = localStorage.getItem("serverMode");
@@ -49,62 +49,31 @@
     flex-direction: column;
   }
 
-  /* ===== Toggle Switch Styles ===== */
-  .mode-toggle {
+  .mode-button {
     position: absolute;
     top: 1rem;
     left: 1rem;
-    display: flex;
-    align-items: center;
-    background: white;
-    padding: 0.5rem 1rem;
+    padding: 0.6rem 1.2rem;
+    border: none;
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     font-size: 0.9rem;
-    gap: 0.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    transition: background-color 0.3s;
     z-index: 10;
   }
 
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 50px;
-    height: 26px;
+  .mode-button.ip {
+    background-color: #4ea8b2; /* Blue for server IP mode */
+    color: white;
   }
 
-  .switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
+  .mode-button.local {
+    background-color: #ccc; /* Grey for localhost mode */
+    color: #333;
   }
 
-  .slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0; left: 0;
-    right: 0; bottom: 0;
-    background-color: #ccc;
-    transition: 0.4s;
-    border-radius: 34px;
-  }
-
-  .slider:before {
-    position: absolute;
-    content: "";
-    height: 20px; width: 20px;
-    left: 3px; bottom: 3px;
-    background-color: white;
-    transition: 0.4s;
-    border-radius: 50%;
-  }
-
-  input:checked + .slider {
-    background-color: #4ea8b2;
-  }
-
-  input:checked + .slider:before {
-    transform: translateX(24px);
-  }
 
   /* ===== Top Navigation ===== */
   .top-nav {
@@ -170,15 +139,10 @@
 <div class="page">
   <BackgroundLines />
 
-  <!-- Mode Toggle -->
-  <div class="mode-toggle">
-    <label>Mode:</label>
-    <label class="switch">
-      <input type="checkbox" bind:checked={isIpMode} on:change={toggleMode}>
-      <span class="slider"></span>
-    </label>
-    <span>{isIpMode ? 'Server IP' : 'Localhost'}</span>
-  </div>
+  <!-- Floating Mode Button -->
+  <button class="mode-button {isIpMode ? 'ip' : 'local'}" on:click={toggleMode}>
+    {isIpMode ? 'Connected: Server IP' : 'Connected: Localhost'}
+  </button>
 
   <!-- Top Navigation -->
   <nav class="top-nav">
