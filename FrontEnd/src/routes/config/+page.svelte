@@ -39,7 +39,7 @@ onMount(async () => {
                     {/if}
                 <div class="form-group">
                     <label for="TargetURL">Backend URL</label>
-                    <input type="url" id="backendUrl" name="backendUrl" required/>
+                    <input type="text" id="backendUrl" name="backendUrl" required/>
                 </div>
                 <button type="submit">Save</button>
         </form>
