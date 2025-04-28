@@ -204,6 +204,11 @@
             flex: 1;
             padding: 20px;
         }
+
+        input[type="file"] {
+             display: block;
+             width: 100%;
+         }
     
         .box {
             background: white;

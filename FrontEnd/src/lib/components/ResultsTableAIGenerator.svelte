@@ -29,11 +29,15 @@
     .table-wrapper {
       overflow-x: auto;
       padding: 0 2rem;
+      scrollbar-width: none;  /* Firefox */
+      -ms-overflow-style: none;
+      width: 100%;
     }
-  
+    .table-wrapper::-webkit-scrollbar {
+      display: none;  /* Chrome, Safari */
+    }
     .results-table {
       width: 100%;
-      max-width: 80%;
       border-collapse: collapse;
       margin: auto;
     }

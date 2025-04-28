@@ -61,6 +61,7 @@ onMount(async () => {
   </script>
   
   <h1 class="page-header">AI Generator</h1>
+<div class="page-wrapper">
   <ToolStatusHeader active={["Configuration", "Running", "Results"]} title="Results" />
   
   <div class="metrics">
@@ -77,9 +78,9 @@ onMount(async () => {
       <div class="metric-value">{passwordsCount}</div>
     </div>
   </div>
-  
+  <div class="table-display-area">
   <ResultsTableAIGenerator {credentials} />
-  
+  </div>
   <div class="footer-buttons">
     <div class="left">
       <ToolButton callback={regenerate} content="<b>Re-Generate</b>" />
@@ -88,15 +89,38 @@ onMount(async () => {
       <ToolButton callback={saveWordlist} content="<b>Save Word List</b>" />
     </div>
   </div>
-  
+</div>
   <style>
+    .page-wrapper {
+      width: 90%;
+      max-height: 100vh;
+      margin-left: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+    }
+    .table-display-area{
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      overflow: scroll;
+      scrollbar-width: none;  /* Firefox */
+      -ms-overflow-style: none;
+      max-height: 50vh;
+    }
+    .table-display-area::-webkit-scrollbar {
+      display: none;  /* Chrome, Safari */
+    }
     .page-header {
       margin-left: 2.5vw;
     }
-    .metrics {
+    .metrics{
       display: flex;
+      width: 90%;
       justify-content: space-evenly;
-      margin: 1rem 0;
+      align-items: center;
+      margin-bottom: 10px;
     }
     .metric {
       text-align: center;

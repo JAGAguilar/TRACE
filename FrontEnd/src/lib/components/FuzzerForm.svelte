@@ -150,6 +150,7 @@ onMount(()=>{
 		margin: auto;
 	}
 	input[type="file"] {
+		display: block;
 		width: 100%;
 	}
 	input[type="file"]::-webkit-file-upload-button {
