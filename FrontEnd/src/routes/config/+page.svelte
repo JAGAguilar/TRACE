@@ -11,17 +11,20 @@ let saveConfig = async (event) => {
     sessionStorage.setItem("backendUrl", backendUrl);
     await goto('/')
 }
-onMount(()=>{
-    fetch(`${backendUrl}:8000/ip`)
-        .then(res => {
-            if (!res.ok) throw new Error();
-            connected = true
-            currBackendIP = backendUrl
-        })
-        .catch(() => {
+onMount(async () => {
+    try {
+        const res = await fetch(`${backendUrl}:8000/ip`)
+        if (!res.ok) throw new Error();
+        connected = true
+        console.log(res)
+        let ip = await res.json()
+        console.log(ip)
+        currBackendIP = ip.ip
+    }
+        catch {
             connected = false
             currBackendIP = "Not Found"
-        });
+        }
 })
 </script>
 
