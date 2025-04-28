@@ -116,6 +116,47 @@
     }
   }
 
+  interface ImportedData {
+    name: string;
+    id: string;
+    files: any; // or more specific type if you know
+    IPList: any; // or more specific type
+    isLocked: boolean;
+    owner: string;
+  }
+
+  async function importProject(importedData: ImportedData) {
+    const payload = {
+                  name: importedData.name,
+                  owner: importedData.owner,
+                  dateRange: ["", ""],
+                  description: "",
+                  files: importedData.files,
+                  IPList: importedData.IPList,
+                  isLocked: importedData.isLocked,
+                  id: importedData.id
+                };
+
+                try {
+                  const res = await fetch("http://localhost:8000/project/create", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                  });
+
+                  const data = await res.json();
+                  if (res.ok) {
+                    projects.push(payload);
+                    showDialog = false;
+                    message = `${data.message}`;
+                  } else {
+                    message = `${data.detail || "Failed to create project."}`;
+                  }
+                } catch {
+                  message = "Failed to connect to server.";
+                }
+ }
+
   onMount(() => {
     loadProjects();
     loadRecentProjects();
@@ -162,10 +203,21 @@
 
           const reader = new FileReader();
           reader.onload = (e) => {
-            try {
-              const imported = JSON.parse(e.target?.result as string);
-              if (Array.isArray(imported)) {
-                projects = imported;
+          try {
+            const importedData = JSON.parse(e.target?.result as string);
+
+            const isValid = (typeof importedData.name === "string" &&
+                             typeof importedData.id === "string" &&
+                             typeof importedData.owner === "string" &&
+                             typeof importedData.isLocked === "boolean" &&
+                             Array.isArray(importedData.files) && importedData.files.every(file => typeof file === "string") &&
+                             Array.isArray(importedData.IPList) && importedData.IPList.every(ip => Array.isArray(ip) && ip.length === 2 && 
+                             typeof ip[0] === "string" && typeof ip[1] === "number")
+            )
+
+              if (isValid) {
+                importProject(importedData)
+
                 message = "Projects imported successfully.";
               } else {
                 message = "Invalid JSON format.";
