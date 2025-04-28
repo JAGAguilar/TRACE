@@ -10,7 +10,8 @@
         goto('./role-selector');
     }
     onMount(()=>{
-      let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+      let backendUrl = ""
+      backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
       buttonDisabled = true
       fetch(`${backendUrl}:8000/status`)
               .then(res => {
