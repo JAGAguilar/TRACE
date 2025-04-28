@@ -95,7 +95,7 @@
     }
 
     try {
-      await fetch(`${backendUrl}/project/${projectId}/access`, {
+      await fetch(`${backendUrl}:8000/project/${projectId}/access`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: user.id })
@@ -111,7 +111,7 @@
   async function loadRecentProjects() {
     if (!user?.id) return;
     try {
-      const res = await fetch(`${backendUrl}/project/recent?user_id=${user.id}`);
+      const res = await fetch(`${backendUrl}:8000/project/recent?user_id=${user.id}`);
       const data = await res.json();
       if (Array.isArray(data)) recentProjects = data;
     } catch (e) {
