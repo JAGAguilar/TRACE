@@ -1,101 +1,71 @@
 <script>
   import { goto } from '$app/navigation';
   import BackgroundLines from "$lib/components/BackgroundLines.svelte";
-  import { slide } from 'svelte/transition';
-  import { getApiBase, setServerMode } from '../config.js';
-  import { onMount } from 'svelte';
-
+  import {slide} from 'svelte/transition'
+  import {onMount} from "svelte";
+  import LoadingSpinner from "$lib/components/LoadingSpinner.svelte";
   let startClicked = false;
-  let serverMode = "local"; // default mode
-  let isIpMode = false;
-
-  onMount(() => {
-    const stored = localStorage.getItem("serverMode");
-    if (stored) {
-      serverMode = stored;
-      isIpMode = serverMode === 'ip';
-    }
-  });
-
+  let buttonDisabled = $state(true)
   function goToRoleSelector() {
-    goto('./role-selector');
+      goto('./role-selector');
   }
+  onMount(()=>{
+    let backendUrl = ""
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+    console.log(backendUrl)
+    buttonDisabled = true
+    fetch(`${backendUrl}:8000/status`)
+            .then(res => {
+              if (!res.ok) throw new Error();
 
-  function toggleMode() {
-    isIpMode = !isIpMode;
-    serverMode = isIpMode ? 'ip' : 'local';
-    setServerMode(serverMode);
-    localStorage.setItem("serverMode", serverMode);
-    console.log(`Server mode has been toggled to ${serverMode === 'ip' ? 'Server IP (10.1.0.10)' : 'Localhost (127.0.0.1)'}`);
-  }
+              buttonDisabled = false
+              sessionStorage.setItem("backendUrl", backendUrl);
+              currState = "Backend found. Ready to start TRACE"
+            })
+            .catch(() => {
+              currState = "Could not connect to localhost. Please go to settings and adjust backend IP address:";
+              sessionStorage.clear()
+            });
+  })
+  let currState = $state("Attempting connection to backend");
 </script>
 
 <style>
-  /* ===== Overall Page Layout ===== */
-  html, body {
-    height: 100%;
-    width: 100%;
+  /* Basic Reset + Global Font */
+  * {
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f0f1f1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Overall page container */
   .page {
     position: relative;
-    min-height: 100vh;
-    overflow: hidden;
+    height: 100vh;
     display: flex;
     flex-direction: column;
   }
 
-  .mode-button {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    padding: 0.6rem 1.2rem;
-    border: none;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: bold;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    transition: background-color 0.3s;
-    z-index: 10;
-  }
-
-  .mode-button.ip {
-    background-color: #4ea8b2; /* Blue for server IP mode */
-    color: white;
-  }
-
-  .mode-button.local {
-    background-color: #ccc; /* Grey for localhost mode */
-    color: #333;
-  }
-
-
-  /* ===== Top Navigation ===== */
+  /* Top Navigation Bar */
   .top-nav {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
     display: flex;
-    gap: 1rem;
-    font-size: 0.9rem;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 1rem 2rem;
+    background: transparent;
   }
 
   .top-nav a {
+    margin-left: 1.5rem;
     text-decoration: none;
     color: #333;
     font-weight: 500;
   }
 
-  .top-nav a:hover {
-    text-decoration: underline;
-  }
-
-  /* ===== Hero Section ===== */
+  /* Hero Section */
   .hero {
     flex: 1;
     position: relative;
@@ -105,6 +75,7 @@
     align-items: center;
     justify-content: center;
     text-align: center;
+    overflow: hidden;
   }
 
   .hero h1 {
@@ -121,9 +92,9 @@
     line-height: 1.5;
   }
 
-  .start-btn {
-    background-color: #4ea8b2;
-    color: white;
+  .hero button {
+    background-color: #4ea8b2; /* START button color */
+    color: #fff;
     border: none;
     padding: 0.8rem 1.5rem;
     border-radius: 4px;
@@ -131,33 +102,53 @@
     font-size: 1rem;
   }
 
-  .start-btn:hover {
+  .hero button:hover{
     background-color: #3b8991;
+  }
+   .loader {
+     border: 4px solid #f3f3f3;
+     border-top: 4px solid #4aa6b0;
+     border-radius: 50%;
+     width: 40px;
+     height: 40px;
+     animation: spin 1s linear infinite;
+     margin: 20px auto;
+   }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @media (prefers-color-scheme: dark){
+    .hero p, .top-nav a{
+      color: #bebebe;
+    }
   }
 </style>
 
 <div class="page">
   <BackgroundLines />
-
-  <!-- Floating Mode Button -->
-  <button class="mode-button {isIpMode ? 'ip' : 'local'}" on:click={toggleMode}>
-    {isIpMode ? 'Connected: Server IP' : 'Connected: Localhost'}
-  </button>
-
   <!-- Top Navigation -->
   <nav class="top-nav">
-    <a href="./">Dashboard</a>
-    <a href="./">Settings</a>
+    <a href="/config">Settings</a>
   </nav>
 
   <!-- Hero Section -->
-  <section class="hero" transition:slide={{ duration: 1500 }}>
+  <section class="hero" transition:slide={{duration:1500}}>
     <h1>Elevate Your Security Strategy with TRACE</h1>
     <p>
       A Cybersecurity Platform to Protect Your Digital Assets. Detect Vulnerabilities,
       Strengthen Defense, and Secure Your Network Seamlessly. Gain Real-Time Insights
       and Proactive Protection.
     </p>
-    <button class="start-btn" on:click={goToRoleSelector}>START</button>
+    <div class="button-container">
+      {#if buttonDisabled}
+        <p>{currState}</p>
+        <div class="loader">
+    </div>
+        {:else}
+    <button onclick={goToRoleSelector}>START</button>
+      {/if}
+    </div>
   </section>
 </div>

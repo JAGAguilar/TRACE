@@ -2,7 +2,8 @@
 	// @ts-nocheck
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
-	import { getApiBase } from "../../config.js"
+	import {page} from "$app/state";
+	import {onMount} from "svelte";
 
 	let config = {
 		TargetURL: "",
@@ -13,10 +14,11 @@
 		FilterContentLength: "",
 	};
 
+	let backendUrl
 	let fileName = "";
 	let startEnabled = false;
 	let errors = {};
-
+	const projectID = page.params.id
 	function validate() {
 		errors = {};
 		if (!config.TargetURL) errors.TargetURL = "Target URL is required.";
@@ -34,7 +36,9 @@
 		};
 		reader.readAsText(file);
 	}
-
+	onMount(()=>{
+		backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+	})
 	async function startBruteForce() {
 		validate();
 		if (!startEnabled) return;
@@ -42,21 +46,25 @@
 		const payload = {
 			TargetURL: config.TargetURL,
 			TopLevelDirectory: config.TopLevelDirectory,
-			HideStatusCode: config.HideStatusCode.split(",").map(x => x.trim()),
-			ShowOnlyStatusCode: config.ShowOnlyStatusCode.split(",").map(x => x.trim()),
+			HideStatusCode: config.HideStatusCode
+					? config.HideStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
+			ShowOnlyStatusCode: config.ShowOnlyStatusCode
+					? config.ShowOnlyStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
 			FilterContentLength: parseInt(config.FilterContentLength || "0"),
 			WordList: config.WordList
 		};
 
 		try {
-			const res = await fetch("/bruteForce", {
+			const res = await fetch(`${backendUrl}:8000/${projectID}/bruteForce`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)
 			});
 
 			if (!res.ok) throw new Error("Brute force scan failed");
-			goto("/tools/brute-forcer/run");
+			goto(`/project/${projectID}/tools/brute-forcer/run`);
 		} catch (err) {
 			console.error(err);
 		}
@@ -72,6 +80,8 @@
 		title="Enter the target URL to scan"
 		bind:value={config.TargetURL}
 		class:error={errors.TargetURL}
+		autocomplete="url"
+		name="targetURL"
 	/>
 	{#if errors.TargetURL}<span class="error-msg">{errors.TargetURL}</span>{/if}
 
@@ -83,6 +93,7 @@
 	/>
 	<input type="file" accept=".txt" on:change={handleFileUpload} title="Upload wordlist" />
 	{#if errors.WordList}<span class="error-msg">{errors.WordList}</span>{/if}
+
 
 	<input
 		type="text"
@@ -121,6 +132,19 @@
 		max-width: 700px;
 		margin: auto;
 	}
+
+	input[type="file"] {
+		width: 100%;
+		display: block;
+	}
+	input[type="file"]::-webkit-file-upload-button {
+		background: #90cdd2;
+		border: none;
+		padding: 0.75rem;
+		border-radius: 6px;
+		cursor: pointer;
+		font-weight: bold;
+	}
 	input[type="text"],
 	input[type="url"] {
 		padding: 0.5rem;
@@ -142,5 +166,12 @@
 		border-radius: 6px;
 		cursor: pointer;
 		font-weight: bold;
+	}
+	@media (prefers-color-scheme: dark) {
+		input[type="text"],
+		input[type="url"] {
+			background: #1f2937;
+			color: #bebebe;
+		}
 	}
 </style>

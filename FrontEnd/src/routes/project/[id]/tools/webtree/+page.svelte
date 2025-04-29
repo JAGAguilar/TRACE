@@ -2,7 +2,6 @@
   import { page } from '$app/stores';
   import { onMount } from 'svelte';
   import TreeGraph from '$lib/TreeGraph.svelte';
-  import { getApiBase } from '../../../../../config';
 
   let treeData = null;
   let loading = true;
@@ -11,8 +10,9 @@
   $: projectId = $page.url.searchParams.get('projectId');
 
   onMount(async () => {
+    let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
     try {
-      const res = await fetch(`http://${getApiBase()}/webtree/?projectId=${projectId}`);
+      const res = await fetch(`${backendUrl}:8000/webtree/?projectId=${projectId}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const result = await res.json();
 

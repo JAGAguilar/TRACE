@@ -5,34 +5,58 @@
     import ToolButton from "$lib/components/ToolButton.svelte";
     import ResultsTableAIGenerator from "$lib/components/ResultsTableAIGenerator.svelte";
     import { onMount, onDestroy } from "svelte";
-    import {getApiBase} from "../../../../../../config.js";
+import {goto} from "$app/navigation";
+import {page} from "$app/state";
   
     let credentials = $state([]);
     let startTime;
     let runningTime = $state(0);
     let usernamesCount = $state(0);
     let passwordsCount = $state(0);
-  
+    let projectId = page.params.id
     let intervalId;
-  
-    onMount(async () => {
-      startTime = performance.now();
-      fetchData();
-      intervalId = setInterval(fetchData, 1500);
-    });
-  
-    async function fetchData() {
-      try {
-        const res = await fetch(`${getApiBase()}/webscraper`);
-        const data = await res.json();
-        credentials = data.credentials;
+    let backendUrl
+    let progress = $state(0)
+    let noContent = $state(false)
+
+onMount(async () => {
+  startTime = performance.now();
+  backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+  intervalId = setInterval(async () => {
+    const response = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/status`);
+    if (response.status !== 200) {
+      clearInterval(intervalId)
+      await goto(`/project/${projectID}/tools/error?message=Internal+ai_Generator+Failure`);
+      throw Error(response.statusText);
+    }
+    runningTime = (performance.now() - startTime) / 1000;
+    const status = await response.json();
+    progress = status.progress;
+    if (status.status === "Failed") {
+      clearInterval(intervalId);
+      await goto(`/project/${projectID}/tools/error?message=Internal+ai+Generator+Failure`);
+    }
+    else if(status.status === "No running"){
+      let data = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/data`);
+      data = await data.json();
+      if(!data){
+        noContent = true
+      }
+      clearInterval(intervalId)
+    }
+    else {
+      if (status.status === "Complete" ) {
+        let data = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/data`);
+        data = await data.json();
+        console.log(data)
+        credentials = data;
         usernamesCount = credentials.length;
         passwordsCount = credentials.length;
-        runningTime = (performance.now() - startTime) / 1000;
-      } catch (err) {
-        console.error("Failed to fetch AI credentials:", err);
+        clearInterval(intervalId);
       }
     }
+  },1000)})
+
   
     onDestroy(() => {
       clearInterval(intervalId);
@@ -48,6 +72,7 @@
   </script>
   
   <h1 class="page-header">AI Generator</h1>
+<div class="page-wrapper">
   <ToolStatusHeader active={["Configuration", "Running", "Results"]} title="Results" />
   
   <div class="metrics">
@@ -64,9 +89,13 @@
       <div class="metric-value">{passwordsCount}</div>
     </div>
   </div>
-  
+  {#if noContent}
+    <div>No Content, Try Running This Tool Again</div>
+    {:else}
+  <div class="table-display-area">
   <ResultsTableAIGenerator {credentials} />
-  
+  </div>
+    {/if}
   <div class="footer-buttons">
     <div class="left">
       <ToolButton callback={regenerate} content="<b>Re-Generate</b>" />
@@ -75,15 +104,38 @@
       <ToolButton callback={saveWordlist} content="<b>Save Word List</b>" />
     </div>
   </div>
-  
+</div>
   <style>
+    .page-wrapper {
+      width: 90%;
+      max-height: 100vh;
+      margin-left: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: transparent;
+    }
+    .table-display-area{
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      overflow: scroll;
+      scrollbar-width: none;  /* Firefox */
+      -ms-overflow-style: none;
+      max-height: 50vh;
+    }
+    .table-display-area::-webkit-scrollbar {
+      display: none;  /* Chrome, Safari */
+    }
     .page-header {
       margin-left: 2.5vw;
     }
-    .metrics {
+    .metrics{
       display: flex;
+      width: 90%;
       justify-content: space-evenly;
-      margin: 1rem 0;
+      align-items: center;
+      margin-bottom: 10px;
     }
     .metric {
       text-align: center;

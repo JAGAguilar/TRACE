@@ -1,142 +1,306 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { goto } from '$app/navigation';
+	import { get } from 'svelte/store';
 
-  let formData = {
-    url: '',
-    port: '',
-    username: '',
-    password: '',
-    enumLevel: '',
-    timeout: '',
-    additional: '',
-    enumeration: true
-  };
+	let targetUrl = '';
+	let port = '';
+	let username = '';
+	let password = '';
+	let enumerationLevel = '';
+	let timeout = '';
+	let additionalParams = '';
+	let databaseEnumeration = false;
+	let errorMessage = '';
 
-  function handleSubmit() {
-    goto('/tools/sql-injection/running');
-  }
+	const { id: projectId } = get(page).params;
+
+	function validateInputs() {
+		return targetUrl && port && enumerationLevel && timeout !== null;
+	}
+
+	async function startScan() {
+		if (!validateInputs()) {
+			errorMessage = '❌ Please complete all required fields.';
+			return;
+		}
+		try {
+			const response = await fetch('http://localhost:8000/tools/sql-injection/start', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					projectId,
+					targetUrl,
+					port,
+					username, // can be blank
+					password, // can be blank
+					enumerationLevel,
+					timeout,
+					additionalParams,
+					databaseEnumeration
+				})
+			});
+			if (response.ok) {
+				localStorage.setItem('testingType', '114840');
+				goto(`/project/${projectId}/tools/sql-injection/running`);
+			} else {
+				errorMessage = 'Failed to start scan.';
+			}
+		} catch (error) {
+			errorMessage = 'An error occurred while starting the scan.';
+		}
+	}
 </script>
 
-  <!-- Main Content -->
-  <div class="sql">
-    <!-- Header -->
-    <header class="header">
-      <h1>SQL Injection</h1>
-    </header>
+<div class="page">
+	<div class="header">
+		<h1 class="title">SQL Injection</h1>
+		<div class="steps">
+			<div class="step active">Configuration</div>
+			<div class="line"></div>
+			<div class="step">Running</div>
+			<div class="line"></div>
+			<div class="step">Results</div>
+		</div>
+	</div>
 
-  <div class="space-y-5 max-w-lg">
-    <label class="flex items-center gap-2">
-      <input
-        type="checkbox"
-        bind:checked={formData.enumeration}
-        class="w-5 h-5 accent-blue-600"
-      />
-      <span class="text-md">Database Enumeration</span>
-    </label>
+	<div class="form-container">
+		<p class="section-title">Configuration</p>
 
-    <div>
-    <label for="url" class="block text-sm font-medium mb-1">Target URL *</label>
-    <input
-        id="url"
-        type="text"
-        bind:value={formData.url}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="https://example.com"
-    />
-    </div>
+		<div class="toggle-container">
+			<label class="switch">
+				<input type="checkbox" bind:checked={databaseEnumeration} />
+				<span class="slider round"></span>
+			</label>
+			<span class="toggle-label">Database Enumeration</span>
+		</div>
 
+		<div class="form-grid">
+			<div class="form-group">
+				<label for="targetUrl">Target URL <span class="required">*</span></label>
+				<input
+					id="targetUrl"
+					type="text"
+					placeholder="Enter Target URL"
+					bind:value={targetUrl}
+					class="input"
+				/>
+			</div>
 
-    <div>
-      <label class="block text-sm font-medium mb-1">Port</label>
-      <input
-        id="port"
-        type="text"
-        bind:value={formData.port}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder=""
-      />
-    </div>
+			<div class="form-group">
+				<label for="port">Port <span class="required">*</span></label>
+				<input id="port" type="text" placeholder="Enter Port" bind:value={port} class="input" />
+			</div>
 
-    <div>
-      <label class="block text-sm font-medium mb-1">Database Username</label>
-      <input
-        id= "username"
-        type="text"
-        bind:value={formData.username}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="username"
-      />
-    </div>
+			<div class="form-group">
+				<label for="username">Database Username</label>
+				<input id="username" type="text" placeholder="admin" bind:value={username} class="input" />
+			</div>
 
-    <div>
-      <label class="block text-sm font-medium mb-1">Database Password</label>
-      <input
-        id = "password"
-        type="password"
-        bind:value={formData.password}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="password"
-      />
-    </div>
+			<div class="form-group">
+				<label for="password">Database Password</label>
+				<input
+					id="password"
+					type="password"
+					placeholder="password"
+					bind:value={password}
+					class="input"
+				/>
+			</div>
 
-    <div>
-      <label class="block text-sm font-medium mb-1">Enumeration Level</label>
-      <input
-        id="enumlevel"
-        type="text"
-        bind:value={formData.enumLevel}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder=""
-      />
-    </div>
+			<div class="form-group">
+				<label for="enumerationLevel">Enumeration Level</label>
+				<input
+					id="enumerationLevel"
+					type="text"
+					placeholder="Basic"
+					bind:value={enumerationLevel}
+					class="input"
+				/>
+			</div>
 
-    <div>
-      <label class="block text-sm font-medium mb-1">Time Out</label>
-      <input
-        id="timeout"
-        type="text"
-        bind:value={formData.timeout}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder=""
-      />
-    </div>
+			<div class="form-group">
+				<label for="timeout">Time Out</label>
+				<input
+					id="timeout"
+					type="number"
+					placeholder="30 seconds"
+					bind:value={timeout}
+					class="input"
+				/>
+			</div>
 
-    <div>
-      <label class="block text-sm font-medium mb-1">Additional Parameters (if applicable)</label>
-      <input
-        id="additional"
-        type="text"
-        bind:value={formData.additional}
-        class="w-full p-2 border border-gray-300 rounded"
-        placeholder="NULL"
-      />
-    </div>
-  </div>
+			<div class="form-group">
+				<label for="additionalParams">Additional Parameters (if applicable)</label>
+				<input
+					id="additionalParams"
+					type="text"
+					placeholder="NULL"
+					bind:value={additionalParams}
+					class="input"
+				/>
+			</div>
+		</div>
 
-  <button
-    on:click={handleSubmit}
-    class="mt-6 px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-  >
-    Start
-  </button>
+		{#if errorMessage}
+			<p class="text-red-500 mt-4">{errorMessage}</p>
+		{/if}
+
+		<button
+			on:click={startScan}
+			class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 mt-6 rounded"
+		>
+			Start
+		</button>
+	</div>
 </div>
 
 <style>
-  input:focus {
-    margin: 2rem auto;
-    outline: none;
-    border-color: #fff;
-    box-shadow: 0 0 0 1px #fff;
-    background-color: #fff;
-    font-family: Arial, sans-serif;
-    color: #333;
-  }
+	.page {
+		display: flex;
+		flex-direction: column;
+		padding: 2rem;
+		min-height: 100vh;
+	}
 
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
-  }    
+	.header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
 
+	.title {
+		font-size: 2rem;
+		font-weight: bold;
+		color: white;
+	}
+
+	.steps {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.step {
+		padding: 0.5rem 1rem;
+		border-radius: 9999px;
+		background: #d1d5db;
+		font-weight: bold;
+		font-size: 0.9rem;
+	}
+
+	.step.active {
+		background: #3b82f6;
+		color: white;
+	}
+
+	.line {
+		height: 2px;
+		width: 40px;
+		background: #d1d5db;
+	}
+
+	.form-container {
+		margin-top: 3rem;
+		max-width: 600px;
+		width: 100%;
+		margin-left: auto;
+		margin-right: auto;
+		background: transparent;
+		padding: 2rem;
+		border-radius: 1rem;
+	}
+
+	.form-group {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 1.5rem;
+	}
+
+	label {
+		color: white;
+		font-weight: 600;
+		margin-bottom: 0.5rem;
+	}
+
+	.input {
+		border: 1px solid #ccc;
+		padding: 0.5rem;
+		border-radius: 0.375rem;
+		background: transparent;
+		color: white;
+	}
+
+	.input::placeholder {
+		color: #aaa;
+	}
+
+	.section-title {
+		font-weight: bold;
+		color: white;
+		margin-bottom: 1rem;
+		font-size: 1.25rem;
+	}
+
+	.required {
+		color: red;
+	}
+
+	.toggle-container {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 2rem;
+	}
+
+	.toggle-label {
+		font-weight: 600;
+		color: white;
+		line-height: 1;
+	}
+
+	.switch {
+		position: relative;
+		display: inline-block;
+		width: 40px;
+		height: 20px;
+	}
+
+	.switch input {
+		opacity: 0;
+		width: 0;
+		height: 0;
+	}
+
+	.slider {
+		position: absolute;
+		cursor: pointer;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background-color: #ccc;
+		transition: 0.4s;
+		border-radius: 34px;
+	}
+
+	.slider:before {
+		position: absolute;
+		content: '';
+		height: 16px;
+		width: 16px;
+		left: 2px;
+		bottom: 2px;
+		background-color: white;
+		transition: 0.4s;
+		border-radius: 50%;
+	}
+
+	input:checked + .slider {
+		background-color: #06b12b;
+	}
+
+	input:checked + .slider:before {
+		transform: translateX(20px);
+	}
 </style>

@@ -4,11 +4,11 @@
   let tables = [];
   let columnNames = {};
   let tableData = {};
-
+  let backendUrl
   // Fetch table names and columns from the backend
   async function fetchDatabaseInfo() {
     try {
-      const response = await fetch(`${getApiBase()}/enumerate-db`);
+      const response = await fetch(`${backendUrl}:8000/enumerate-db`);
       const data = await response.json();
       tables = data.tableNames;
       columnNames = data.columnNames;
@@ -19,7 +19,9 @@
   }
 
   onMount(() => {
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
     fetchDatabaseInfo();
+
   });
 </script>
 

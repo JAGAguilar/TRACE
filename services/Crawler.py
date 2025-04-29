@@ -19,7 +19,8 @@ class Crawler:
 		"CrawlDepth": 10,
 		"PageNumberLimit": int(20),
 		"UserAgent": "",
-		"RequestDelay": 1000
+		"RequestDelay": 1000,
+		"FilterRelative": True
 	}
 
 	def __init__(self, config=None, http_client=None, projectID = None,  stop_event = None, pause_event = None):
@@ -32,6 +33,7 @@ class Crawler:
 			return
 		for key in self.default_config.keys():
 			if key not in config:
+				print(key + " is not configured")
 				raise KeyError("Invalid config dictionary")
 		try:
 			self.config = {
@@ -40,6 +42,7 @@ class Crawler:
 				"PageNumberLimit": int(config["PageNumberLimit"]),
 				"UserAgent": config["UserAgent"],
 				"RequestDelay": float(config["RequestDelay"]),
+				"FilterRelative": config["FilterRelative"]
 			}
 		except ValueError as e:
 			raise ValueError(f"Invalid config values: {e}")
@@ -47,7 +50,7 @@ class Crawler:
 		# Store raw responses as {path:response}
 		self.op_results: Dict[str, Any] = {}
 		# Track visited URLs to prevent duplicate crawling
-		self.visited_urls = set()
+		self.visited_urls = list()
 		# Track how many pages have been crawled
 		self.page_count = int(0)
 		# Tree creator instance to handle the tree structure
@@ -57,6 +60,8 @@ class Crawler:
 		self.projectID = projectID
 		self.pause_event = pause_event
 		self.stop_event = stop_event
+		self.filter_relative = self.config['FilterRelative']
+		print(self.filter_relative)
 		if self.client is None:
 			raise ValueError("HTTPClient instance required")
 
@@ -68,7 +73,8 @@ class Crawler:
 		response = self.client.receive_response()
 		response_status = response.status_code
 		links = self.get_valid_links(response.body, curr_dir)
-
+		if len(links) == 0:
+			return
 		soupText = BeautifulSoup(response.body, "html.parser")
 		text = soupText.get_text()
 		try:
@@ -84,7 +90,7 @@ class Crawler:
 			"links_found": len(links),
 			"status_code": response_status
 		}
-		self.visited_urls.add(curr_dir)
+		self.visited_urls.append(curr_dir)
 		self.page_count = 1
 		self.process_response(response.body, parent_node, curr_dir, depth_count=0)
 
@@ -130,11 +136,9 @@ class Crawler:
 				"links_found": len(links),
 				"status_code": response_status
 			}
-			print(parent_node, node)
 			if parent_node is not None:
 				if node not in parent_node["children"]:
 					parent_node["children"].append(node)
-					print(parent_node)
 					parent = (
 					parent_node["url"], parent_node["ip"], parent_node['char_count'], parent_node['word_count'],
 					parent_node['links_found'], parent_node['status_code'])
@@ -156,7 +160,7 @@ class Crawler:
 			if req.status_code == 200:
 				print(f"Currently crawling: {curr_dir}")
 				self.op_results[curr_dir] = req.body
-				self.visited_urls.add(curr_dir)
+				self.visited_urls.append(curr_dir)
 				self.page_count += 1
 				if self.tree_creator.tree.root is not None:
 					self.update_crawler_data(self.tree_creator.get_tree_map(self.tree_creator.tree.root))
@@ -171,7 +175,8 @@ class Crawler:
 		soup = BeautifulSoup(response, 'html.parser')
 		links = [a.get('href') for a in soup.find_all('a', href=True)]
 		links = links[:self.MAX_LINKS_PER_PAGE]
-		links = [link for link in links if not link.startswith("#")]
+		if self.filter_relative:
+			links = [link for link in links if not link.startswith("#")]
 		valid_links = []
 		for link in links:
 			parsed = urlparse(link)
@@ -205,7 +210,7 @@ class Crawler:
 
 	def update_crawler_data(self, crawler_data):
 		# Update crawler data and links in real-time
-		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data)
+		create_or_update_and_link_crawler_results(project_id=self.projectID, results_id=str(uuid.uuid4()),crawl=crawler_data, crawler_links=self.visited_urls)
 		self.progress = round(self.page_count / self.config['PageNumberLimit'] * 100)
 		print(f"Updated crawler data:")
 

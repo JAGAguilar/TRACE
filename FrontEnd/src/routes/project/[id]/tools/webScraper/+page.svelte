@@ -1,11 +1,11 @@
 <script>
     import {onMount} from "svelte";
-    import {getApiBase} from "../../../../../config.js";
 
     let credentials = $state()
     onMount(async () => {
+        let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         try {
-            const response = await fetch(`${getApiBase()}/webscraper`);
+            const response = await fetch(`${backendUrl}:8000/webscraper`);
             const data = await response.json();
             if (data.error) {
                 console.error("Error:", data.error);

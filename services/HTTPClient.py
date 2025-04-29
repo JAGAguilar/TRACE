@@ -1,3 +1,6 @@
+import gzip
+from io import BytesIO
+
 import requests
 from typing import Any, Dict, Optional
 
@@ -109,9 +112,34 @@ class HTTPClient:
     def _send_http(self, request: HttpRequest) -> HttpResponse:
         try:
             if request.method.upper() == "GET":
-                response = requests.get(request.url, headers=request.headers, params=request.payload)
+                response = requests.get(request.url, headers=request.headers)
             else:
                 response = requests.request(request.method, request.url, headers=request.headers, json=request.payload)
-            return HttpResponse(response.status_code, response.text, dict(response.headers))
+
+            content_encoding = response.headers.get("Content-Encoding", "").lower()
+
+            raw_bytes = response.content
+
+            # Check for gzip
+            if content_encoding == "gzip" and raw_bytes[:2] == b'\x1f\x8b':
+                buf = BytesIO(raw_bytes)
+                with gzip.GzipFile(fileobj=buf) as gz:
+                    body_text = gz.read().decode("utf-8", errors="replace")
+            # Check for UTF-16 LE BOM
+            elif raw_bytes[:2] == b'\xff\xfe':
+                body_text = raw_bytes.decode("utf-16le", errors="replace")
+            # Check for UTF-16 BE BOM
+            elif raw_bytes[:2] == b'\xfe\xff':
+                body_text = raw_bytes.decode("utf-16be", errors="replace")
+            else:
+                # Default to UTF-8
+                if response.encoding is None:
+                    response.encoding = 'utf-8'
+                body_text = response.text
+            return HttpResponse(response.status_code, body_text, dict(response.headers))
+
         except Exception as e:
             raise RuntimeError(f"HTTP request failed: {e}")
+
+
+
