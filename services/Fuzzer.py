@@ -1,11 +1,13 @@
 import random
 import re
+import uuid
 from typing import Dict, Any
 import json
 import string
 
 from bs4 import BeautifulSoup
 
+from services.neo4j_service import create_or_update_and_link_fuzzer_results
 from services.utils import send_get_request, send_post_request, send_put_request
 
 # TODO: Create method to report back status.
@@ -22,7 +24,8 @@ class Fuzzer:
             "PageLimit": 100,
             "WordList": ["username", "password", "search", "admin"]
         }
-    def __init__(self, config=None):
+    def __init__(self, config=None, projectID = None,  stop_event = None, pause_event = None):
+        self.progress = 0
         if config is None:
             self.reset()
             return
@@ -52,6 +55,10 @@ class Fuzzer:
         self.visited_urls = set()
         #Track how many pages have been crawled
         self.page_count = int(0)
+        self.projectID = projectID
+        self.pause_event = pause_event
+        self.stop_event = stop_event
+        self.filtered_requests = 0
 
     def start(self):
         if self.config['HTTPMethod'] == "GET":
@@ -70,6 +77,9 @@ class Fuzzer:
 
 
     def fuzz(self, word, mode, fuzzed_string=None, json_string=None):
+        if self.stop_event.is_set():
+            return
+        self.pause_event.wait()
         curr_dir = self.config['TargetURL']+"/"+word+"/"+fuzzed_string
         # www.google.com/akjlsdhf www.google.com/search/alkdsjfh
         if mode == "GET":
@@ -80,11 +90,29 @@ class Fuzzer:
             response, status_code = send_put_request(curr_dir, 0, json_string, self.page_count, self.config['PageLimit'], "", self.config['Cookies'])
         else:
             raise TypeError("Invalid mode")
+        filtered = False
+        if str(status_code) in self.config['HideStatusCode']:
+            filtered = True
+
+        if self.config['ShowOnlyStatusCode'] and str(status_code) not in self.config['ShowOnlyStatusCode']:
+            filtered = True
+
         soupText = BeautifulSoup(response, "html.parser")
         text = soupText.get_text()
-        self.op_results[curr_dir] = response, status_code, len(re.sub(r"\s+", "", text)), len(re.findall(r'\b\w+\b', text))
+        if mode == "GET":
+            payload = curr_dir
+        else:
+            payload = word + ": " + fuzzed_string
+        node = {
+            "status": str(status_code),
+            "char": str(len(re.sub(r"\s+", "", text))),
+            "word_count": str(len(re.findall(r'\b\w+\b',text))),
+            "payload": payload,
+            "filtered": str(filtered)
+        }
+        self.op_results[curr_dir] = node
         self.visited_urls.add(curr_dir)
-        self.update_fuzzer_data(links=self.visited_urls, fuzzer_data=self.op_results)
+        self.update_fuzzer_data(fuzzer_data=self.op_results)
         self.page_count+=1
         if self.page_count >= self.config['PageLimit']:
             return
@@ -96,6 +124,8 @@ class Fuzzer:
             for word in self.config['WordList']:
                 if self.page_count >= self.config['PageLimit']:
                     return
+                if self.stop_event.is_set():
+                    return
                 fuzzed_string = self.generate_fuzzing_params()
                 self.fuzz(word, "GET" , fuzzed_string)
 
@@ -104,7 +134,8 @@ class Fuzzer:
             for word in self.config['WordList']:
                 if self.page_count >= self.config['PageLimit']:
                     return
-
+                if self.stop_event.is_set():
+                    return
                 fuzzed_string = self.generate_fuzzing_params()
                 json_string = json.dumps({word: fuzzed_string})
                 self.fuzz(word, "PUT", fuzzed_string, json_string)
@@ -115,7 +146,8 @@ class Fuzzer:
             for word in self.config['WordList']:
                 if self.page_count >= self.config['PageLimit']:  # Double check to prevent overflow
                     return
-
+                if self.stop_event.is_set():
+                    return
                 fuzzed_string = self.generate_fuzzing_params()
                 json_string = json.dumps({word: fuzzed_string})
                 self.fuzz(word, "POST", fuzzed_string, json_string)
@@ -133,11 +165,11 @@ class Fuzzer:
         self.visited_urls = set() #reset curr list of visited urls
         self.page_count = 0 #reset pages count
 
+    def update_fuzzer_data(self, fuzzer_data):
+        # Update crawler data and links in real-time
+        create_or_update_and_link_fuzzer_results(project_id=self.projectID, results_id=str(uuid.uuid4()),
+                                                  fuzz=fuzzer_data)
+        self.progress = round(self.page_count / self.config['PageLimit'] * 100)
 
-    def update_fuzzer_data(self, links, fuzzer_data):
-        from routers.api_endpoints import set_fuzzer_data, set_fuzzer_links
-        # Update fuzzer data and links in real-time
-        set_fuzzer_links(links)
-        set_fuzzer_data(fuzzer_data)
-        print(f"Updated fuzzer data for:")
-    
+    def getProgress(self):
+        return self.progress

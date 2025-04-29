@@ -2,10 +2,32 @@
     import { goto } from '$app/navigation';
     import BackgroundLines from "$lib/components/BackgroundLines.svelte";
     import {slide} from 'svelte/transition'
+    import {onMount} from "svelte";
+    import LoadingSpinner from "$lib/components/LoadingSpinner.svelte";
     let startClicked = false;
+    let buttonDisabled = $state(true)
     function goToRoleSelector() {
         goto('./role-selector');
     }
+    onMount(()=>{
+      let backendUrl = ""
+      backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+      console.log(backendUrl)
+      buttonDisabled = true
+      fetch(`${backendUrl}:8000/status`)
+              .then(res => {
+                if (!res.ok) throw new Error();
+
+                buttonDisabled = false
+                sessionStorage.setItem("backendUrl", backendUrl);
+                currState = "Backend found. Ready to start TRACE"
+              })
+              .catch(() => {
+                currState = "Could not connect to localhost. Please go to settings and adjust backend IP address:";
+                sessionStorage.clear()
+              });
+    })
+    let currState = $state("Attempting connection to backend");
   </script>
 
   <style>
@@ -17,12 +39,6 @@
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-    }
-
-    html, body {
-      height: 100%;
-      width: 100%;
-      background-color: #f0f1f1; /* Page background color */
     }
 
     /* Overall page container */
@@ -86,8 +102,27 @@
       font-size: 1rem;
     }
 
-    .hero button:hover {
+    .hero button:hover{
       background-color: #3b8991;
+    }
+     .loader {
+       border: 4px solid #f3f3f3;
+       border-top: 4px solid #4aa6b0;
+       border-radius: 50%;
+       width: 40px;
+       height: 40px;
+       animation: spin 1s linear infinite;
+       margin: 20px auto;
+     }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @media (prefers-color-scheme: dark){
+      .hero p, .top-nav a{
+        color: #bebebe;
+      }
     }
   </style>
 
@@ -95,8 +130,7 @@
     <BackgroundLines />
     <!-- Top Navigation -->
     <nav class="top-nav">
-      <a href="./">Dashboard</a>
-      <a href="./">Settings</a>
+      <a href="/config">Settings</a>
     </nav>
 
     <!-- Hero Section -->
@@ -107,6 +141,14 @@
         Strengthen Defense, and Secure Your Network Seamlessly. Gain Real-Time Insights
         and Proactive Protection.
       </p>
+      <div class="button-container">
+        {#if buttonDisabled}
+          <p>{currState}</p>
+          <div class="loader">
+      </div>
+          {:else}
       <button onclick={goToRoleSelector}>START</button>
+        {/if}
+      </div>
     </section>
   </div>

@@ -3,8 +3,7 @@
     import {goto} from "$app/navigation";
 
     let props = $props()
-    // let toolName = props.toolsName;
-    let toolName = "crawler"
+    let toolName = props.toolName;
     let projectID = props.projectID
     let color =  $state("#4aa6b0");
     let results = props.results;
@@ -14,9 +13,11 @@
     let toolStatus = $state("Loading");
     let intervalId;
     onMount(async () => {
+        let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         intervalId = setInterval(async () => {
-            const response = await fetch(`http://127.0.0.1:8000/${projectID}/${toolName}/status`);
+            const response = await fetch(`${backendUrl}:8000/${projectID}/${toolName}/status`);
             if (response.status !== 200) {
+                clearInterval(intervalId)
                 throw Error(response.statusText);
             }
             const status = await response.json();
@@ -26,17 +27,21 @@
                 color = "#fa2424"
                 clearInterval(intervalId);
             }else if( status.status === "No running"){
-                const response = await fetch(`http://127.0.0.1:8000/${projectID}/${toolName}/exists`);
+                const response = await fetch(`${backendUrl}:8000/${projectID}/${toolName}/exists`);
+                if(response.status !== 200){
+                    color = "#fa2424"
+                    clearInterval(intervalId)
+                }
                 const exists = await response.json()
                 if(exists.status === "No Content") {
                     color = "#52cecc"
                     toolStatus = "Ready To Run";
+                    clearInterval(intervalId);
                 }
                 else if(exists.status === "Complete"){
                     toolStatus = "Complete"
                     color = "#6fc287"
                 }
-                clearInterval(intervalId);
             }
             else {
                 if(progress!==0) {

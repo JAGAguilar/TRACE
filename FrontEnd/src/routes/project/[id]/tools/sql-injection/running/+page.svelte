@@ -1,82 +1,366 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  let progress = 0;
-  let scanResults = [];
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { get } from 'svelte/store';
 
-  async function fetchProgress() {
-    const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
-    const data = await res.json();
-    progress = data.progress;
-  }
+	const { id: projectId } = get(page).params;
 
-  async function fetchResults() {
-    const res = await fetch('http://localhost:8000/tools/sql-injection/results');
-    const data = await res.json();
-    scanResults = data.results;
-  }
+	interface ScanResult {
+		id: number;
+		parameter: string;
+		method: string;
+		type: string;
+		payload: string;
+		status: number;
+		length: number;
+		vulnerable: boolean;
+	}
 
-  onMount(() => {
-    const interval = setInterval(async () => {
-      await fetchProgress();
-      await fetchResults();
-      if (progress >= 100) clearInterval(interval);
-    }, 3000); // poll every 3 seconds
-  });
+	let progress = 0;
+	let scanCompleted = false;
+	let scanPaused = false;
+	let scanResults: ScanResult[] = [];
+	let interval: ReturnType<typeof setInterval> | null = null;
+	let testingType = 'Basic SQL Injection';
+
+	async function fetchProgress() {
+		const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
+		const data = await res.json();
+		progress = data.progress;
+	}
+
+	async function fetchResults() {
+		const res = await fetch('http://localhost:8000/tools/sql-injection/results');
+		const data = await res.json();
+		scanResults = data.results;
+	}
+
+	function startPolling() {
+		if (interval) clearInterval(interval);
+		interval = setInterval(async () => {
+			await fetchProgress();
+			await fetchResults();
+			if (progress >= 100) {
+				clearInterval(interval!);
+				scanCompleted = true;
+			}
+		}, 1000);
+	}
+
+	function togglePauseResume() {
+		if (scanPaused) {
+			startPolling();
+			scanPaused = false;
+		} else {
+			if (interval) clearInterval(interval);
+			scanPaused = true;
+		}
+	}
+
+	function stopScan() {
+		if (interval) clearInterval(interval);
+		scanPaused = false;
+		progress = 0;
+		scanResults = [];
+	}
+
+	function restartScan() {
+		scanCompleted = false;
+		scanPaused = false;
+		progress = 0;
+		scanResults = [];
+		startPolling();
+	}
+
+	onMount(() => {
+		startPolling();
+		// Load Testing Type from LocalStorage
+		const storedType = localStorage.getItem('testingType');
+		if (storedType) {
+			testingType = storedType;
+		}
+	});
 </script>
 
-<div class="flex flex-col p-8 gap-6">
-  <h1 class="text-2xl font-bold">SQL Injection</h1>
+<div class="page">
+	<!-- Header and Steps -->
+	<div class="header">
+		<h1 class="title">SQL Injection</h1>
 
-  <div class="w-full bg-gray-200 rounded-full h-3">
-    <div class="bg-blue-500 h-3 rounded-full" style="width: {progress}%"></div>
-  </div>
-  <p class="text-gray-600">{progress}% Scanning...</p>
+		<div class="steps">
+			<div class="step">Configuration</div>
+			<div class="line"></div>
+			<div class="step active">Running</div>
+			<div class="line"></div>
+			<div class="step">Results</div>
+		</div>
+	</div>
 
-  <div class="grid grid-cols-4 gap-4 text-center">
-    <div>
-      <p class="font-bold">Testing Type</p>
-      <p>114840</p> <!-- Static as per your example -->
-    </div>
-    <div>
-      <p class="font-bold">Processed Requests</p>
-      <p>{scanResults.length}</p>
-    </div>
-    <div>
-      <p class="font-bold">Effective Payloads</p>
-      <p>{scanResults.filter(r => r.vulnerable).length}</p>
-    </div>
-    <div>
-      <p class="font-bold">Response Time</p>
-      <p>~0.5s</p> <!-- Approximate or hardcoded for now -->
-    </div>
-  </div>
+	<!-- Subtext -->
+	<p class="sub-title">Running</p>
 
-  <table class="w-full mt-6 border">
-    <thead>
-      <tr class="bg-gray-100">
-        <th>#</th>
-        <th>Parameter</th>
-        <th>Method</th>
-        <th>Type</th>
-        <th>Payload</th>
-        <th>Status</th>
-        <th>Length</th>
-        <th>Vulnerable</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each scanResults as result}
-      <tr class="text-center border-t">
-        <td>{result.id}</td>
-        <td>{result.parameter}</td>
-        <td>{result.method}</td>
-        <td>{result.type}</td>
-        <td>{result.payload}</td>
-        <td>{result.status}</td>
-        <td>{result.length}</td>
-        <td>{result.vulnerable ? 'True' : 'False'}</td>
-      </tr>
-      {/each}
-    </tbody>
-  </table>
+	<!-- Progress Bar and Scan Text Section -->
+	<div class="progress-container">
+		<div class="scan-status">
+			{#if scanCompleted}
+				<div class="percentage">100%</div>
+				<div class="status-text">Complete</div>
+			{:else}
+				<div class="percentage">{progress}%</div>
+				<div class="status-text">Scanning...</div>
+			{/if}
+		</div>
+
+		<div class="progress-bar">
+			<div class="progress" style="width: {progress}%"></div>
+		</div>
+	</div>
+
+	<div class="metrics-grid">
+		<div class="metric">
+			<p class="metric-label">Testing Type</p>
+			<p class="metric-value">{testingType}</p>
+		</div>
+		<div class="metric">
+			<p class="metric-label">Processed Requests</p>
+			<p class="metric-value">{scanResults.length}</p>
+		</div>
+		<div class="metric">
+			<p class="metric-label">Effective Payloads</p>
+			<p class="metric-value">{scanResults.filter((r) => r.vulnerable).length}</p>
+		</div>
+		<div class="metric">
+			<p class="metric-label">Response Time</p>
+			<p class="metric-value">~0.5s</p>
+		</div>
+	</div>
+
+	<!-- Table -->
+	<div class="table-container">
+		<table class="w-full">
+			<thead>
+				<tr>
+					<th>#</th>
+					<th>Parameter</th>
+					<th>Method</th>
+					<th>Type</th>
+					<th>Payload</th>
+					<th>Status</th>
+					<th>Length</th>
+					<th>Vulnerable</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each scanResults as result}
+					<tr>
+						<td>{result.id}</td>
+						<td>{result.parameter}</td>
+						<td>{result.method}</td>
+						<td>{result.type}</td>
+						<td>{result.payload}</td>
+						<td>{result.status}</td>
+						<td>{result.length}</td>
+						<td>{result.vulnerable ? 'True' : 'False'}</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
+
+	<div class="buttons">
+		<button on:click={togglePauseResume} class="btn">
+			{scanPaused ? 'Resume' : 'Pause'}
+		</button>
+		<button on:click={stopScan} class="btn">Stop</button>
+		<button on:click={restartScan} class="btn">Restart</button>
+		<button class="btn secondary">Show Terminal</button>
+
+		{#if scanCompleted}
+			<button
+				on:click={() => goto(`/project/${projectId}/tools/sql-injection/results`)}
+				class="btn"
+			>
+				View Results
+			</button>
+		{/if}
+	</div>
 </div>
+
+<style>
+	.page {
+		display: flex;
+		flex-direction: column;
+		padding: 2rem;
+		min-height: 100vh;
+	}
+
+	.header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.title {
+		font-size: 2rem;
+		font-weight: bold;
+		color: white;
+	}
+
+	.steps {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.step {
+		padding: 0.5rem 1rem;
+		border-radius: 9999px;
+		background: #d1d5db;
+		font-weight: bold;
+		font-size: 0.9rem;
+	}
+
+	.step.active {
+		background: #3b82f6;
+		color: white;
+	}
+
+	.line {
+		height: 2px;
+		width: 40px;
+		background: #d1d5db;
+	}
+
+	.sub-title {
+		color: white;
+		font-weight: bold;
+		font-size: 1.2rem;
+		margin-top: 1rem;
+		margin-bottom: 5rem;
+	}
+
+	.progress-container {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		margin-bottom: 2rem;
+	}
+
+	.scan-status {
+		color: white;
+		font-weight: bold;
+		font-size: 1rem;
+		text-align: left;
+		width: 80%;
+	}
+
+	.progress-bar {
+		width: 80%;
+		height: 8px;
+		background: #d1d5db;
+		border-radius: 9999px;
+		overflow: hidden;
+		margin: 0 auto;
+	}
+
+	.progress {
+		height: 100%;
+		background: #3b82f6;
+		width: 0%;
+		transition: width 0.2s ease;
+	}
+
+	.metrics-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 1rem;
+		text-align: center;
+		margin: 2rem 0;
+	}
+
+	.metric-label {
+		color: #9ca3af;
+		font-weight: 600;
+		font-size: 0.9rem;
+	}
+
+	.metric-value {
+		color: white;
+		font-size: 1.5rem;
+		font-weight: bold;
+	}
+
+	.table-container {
+		overflow-x: auto;
+		background: white;
+		padding: 1rem;
+		border-radius: 0.75rem;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	th {
+		background: #3b82f6;
+		color: white;
+		text-align: left;
+		padding: 0.75rem;
+	}
+
+	td {
+		padding: 0.75rem;
+		border-top: 1px solid #d1d5db;
+		color: black;
+	}
+
+	tr:nth-child(even) {
+		background: #f9fafb;
+	}
+
+	.buttons {
+		display: flex;
+		justify-content: center;
+		gap: 1rem;
+		margin-top: 2rem;
+	}
+
+	.btn {
+		background: #3b82f6;
+		color: white;
+		padding: 0.5rem 1.5rem;
+		border-radius: 0.5rem;
+		font-weight: bold;
+		transition: background 0.3s;
+	}
+
+	.btn:hover {
+		background: #2563eb;
+	}
+
+	.btn.secondary {
+		background: #6b7280;
+	}
+
+	.btn.secondary:hover {
+		background: #4b5563;
+	}
+	.percentage {
+		font-size: 2rem;
+		font-weight: bold;
+		color: white;
+		text-align: left;
+		width: 100%;
+	}
+
+	.status-text {
+		font-size: 1rem;
+		color: white;
+		text-align: left;
+		width: 100%;
+	}
+</style>

@@ -2,7 +2,9 @@
     // @ts-nocheck
     
         import { goto } from "$app/navigation";
+        import { page } from "$app/state";
         import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
+    import {onMount} from "svelte";
     
         let wordlistConfig = { file: null };
         let usernameOptions = {
@@ -24,8 +26,8 @@
             plength: "",
             ulength: ""
         };
-    
-    
+        let credentialAmount = 12
+    let backendUrl
         function validate() {
             errors = {};
             if (!wordlistConfig.file)
@@ -34,22 +36,60 @@
                 errors.plength = "Invalid password length";
             if (usernameOptions.length < 5)
                 errors.ulength = "Invalid username length";
+            if (credentialAmount < 1)
+                errors.amount = "Credential amount must be at least 1.";
+
         }
-    
-        function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            fileName = file.name;
-            wordlistConfig.file = file;
-        }
-    
-        function submitWordlist() {
+    onMount(()=>{
+        backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+    })
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        fileName = file.name;
+        const reader = new FileReader();
+        reader.onload = () => {
+            wordlistConfig.file = reader.result.split(/\r?\n/).filter(Boolean);
             validate();
-            if (Object.keys(errors).length > 0) return;
-            console.log("Wordlist submitted:", wordlistConfig);
-            goto("/tools/wordlist/results");
+        };
+        reader.readAsText(file);
+    }
+    async function submitWordlist() {
+        validate();
+        if (Object.keys(errors).length > 0) return;
+
+        const projectID = page.params.id;
+
+        const payload = {
+            passchars: passwordOptions.characters,
+            userchars: usernameOptions.characters,
+            passnums: passwordOptions.numbers,
+            usernums: usernameOptions.numbers,
+            passsyms: passwordOptions.symbols,
+            usersyms: usernameOptions.symbols,
+            userlen: usernameOptions.length,
+            passle: passwordOptions.length,
+            credentialAmount: credentialAmount,
+            wordlist: wordlistConfig.file
+        };
+
+        try {
+            const response = await fetch(`${backendUrl}:8000/${projectID}/webscraper`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                console.error("Server error:", errorData.detail);
+                return;
+            }
+            await goto(`/project/${projectID}/tools/wordlist/results`);
+        } catch (error) {
+            console.error("Fetch error:", error);
         }
-    </script>
+    }
+</script>
     
     <div class="container">
         <form class="wordlist-form" on:submit|preventDefault={submitWordlist}>
@@ -101,7 +141,16 @@
                     <label for="password-length">Length</label>
                     <input type="number" bind:value={passwordOptions.length} class="input-field" min="1" />
                     {#if errors.plength}<span class="error-msg">{errors.plength}</span>{/if}
+                    <label for="password-length">Length</label>
+                    <input type="number" bind:value={passwordOptions.length} class="input-field" min="1" />
+                    {#if errors.plength}<span class="error-msg">{errors.plength}</span>{/if}
                 </div>
+                <div class="box" style="flex: 1;">
+                    <h4>Number of Credentials</h4>
+                    <input type="number" bind:value={credentialAmount} class="input-field" min="1" />
+                    {#if errors.amount}<span class="error-msg">{errors.amount}</span>{/if}
+                </div>
+
             </div>
         </form>
     
@@ -155,6 +204,11 @@
             flex: 1;
             padding: 20px;
         }
+
+        input[type="file"] {
+             display: block;
+             width: 100%;
+         }
     
         .box {
             background: white;
@@ -199,5 +253,25 @@
             border: 1px solid #ccc;
             border-radius: 4px;
             margin-top: 5px;
+        }
+        input[type="file"]::-webkit-file-upload-button {
+            background: #90cdd2;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        @media (prefers-color-scheme: dark) {
+            .input-field {
+                background: #1f2937;
+                color: #bebebe;
+            }
+            .box{
+                background: #1f2937;
+            }
+            .toggle{
+                background: #1a2024;
+            }
         }
     </style>

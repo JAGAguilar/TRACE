@@ -2,12 +2,20 @@
 	import {goto} from "$app/navigation";
 	import {page} from "$app/state";
 	import DashboardProgressBar from "$lib/components/DashboardProgressBar.svelte";
+	import ToolButton from "$lib/components/ToolButton.svelte";
+	import {onMount} from "svelte";
 	let props = $props()
 	let projectName = props.projectName;
 	let projectID = page.params.id;
+	let backendUrl
+
+	onMount(()=>{
+		backendUrl = backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+	})
 	let tools = $state([
 		{
 			name: "HTTP Tester",
+			pathName: "HTTP Tester",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -28,6 +36,7 @@
 		},
 		{
 			name: "Parameter Fuzzing",
+			pathName: "fuzzer",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -39,6 +48,7 @@
 		},
 		{
 			name: "Brute Force Tester",
+			pathName: "bruteForce",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -61,6 +71,7 @@
 		},
 		{
 			name: "Crawler",
+			pathName: "crawler",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
@@ -79,13 +90,15 @@
 	{#each tools as tool}
 		<div class="tool-row">
 			<div class="tool-name">{tool.name}</div>
-			<DashboardProgressBar tool={tool.name} projectID = {projectID} results={tool.results} callback={tool.callback} tooltip={tool.tooltip}></DashboardProgressBar>
+			<DashboardProgressBar tool={tool.name} projectID = {projectID} results={tool.results} callback={tool.callback} tooltip={tool.tooltip} toolName={tool.pathName}></DashboardProgressBar>
 
 		</div>
 	{/each}
 </div>
 
-<button class="stop-btn">Stop Project</button>
+<ToolButton callback={async ()=>{await fetch(`${backendUrl}:8000/${projectID}/bruteForce/stop`, {method: 'POST'});
+												await fetch(`${backendUrl}:8000/${projectID}/crawler/stop`, {method: 'POST'});
+												await fetch(`${backendUrl}:8000/${projectID}/fuzzer/stop`, {method: 'POST'})}} content="<b>Stop Project</b>"></ToolButton>
 
 <style>
 	.project-name {
@@ -130,6 +143,18 @@
 		cursor: pointer;
 		font-weight: bold;
 		color: #000;
+	}
+	@media (prefers-color-scheme: dark) {
+		.project-name{
+			color: #e5e7eb;
+		}
+		.tool-row{
+			background: #1f2937;
+		}
+		.stop-btn{
+			background: #273949;
+			color: #bebebe;
+		}
 	}
 </style>
 

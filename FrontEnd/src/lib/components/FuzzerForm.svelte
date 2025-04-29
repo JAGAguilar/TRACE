@@ -3,6 +3,8 @@
 
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
+import {page} from "$app/state";
+import {onMount} from "svelte";
     
 	let config = {
 		TargetURL: "",
@@ -18,7 +20,11 @@
 	let fileName = "";
 	let startEnabled = false;
 	let errors = {};
-
+	let backendUrl
+	const projectID = page.params.id
+onMount(()=>{
+	backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+})
 	function validate() {
 		errors = {};
 		if (!config.TargetURL) errors.TargetURL = "Target URL is required.";
@@ -45,22 +51,26 @@
 			TargetURL: config.TargetURL,
 			HTTPMethod: config.HTTPMethod,
 			Cookies: config.Cookies ? config.Cookies.split(";") : [],
-			HideStatusCode: config.HideStatusCode.split(",").map(x => x.trim()),
-			ShowOnlyStatusCode: config.ShowOnlyStatusCode.split(",").map(x => x.trim()),
+			HideStatusCode: config.HideStatusCode
+					? config.HideStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
+			ShowOnlyStatusCode: config.ShowOnlyStatusCode
+					? config.ShowOnlyStatusCode.split(",").map(x => x.trim()).filter(Boolean)
+					: [],
 			FilterContentLength: parseInt(config.FilterContentLength || "0"),
 			PageLimit: config.PageLimit,
 			WordList: config.WordList
 		};
 		sessionStorage.setItem("fuzzerPageLimit", config.PageLimit);
 		try {
-			const res = await fetch("http://127.0.0.1:8000/fuzzer", {
+			const res = await fetch(`${backendUrl}:8000/${projectID}/fuzzer`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)
 			});
 
 			if (!res.ok) throw new Error("Fuzzing failed");
-			goto("/tools/fuzzer/run");
+			goto(`/project/${projectID}/tools/fuzzer/run`);
 		} catch (err) {
 			console.error(err);
 		}
@@ -75,7 +85,8 @@
 		placeholder="Enter target URL"
 		title="Enter the target URL for fuzzing"
 		bind:value={config.TargetURL}
-		class:error={errors.TargetURL}
+		class:error={errors.TargetURL} autocomplete="url"
+		name="targetURL"
 	/>
 	{#if errors.TargetURL}<span class="error-msg">{errors.TargetURL}</span>{/if}
 
@@ -138,6 +149,18 @@
 		max-width: 700px;
 		margin: auto;
 	}
+	input[type="file"] {
+		display: block;
+		width: 100%;
+	}
+	input[type="file"]::-webkit-file-upload-button {
+		background: #90cdd2;
+		border: none;
+		padding: 0.75rem;
+		border-radius: 6px;
+		cursor: pointer;
+		font-weight: bold;
+	}
 	input[type="text"],
 	input[type="url"] {
 		padding: 0.5rem;
@@ -163,5 +186,12 @@
 		border-radius: 6px;
 		cursor: pointer;
 		font-weight: bold;
+	}
+	@media (prefers-color-scheme: dark) {
+		input[type="text"],
+		input[type="url"] {
+			background: #1f2937;
+			color: #bebebe;
+		}
 	}
 </style>

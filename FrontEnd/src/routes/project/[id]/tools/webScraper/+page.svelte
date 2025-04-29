@@ -2,8 +2,9 @@
     import {onMount} from "svelte";
     let credentials = $state()
     onMount(async () => {
+        let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         try {
-            const response = await fetch("http://127.0.0.1:8000/webscraper");
+            const response = await fetch(`${backendUrl}:8000/webscraper`);
             const data = await response.json();
             if (data.error) {
                 console.error("Error:", data.error);

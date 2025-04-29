@@ -2,12 +2,16 @@
   import { goto } from '$app/navigation';
   import { currentUser } from '$lib/stores/user';
   import {fade} from 'svelte/transition'
+  import {onMount} from "svelte";
   let initials = '';
-
+let backendUrl
+  onMount(()=>{
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+  })
   async function selectRole(role: string) {
     if (!initials.trim()) return;
 
-    const response = await fetch('http://localhost:8000/user/identify', {
+    const response = await fetch(`${backendUrl}:8000/user/identify`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -52,12 +56,6 @@
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  html, body {
-    height: 100%;
-    width: 100%;
-    background-color: #f0f1f1; /* Page background color */
   }
 
   .selector-container {
@@ -106,5 +104,10 @@
 
   button:hover {
     background-color: #3b8991;
+  }
+  @media (prefers-color-scheme: dark){
+    input{
+      background: #bebebe;
+    }
   }
 </style>

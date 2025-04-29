@@ -17,7 +17,7 @@
   let proxy: string = "";
   let hideStatusCodes: string = "";      // Comma-separated list (e.g., "404,500")
   let showOnlyStatusCodes: string = "";    // Comma-separated list (e.g., "200")
-  
+  let backendUrl
   async function sendRequest() {
     console.log("=== Sending HTTP Request ===");
     console.log("URL:", url);
@@ -76,7 +76,10 @@
           .map(code => parseInt(code.trim()))
           .filter(code => !isNaN(code))
       : [];
-    
+
+    onMount(()=>{
+      backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+    })
     const requestData = {
       url,
       method: HTTPMethod,
@@ -91,7 +94,7 @@
     
     try {
       console.log("Sending HTTP request to http://localhost:8000/tools/send");
-      const res = await fetch("http://localhost:8000/tools/send", {
+      const res = await fetch(`${backendUrl}:8000/tools/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestData)
@@ -225,11 +228,6 @@
 </div>
 
 <style>
-  :global(body) {
-    background: white;
-    margin: 0;
-    font-family: sans-serif;
-  }
   
   /* Centered page container */
   .page-container {
@@ -297,5 +295,14 @@
   .action-btn:hover {
     background: #4aa6b0;
     transform: scale(1.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    .httprequest-container{
+      background: #1f2937;
+      color: #e5e7eb;
+    }
+    label{
+      color: #e5e7eb;
+    }
   }
 </style>

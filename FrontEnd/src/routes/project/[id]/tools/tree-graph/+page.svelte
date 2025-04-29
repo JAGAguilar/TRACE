@@ -55,7 +55,7 @@
     let isDragging = false;
     let startX, startY;
     let startScrollLeft, startScrollTop;
-
+    let noContent = $state(false)
     function handleMouseDown(event) {
         // Only drag with primary mouse button (usually left)
         if (event.button !== 0) return;
@@ -105,6 +105,7 @@
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
+        let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         if (displayZoneElement) {
             displayZoneElement.style.cursor = 'grab';
             displayZoneElement.addEventListener('mousedown', handleMouseDown);
@@ -114,18 +115,23 @@
             displayZoneElement.addEventListener('wheel', handleWheelZoom, { passive: false });
         }
         intervalId = setInterval(async () => {
-            const response = await fetch(`http://127.0.0.1:8000/${projectID}/${chosenTool}/status`);
+            const response = await fetch(`${backendUrl}:8000/${projectID}/${chosenTool}/status`);
             if (response.status !== 200) {
                 throw Error(response.statusText);
             }
             const status = await response.json();
             progress = status.progress;
+            if(status.status === "No running"){
+                clearInterval(intervalId);
+
+                noContent = true
+            }
             if (status.status === "Failed") {
                 clearInterval(intervalId);
                 await goto(`/project/${projectID}/tools/error?message=Internal+${chosenTool}+Failure`);
             } else {
                 if(progress!==0) {
-                    let data = await fetch(`http://127.0.0.1:8000/${projectID}/${chosenTool}/data`);
+                    let data = await fetch(`${backendUrl}:8000/${projectID}/${chosenTool}/data`);
                     data = await data.json();
                     networkMap = data;
                     if (status.status === "Complete") {
@@ -197,6 +203,7 @@
     {#if treeMode}
 
         <h1 class="page-header">Tree graph</h1>
+        {#if !noContent}
         <div class="display-zone" bind:this={displayZoneElement}>
             {#if !networkMap || networkMap.length === 0}
                 <LoadingSpinner></LoadingSpinner>
@@ -206,16 +213,10 @@
                     {/key}
                 {/if}
         </div>
-        <div>progress {progress}%</div>
-    {:else}
-        <h1 class="page-header"> List View</h1>
-        <div class="display-zone" bind:this={displayZoneElement}>
-            {#if !networkMap || networkMap.length === 0}
-                <LoadingSpinner></LoadingSpinner>
             {:else}
-        <SiteMapList networkMap ={networkMap}></SiteMapList>
-                {/if}
-        </div>
+            <h1>No Content To Display</h1>
+            {/if}
+        <div>progress {progress}%</div>
     {/if}
     {#if treeMode}
     <ToolButton callback={()=>{zoomOut()}}
@@ -226,8 +227,6 @@
     </ToolButton>
     <ToolButton callback={()=>{resetZoom()}} content={"Reset Zoom"}></ToolButton>
         {/if}
-    <ToolButton callback={generateWordlist} content="<b> Wordlist</b>"></ToolButton>
-    <ToolButton callback={()=>{treeMode = !treeMode}} content="<b>Switch View</b>"></ToolButton>
 </div>
 <style>
     .page-header {

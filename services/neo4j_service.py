@@ -1,6 +1,6 @@
 from neo4j import GraphDatabase
 from pydantic import BaseModel
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, Dict
 from datetime import date
 import json
 # Config (replace if you're using env variables or a config file)
@@ -27,7 +27,7 @@ class ProjectManager(BaseModel):
 
 class BruteForceResults(BaseModel):
     id: str
-    bruteForceResults: list
+    bruteForceResults: Dict[str, Dict[str, str]]
 
 class CrawlerResults(BaseModel):
     id: str
@@ -35,7 +35,11 @@ class CrawlerResults(BaseModel):
 
 class FuzzerResults(BaseModel):
     id: str
-    fuzzerResults: list
+    fuzzerResults: Dict[str, Dict[str, str]]
+
+class Credentials(BaseModel):
+    id: str
+    credentials: list
 
 # def get_results_by_project_id(project_id: str) -> results:
 #     with driver.session() as session:
@@ -123,36 +127,91 @@ def get_crawler_results_by_project_id(project_id: str) -> CrawlerResults:
             raise json.JSONDecodeError(f"Failed to parse stored crawler results for project {project_id}.", e.doc,
                                        e.pos) from e
 
+def get_credentials_by_project_id(project_id: str) -> Credentials:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.credentials IS NOT NULL
+            RETURN r.credentials AS credentials
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
+
+        record = result.single()
+        if not record or not record["credentials"]:
+            raise ResultsNotFoundError(f"No credentials results found for project ID: {project_id}")
+
+        try:
+            # Parse the JSON string before returning
+            parsed_results = json.loads(record["credentials"])
+            return parsed_results
+        except json.JSONDecodeError as e:
+            # Handle cases where the stored string is not valid JSON
+            print(f"Error decoding JSON for project {project_id}: {e}")  # Log the error
+            raise json.JSONDecodeError(f"Failed to parse stored credentials for project {project_id}.", e.doc,
+                                       e.pos) from e
+
+
+def get_crawler_links_by_project_id(project_id: str) -> CrawlerResults:
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.crawlerLinks IS NOT NULL
+            RETURN r.crawlerLinks AS crawlerLinks
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
+
+        record = result.single()
+        if not record or not record["crawlerLinks"]:
+            raise ResultsNotFoundError(f"No crawler links found for project ID: {project_id}")
+
+        try:
+            # Parse the JSON string before returning
+            parsed_results = json.loads(record["crawlerLinks"])
+            return parsed_results
+        except json.JSONDecodeError as e:
+            # Handle cases where the stored string is not valid JSON
+            print(f"Error decoding JSON for project {project_id}: {e}")  # Log the error
+            raise json.JSONDecodeError(f"Failed to parse stored crawler links for project {project_id}.", e.doc,
+                                       e.pos) from e
+
 import json
-def create_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
+def create_or_update_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
     with driver.session() as session:
         session.run("""
-            MATCH (p:Project {id: $project_id})
-            CREATE (r:Results {
-                id: $results_id,
-                fuzzerResults: $fuzz,
-                timestamp: datetime()
-            })
-            MERGE (p)-[:HAS_RESULTS]->(r)
-        """, project_id=project_id,
-             results_id=results_id,
-             fuzz=json.dumps(fuzz))
+               MATCH (p:Project {id: $project_id})
+               MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+               ON CREATE SET
+                   res.id = $results_id,
+                   res.fuzzerResults = $fuzzerResults,
+                   res.timestamp = datetime()
+               ON MATCH SET
+                   res.fuzzerResults = $fuzzerResults,
+                   res.timestamp = datetime()
+               RETURN res
+           """, project_id=project_id,
+                    results_id=results_id,
+                    fuzzerResults=json.dumps(fuzz))
 
-def create_and_link_brute_force_results(project_id: str, results_id: str, brute: list):
+def create_or_update_and_link_brute_force_results(project_id: str, results_id: str, brute: list):
     with driver.session() as session:
         session.run("""
-            MATCH (p:Project {id: $project_id})
-            CREATE (r:Results {
-                id: $results_id,
-                bruteForceResults: $brute,
-                timestamp: datetime()
-            })
-            MERGE (p)-[:HAS_RESULTS]->(r)
-        """, project_id=project_id,
-             results_id=results_id,
-             brute=json.dumps(brute))
+               MATCH (p:Project {id: $project_id})
+               MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+               ON CREATE SET
+                   res.id = $results_id,
+                   res.bruteForceResults = $brute,
+                   res.timestamp = datetime()
+               ON MATCH SET
+                   res.bruteForceResults = $brute,
+                   res.timestamp = datetime()
+               RETURN res
+           """, project_id=project_id,
+                    results_id=results_id,
+                    brute=json.dumps(brute) )
 
-def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list):
+def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list, crawler_links: list):
     with driver.session() as session:
         session.run("""
             MATCH (p:Project {id: $project_id})
@@ -160,15 +219,34 @@ def create_or_update_and_link_crawler_results(project_id: str, results_id: str, 
             ON CREATE SET
                 res.id = $results_id,
                 res.crawlerResults = $crawl,
+                res.crawlerLinks = $crawler_links,
                 res.timestamp = datetime()
             ON MATCH SET
                 res.crawlerResults = $crawl,
+                res.crawlerLinks = $crawler_links,
                 res.timestamp = datetime()
             RETURN res
         """, project_id=project_id,
              results_id=results_id,
-             crawl=json.dumps(crawl))
+             crawl=json.dumps(crawl),
+                    crawler_links=json.dumps(crawler_links),)
 
+def create_or_update_and_link_credentials(project_id: str, results_id: str, credentials:list):
+    with driver.session() as session:
+        session.run("""
+            MATCH (p:Project {id: $project_id})
+            MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+            ON CREATE SET
+                res.id = $results_id,
+                res.credentials = $credentials,
+                res.timestamp = datetime()
+            ON MATCH SET
+                res.credentials = $credentials,
+                res.timestamp = datetime()
+            RETURN res
+        """, project_id=project_id,
+             results_id=results_id,
+             credentials=json.dumps(credentials))
 
     
 def get_all_projects():

@@ -4,6 +4,7 @@ from typing import List
 from services.SQLInjection import SQLInjection
 from services.SQLInjectionScan import SQLInjectionScan
 import time
+import requests
 
 router = APIRouter()
 
@@ -12,6 +13,7 @@ progress = 0
 results = []
 
 class StartScanRequest(BaseModel):
+    projectId: str
     targetUrl: str
     port: str
     username: str
@@ -28,31 +30,45 @@ async def start_scan(scan_data: StartScanRequest, background_tasks: BackgroundTa
     results = []
     sql_service.reset_service()
 
-    background_tasks.add_task(run_scan_simulation)
+    await run_scan(scan_data)  # ✅ call your real scanning function immediately
     return {"message": "Scan started"}
 
-async def run_scan_simulation():
+async def run_scan(scan_data: StartScanRequest):
     global progress, results
-    fake_payloads = sql_service.get_predefined_queries()
-    
-    for i, payload in enumerate(fake_payloads):
-        sql_service.store_request(payload)
-        is_vulnerable = SQLInjectionScan.scan_input_sql_injection(payload)
-        sql_service.store_response(i+1, "Vulnerable" if is_vulnerable else "Safe")
-        
-        results.append({
-            "id": i + 1,
-            "parameter": f"param_{i}",
-            "method": "GET",
-            "type": "1 W",
-            "payload": payload,
-            "status": 200,
-            "length": 0.5 + i * 0.01,
-            "vulnerable": is_vulnerable
-        })
-        
-        progress = int(((i + 1) / len(fake_payloads)) * 100)
-        time.sleep(2)  # simulate scanning delay
+
+    target_url = scan_data.targetUrl
+    timeout = scan_data.timeout
+    payloads = SQLInjectionScan.ADVANCED_SQL_PAYLOADS if scan_data.databaseEnumeration else SQLInjectionScan.SQL_PAYLOADS
+
+    total_payloads = len(payloads)
+
+    for i, payload in enumerate(payloads):
+        full_url = f"{target_url}{payload}"  # target URL plus payload
+        try:
+            response = requests.get(full_url, timeout=timeout)
+
+            is_vulnerable = SQLInjectionScan.scan_input_sql_injection(response.text)
+
+            sql_service.store_request(payload)
+            sql_service.store_response(i + 1, "Vulnerable" if is_vulnerable else "Safe")
+
+            results.append({
+                "id": i + 1,
+                "parameter": f"payload_{i}",
+                "method": "GET",
+                "type": "1 W",
+                "payload": payload,
+                "status": response.status_code,
+                "length": round(len(response.text) / 1000, 3),
+                "vulnerable": is_vulnerable
+            })
+
+            progress = int(((i + 1) / total_payloads) * 100)
+            time.sleep(1)
+
+        except Exception as e:
+            print(f"Error scanning {full_url}: {e}")
+            continue
 
 @router.get("/progress")
 async def get_progress():

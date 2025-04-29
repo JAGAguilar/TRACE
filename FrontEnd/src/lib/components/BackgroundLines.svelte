@@ -62,9 +62,9 @@
         transition: stroke-dashoffset 0.8s cubic-bezier(0.6, 0, 0.4, 1);
         /* stroke-dasharray and initial stroke-dashoffset are set by JS */
     }
-
-    /* Retracted state only for path */
-    .retracted svg path {
-        stroke-dashoffset: var(--path-length);
+    @media (prefers-color-scheme: dark){
+        .background-svg-container svg path{
+            stroke: #7bdcdc;
+        }
     }
 </style>
