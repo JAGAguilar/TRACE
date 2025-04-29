@@ -3,7 +3,10 @@ export const load = async ({ params, fetch, url }) => {
     const projectId = params.id;
     const requesterId = url.searchParams.get("requester_id") || "";
     const initials = url.searchParams.get("initials") || "";
-    let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+    let backendUrl = "http://localhost";
+    if (typeof window !== "undefined") {
+        backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+    }
     try {
         const res = await fetch(`${backendUrl}:8000/project/${projectId}?requester_id=${requesterId}`);
 
