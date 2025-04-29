@@ -2,7 +2,6 @@
 import {onMount} from "svelte";
 import {goto} from "$app/navigation";
 let backendUrl = $state()
-backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
 let currBackendIP = $state()
 let connected = $state(false)
 let saveConfig = async (event) => {
@@ -13,6 +12,7 @@ let saveConfig = async (event) => {
 }
 onMount(async () => {
     try {
+        backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         const res = await fetch(`${backendUrl}:8000/ip`)
         if (!res.ok) throw new Error();
         connected = true
