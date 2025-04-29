@@ -2,4 +2,4 @@
 Trace_analyst_Log.txt
 Trace_analyst_Log2.txt
 venv/
---pycache--
+__pycache__
