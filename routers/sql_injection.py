@@ -4,6 +4,7 @@ from typing import List
 from services.SQLInjection import SQLInjection
 from services.SQLInjectionScan import SQLInjectionScan
 import time
+import requests
 
 router = APIRouter()
 
@@ -29,10 +30,8 @@ async def start_scan(scan_data: StartScanRequest, background_tasks: BackgroundTa
     results = []
     sql_service.reset_service()
 
-    await run_scan(scan_data)
+    await run_scan(scan_data)  # ✅ call your real scanning function immediately
     return {"message": "Scan started"}
-
-import requests
 
 async def run_scan(scan_data: StartScanRequest):
     global progress, results
@@ -44,7 +43,7 @@ async def run_scan(scan_data: StartScanRequest):
     total_payloads = len(payloads)
 
     for i, payload in enumerate(payloads):
-        full_url = f"{target_url}{payload}"
+        full_url = f"{target_url}{payload}"  # target URL plus payload
         try:
             response = requests.get(full_url, timeout=timeout)
 
