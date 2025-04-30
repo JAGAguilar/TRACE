@@ -12,7 +12,7 @@
 
     <div class="message-container">
         {#if page.status === 404}
-            <p class="error-message">The page you’re looking for doesn’t exist.</p>
+            <p class="error-message">The page you’re looking for does not exist.</p>
         {:else}
             <p class="error-message">{page.error?.message ?? 'An unexpected error occurred.'}</p>
         {/if}
