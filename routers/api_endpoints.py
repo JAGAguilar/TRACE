@@ -446,6 +446,7 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
             scraper.generate_csv(csv_path)
             nlp_subroutine(csv_path)
             generator = CredentialGeneratorMDP(csv_path, wordlist_path, options.model_dump())
+            generator.progress = 40
             credentials = generator.generate_credentials(options.credentialAmount)
             create_or_update_and_link_credentials(project_id=projectID, results_id=str(uuid.uuid4()), credentials=credentials)
             end_log()
@@ -469,7 +470,7 @@ def get_ai_generator_status(projectID: str):
         else:
             return {"status": "No running", "progress": 0}
     else:
-        return {"status": "Running", "progress": 0}
+        return {"status": "Running", "progress": 20}
 
 @router.get("/{projectID}/aiGenerator/data")
 def get_crawler_data(projectID: str):
