@@ -36,3 +36,10 @@
  test | running Crawler | START:2025-04-17 01:03:52 | END   | 2025-04-17 01:03:58.681861
  test | running Crawler | START:2025-04-17 01:05:07 | END   | 2025-04-17 01:05:14.168180
  test | running Crawler | START:2025-04-17 01:07:15 | END   | 2025-04-17 01:07:21.795519
+ test | running fuzzer | START:2025-04-29 21:19:06
+ test | fuzzer failed: 'str' object has no attribute 'status_code' | START:2025-04-29 21:19:09
+ test | running fuzzer | START:2025-04-29 21:20:46
+ test | fuzzer failed: create_or_update_and_link_fuzzer_results() missing 1 required positional argument: 'fuzz_links' | START:2025-04-29 21:21:10
+ test | running fuzzer | START:2025-04-29 21:24:24 | END   | 2025-04-29 21:24:36.415744
+ test | running brute force | START:2025-04-29 21:25:23 | END   | 2025-04-29 21:25:37.874824
+ test | generating wordlist of usernames and passwords | START:2025-04-29 21:25:54 | END   | 2025-04-29 21:27:02.276174

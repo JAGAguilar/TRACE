@@ -176,25 +176,75 @@ def get_crawler_links_by_project_id(project_id: str) -> CrawlerResults:
             raise json.JSONDecodeError(f"Failed to parse stored crawler links for project {project_id}.", e.doc,
                                        e.pos) from e
 
-import json
-def create_or_update_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list):
+def get_brute_force_links_by_project_id(project_id: str):
     with driver.session() as session:
-        session.run("""
-               MATCH (p:Project {id: $project_id})
-               MERGE (p)-[r:HAS_RESULTS]->(res:Results)
-               ON CREATE SET
-                   res.id = $results_id,
-                   res.fuzzerResults = $fuzzerResults,
-                   res.timestamp = datetime()
-               ON MATCH SET
-                   res.fuzzerResults = $fuzzerResults,
-                   res.timestamp = datetime()
-               RETURN res
-           """, project_id=project_id,
-                    results_id=results_id,
-                    fuzzerResults=json.dumps(fuzz))
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.bruteForceLinks IS NOT NULL
+            RETURN r.bruteForceLinks AS bruteForceLinks
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
 
-def create_or_update_and_link_brute_force_results(project_id: str, results_id: str, brute: list):
+        record = result.single()
+        if not record or not record["bruteForceLinks"]:
+            raise ResultsNotFoundError(f"No crawler links found for project ID: {project_id}")
+
+        try:
+            # Parse the JSON string before returning
+            parsed_results = json.loads(record["bruteForceLinks"])
+            return parsed_results
+        except json.JSONDecodeError as e:
+            # Handle cases where the stored string is not valid JSON
+            print(f"Error decoding JSON for project {project_id}: {e}")  # Log the error
+            raise json.JSONDecodeError(f"Failed to parse stored bruteforcer links for project {project_id}.", e.doc,
+                                       e.pos) from e
+
+def get_fuzzer_links_by_project_id(project_id: str):
+    with driver.session() as session:
+        result = session.run("""
+            MATCH (p:Project {id: $project_id})-[:HAS_RESULTS]->(r:Results)
+            WHERE r.fuzzerLinks IS NOT NULL
+            RETURN r.fuzzerLinks AS fuzzerLinks
+            ORDER BY r.timestamp DESC
+            LIMIT 1
+        """, project_id=project_id)
+
+        record = result.single()
+        if not record or not record["fuzzerLinks"]:
+            raise ResultsNotFoundError(f"No crawler links found for project ID: {project_id}")
+
+        try:
+            # Parse the JSON string before returning
+            parsed_results = json.loads(record["fuzzerLinks"])
+            return parsed_results
+        except json.JSONDecodeError as e:
+            # Handle cases where the stored string is not valid JSON
+            print(f"Error decoding JSON for project {project_id}: {e}")  # Log the error
+            raise json.JSONDecodeError(f"Failed to parse stored fuzzer links for project {project_id}.", e.doc,
+                                       e.pos) from e
+
+import json
+def create_or_update_and_link_fuzzer_results(project_id: str, results_id: str, fuzz: list, fuzz_links: list):
+    with driver.session() as session:
+        session.run("""
+               MATCH (p:Project {id: $project_id})
+               MERGE (p)-[r:HAS_RESULTS]->(res:Results)
+               ON CREATE SET
+                   res.id = $results_id,
+                   res.fuzzerResults = $fuzzerResults,
+                   res.fuzzerLinks = $fuzzerLinks,
+                   res.timestamp = datetime()
+               ON MATCH SET
+                   res.fuzzerResults = $fuzzerResults,
+                   res.fuzzerLinks = $fuzzerLinks,
+                   res.timestamp = datetime()
+               RETURN res
+           """, project_id=project_id,
+                    results_id=results_id,
+                    fuzzerResults=json.dumps(fuzz), fuzzerLinks=json.dumps(fuzz_links))
+
+def create_or_update_and_link_brute_force_results(project_id: str, results_id: str, brute: list, bruteForce_links:list):
     with driver.session() as session:
         session.run("""
                MATCH (p:Project {id: $project_id})
@@ -202,14 +252,16 @@ def create_or_update_and_link_brute_force_results(project_id: str, results_id: s
                ON CREATE SET
                    res.id = $results_id,
                    res.bruteForceResults = $brute,
+                   res.bruteForceLinks = $bruteForce_links,
                    res.timestamp = datetime()
                ON MATCH SET
                    res.bruteForceResults = $brute,
+                   res.bruteForceLinks = $bruteForce_links,
                    res.timestamp = datetime()
                RETURN res
            """, project_id=project_id,
                     results_id=results_id,
-                    brute=json.dumps(brute) )
+                    brute=json.dumps(brute), bruteForce_links=json.dumps(bruteForce_links) )
 
 def create_or_update_and_link_crawler_results(project_id: str, results_id: str, crawl: list, crawler_links: list):
     with driver.session() as session:

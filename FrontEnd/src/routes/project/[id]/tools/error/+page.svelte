@@ -5,7 +5,7 @@
 <div class="error-container">
     <div class="status-container">
         <p class="status">{page.status}</p>
-        <p class="subtext">Page not found</p>
+        <p class="subtext">{page.error?.message}</p>
     </div>
 
     <div class="divider"></div>
