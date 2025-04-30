@@ -24,19 +24,19 @@
         </a>
     </button>
     <button class="side-bar-button" aria-label="results button">
-        <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist">
+        <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist/results">
             <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/list-check.svg" alt="results logo">
         </a>
     </button>
         <button class="side-bar-button" aria-label="AI Credential Generator button">
-            <a class="side-bar-logo-link" href="/project/{projectID}/wordlist">
+            <a class="side-bar-logo-link" href="/project/{projectID}/tools/wordlist">
                 <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/brain.svg" alt="AI Credential Generator logo">
             </a>
         </button>
     </div>
     <div class="side-bar-section bottom">
     <button class="side-bar-button" aria-label="config-button">
-        <a class="side-bar-logo-link" href="/configGraph">
+        <a class="side-bar-logo-link" href="/config">
             <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/gear.svg" alt="Config logo">
         </a>
     </button>

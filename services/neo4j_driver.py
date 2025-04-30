@@ -28,5 +28,8 @@ def test_connection(database_name: str = DEFAULT_DATABASE):
         for record in result:
             print(record["message"])
 
+test_connection()
+driver.close()
+
 def get_driver():
     return driver

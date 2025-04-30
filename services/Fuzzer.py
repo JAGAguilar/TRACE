@@ -59,6 +59,7 @@ class Fuzzer:
         self.pause_event = pause_event
         self.stop_event = stop_event
         self.filtered_requests = 0
+        self.found_urls = list()
 
     def start(self):
         if self.config['HTTPMethod'] == "GET":
@@ -96,7 +97,8 @@ class Fuzzer:
 
         if self.config['ShowOnlyStatusCode'] and str(status_code) not in self.config['ShowOnlyStatusCode']:
             filtered = True
-
+        if status_code == "200" and curr_dir not in self.found_urls:
+            self.found_urls.append(curr_dir)
         soupText = BeautifulSoup(response, "html.parser")
         text = soupText.get_text()
         if mode == "GET":
@@ -166,9 +168,9 @@ class Fuzzer:
         self.page_count = 0 #reset pages count
 
     def update_fuzzer_data(self, fuzzer_data):
-        # Update crawler data and links in real-time
+        # Update fuzzer data and links in real-time
         create_or_update_and_link_fuzzer_results(project_id=self.projectID, results_id=str(uuid.uuid4()),
-                                                  fuzz=fuzzer_data)
+                                                  fuzz=fuzzer_data, fuzz_links=self.found_urls)
         self.progress = round(self.page_count / self.config['PageLimit'] * 100)
 
     def getProgress(self):

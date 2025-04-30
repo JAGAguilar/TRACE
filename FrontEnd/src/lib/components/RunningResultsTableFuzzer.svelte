@@ -79,5 +79,8 @@
         tbody tr:nth-child(odd) {
             background-color:#171d21;
         }
+        thead{
+            color: #e5e7eb;
+        }
     }
 </style>

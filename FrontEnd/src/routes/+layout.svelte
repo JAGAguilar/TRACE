@@ -13,7 +13,7 @@
     main{
         margin-top: 0;
         background: #f1f1f1;
-        height: 100vh;
+        min-height: 100vh;
         box-sizing: border-box;
         padding: 1px;
     }

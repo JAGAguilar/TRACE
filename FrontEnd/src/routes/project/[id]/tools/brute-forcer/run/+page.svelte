@@ -1,6 +1,4 @@
 <script>
-// @ts-nocheck
-
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
 	import ToolButton from "$lib/components/ToolButton.svelte";
 	import { onMount, onDestroy } from "svelte";
@@ -22,15 +20,17 @@ let requestCount = $state(0)
 let reqSec = $state(0)
 let filteredCount = $state(0)
 let nonFilteredCount = $state(0)
+let noContent = $state(false)
+let backendUrl;
 	if (page.url.searchParams.get("delay")) {
 		delay = page.url.searchParams.get("delay");
 	}
 
 onMount(async () => {
 	let startTime = performance.now();
-
+	backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
 	intervalId = setInterval(async () => {
-		const response = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce/status`);
+		const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/status`);
 		if (response.status !== 200) {
 			clearInterval(intervalId)
 			throw Error(response.statusText);
@@ -40,9 +40,13 @@ onMount(async () => {
 		if (status.status === "Failed") {
 			clearInterval(intervalId);
 			await goto(`/project/${projectID}/tools/error?message=Internal+bruteForce+Failure`);
-		} else {
+		} else if(status.status === "No running"){
+			clearInterval(intervalId)
+			noContent = true
+		}
+		else {
 			if(progress!==0) {
-				let data = await fetch(`http://127.0.0.1:8000/${projectID}/bruteForce/data`);
+				let data = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/data`);
 				data = await data.json();
 				requestCount += 1
 				networkLinks = data.bruteForceResults;
@@ -97,15 +101,19 @@ let done = $state(false);
 	{#key progress}
 		<ProgressBar progress={progress}></ProgressBar>
 	{/key}
+	{#if noContent}
+		<div>No Content, Try Running This Tool Again</div>
+	{:else}
 	<div class="table-display-area">
 			<RunningResultsTableBrute networkLinks={networkLinks}/>
 	</div>
+		{/if}
 </div>
 <div class="footer-buttons">
 	<div class="left-buttons">
-		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
-		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
-		<ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/bruteForce/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+		<ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/bruteForce/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
 		<ToolButton callback={()=>{goto(`/project/${projectID}/tools/brute-forcer`)}} content="<b>Start New Brute Forcer</b>"></ToolButton>
 	</div>
 	<div class="right-button">

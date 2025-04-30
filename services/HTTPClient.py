@@ -50,7 +50,7 @@ class HTTPClient:
                 return
         self.last_response = self._send_http(request)
 
-    def send_request_with_cookies(self, url: str, data: Any, req_type: str, headers: Dict[str, str], cookies: dict) -> None:
+    def send_request_with_cookies(self, url: str, data: Any, req_type: str, headers: Dict[str, str], cookies: dict, hide_status_codes: Optional[list[int]] = None, show_only_status_codes: Optional[list[int]] = None) -> None:
         request = self.request_manager.create_request(req_type, url, headers, params={}, payload=data)
         if self.proxy_server:
             try:
@@ -64,9 +64,19 @@ class HTTPClient:
                 url,
                 headers=headers,
                 json=data,
-                cookies=cookies
+                cookies=cookies,
             )
-            self.last_response = HttpResponse(response.status_code, response.text, dict(response.headers))
+            status = response.status_code
+            if hide_status_codes and status in hide_status_codes:
+                # drop it
+                self.last_response = None
+                return
+            if show_only_status_codes and status not in show_only_status_codes:
+                # drop it
+                self.last_response = None
+                return
+            # otherwise wrap and store
+            self.last_response = HttpResponse(status, response.text, dict(response.headers))
         except Exception as e:
             raise RuntimeError(f"HTTP request with cookies failed: {e}")
 

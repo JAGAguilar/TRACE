@@ -1,11 +1,16 @@
+import { getApiBase } from '../../../config.js';
+
 // No changes needed to how params/url are accessed here
 export const load = async ({ params, fetch, url }) => {
     const projectId = params.id;
     const requesterId = url.searchParams.get("requester_id") || "";
     const initials = url.searchParams.get("initials") || "";
-
+    let backendUrl = "http://localhost";
+    if (typeof window !== "undefined") {
+        backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+    }
     try {
-        const res = await fetch(`http://localhost:8000/project/${projectId}?requester_id=${requesterId}`);
+        const res = await fetch(`${backendUrl}:8000/project/${projectId}?requester_id=${requesterId}`);
 
         if (!res.ok) {
             let errorMsg = `API error: ${res.status}`;

@@ -29,7 +29,7 @@
     </div>
     <div class="side-bar-section bottom">
         <button class="side-bar-button" aria-label="config-button">
-            <a class="side-bar-logo-link" href="/configGraph">
+            <a class="side-bar-logo-link" href="/config">
                 <img class="side-bar-button-logo" src="/fontawesome-free-6.7.2-desktop/svgs/solid/gear.svg" alt="Config logo">
             </a>
         </button>

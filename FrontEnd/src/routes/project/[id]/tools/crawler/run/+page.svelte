@@ -7,6 +7,7 @@
     import {goto} from "$app/navigation";
     import ProgressBar from "$lib/components/ProgressBar.svelte";
     import RunningResultsTableCrawler from "$lib/components/RunningResultsTableCrawler.svelte";
+    import { getApiBase } from '../../../../../../config.js';
 
     let { data } = $props();
     let projectID = $derived(data.projectId);
@@ -18,14 +19,17 @@
     let currTime = $state(0)
     let requestCount = $state(0)
     let reqSec = $state(0)
+    let backendUrl
+    let noContent = $state(false)
     if (page.url.searchParams.get('delay')){
         delay = page.url.searchParams.get('delay')
     }
     onMount(async () => {
         let startTime = performance.now();
 
+        backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
         intervalId = setInterval(async () => {
-            const response = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/status`);
+            const response = await fetch(`${backendUrl}:8000/${projectID}/crawler/status`);
             if (response.status !== 200) {
                 throw Error(response.statusText);
             }
@@ -34,9 +38,13 @@
             if (status.status === "Failed") {
                 clearInterval(intervalId);
                 await goto(`/project/${projectID}/tools/error?message=Internal+Crawler+Failure`);
-            } else {
+            }else if(status.status === "No running"){
+                clearInterval(intervalId)
+                noContent = true
+            }
+            else {
                 if(progress!==0) {
-                    let data = await fetch(`http://127.0.0.1:8000/${projectID}/crawler/data`);
+                    let data = await fetch(`${backendUrl}:8000/${projectID}/crawler/data`);
                     data = await data.json();
                     requestCount += 1
                     networkMap = data;
@@ -104,17 +112,21 @@
     {#key progress}
         <ProgressBar progress={progress}></ProgressBar>
     {/key}
+    {#if noContent}
+        <div>No Content, Try Running This Tool Again</div>
+    {:else}
     <div class="table-display-area">
         {#key progress}
     <RunningResultsTableCrawler networkNodeList={networkNodeList}></RunningResultsTableCrawler>
             {/key}
     </div>
+        {/if}
 </div>
 <div class="footer-buttons">
     <div class="left-buttons">
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
-        <ToolButton callback={async ()=>{const response = await fetch(`http://localhost:8000/${projectID}/crawler/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/crawler/pause`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Pause</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/crawler/stop`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Stop</b>"></ToolButton>
+        <ToolButton callback={async ()=>{const response = await fetch(`${backendUrl}:8000/${projectID}/crawler/resume`, {method: 'POST'}); const result = await response.json(); console.log(result)}} content="<b>Resume</b>"></ToolButton>
         <ToolButton callback={()=>{goto(`/project/${projectID}/tools/crawler`)}} content="<b>Start New Crawler</b>"></ToolButton>
     </div>
     <div class="right-button">

@@ -4,6 +4,7 @@
 	import { goto } from "$app/navigation";
 	import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
 import {page} from "$app/state";
+import {onMount} from "svelte";
     
 	let config = {
 		TargetURL: "",
@@ -19,7 +20,11 @@ import {page} from "$app/state";
 	let fileName = "";
 	let startEnabled = false;
 	let errors = {};
+	let backendUrl
 	const projectID = page.params.id
+onMount(()=>{
+	backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+})
 	function validate() {
 		errors = {};
 		if (!config.TargetURL) errors.TargetURL = "Target URL is required.";
@@ -58,7 +63,7 @@ import {page} from "$app/state";
 		};
 		sessionStorage.setItem("fuzzerPageLimit", config.PageLimit);
 		try {
-			const res = await fetch(`http://127.0.0.1:8000/${projectID}/fuzzer`, {
+			const res = await fetch(`${backendUrl}:8000/${projectID}/fuzzer`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(payload)
@@ -145,6 +150,7 @@ import {page} from "$app/state";
 		margin: auto;
 	}
 	input[type="file"] {
+		display: block;
 		width: 100%;
 	}
 	input[type="file"]::-webkit-file-upload-button {

@@ -1,5 +1,6 @@
 import json
 import threading
+import socket
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,7 +19,9 @@ from services.mdp3 import WebScraper, nlp_subroutine, CredentialGeneratorMDP
 from services.neo4j_service import create_or_update_and_link_crawler_results, \
     get_fuzzer_results_by_project_id, get_crawler_results_by_project_id, ResultsNotFoundError, \
     get_crawler_links_by_project_id, get_brute_force_results_by_project_id, \
-    create_or_update_and_link_brute_force_results, create_or_update_and_link_fuzzer_results
+    create_or_update_and_link_brute_force_results, create_or_update_and_link_fuzzer_results, \
+    get_credentials_by_project_id, create_or_update_and_link_credentials, get_fuzzer_links_by_project_id, \
+    get_brute_force_links_by_project_id
 import uuid
 
 router = APIRouter()
@@ -43,6 +46,10 @@ failed_bruteForce = {}
 active_fuzzer = {}
 complete_fuzzer = {}
 failed_fuzzer = {}
+
+active_generators = {}
+complete_generators = {}
+failed_generators = {}
 
 class CrawlerConfig(BaseModel):
     TargetURL: str
@@ -89,6 +96,7 @@ class WebscraperConfig(BaseModel):
     userlen: int
     passle: int
     credentialAmount: int
+    wordlist: list
 
 @router.post("/{projectID}/fuzzer")
 async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks, projectID: str):
@@ -113,8 +121,7 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks,
             active_fuzzer[projectID] = {"fuzzer": fuzzer, "stop_event": stop_event, "pause_event": pause_event}
             fuzzer.start()
             fuzzer_data = fuzzer.get_data()
-            print(fuzzer_data)
-            create_or_update_and_link_fuzzer_results(projectID, str(uuid.uuid4()), fuzzer_data)
+            create_or_update_and_link_fuzzer_results(projectID, str(uuid.uuid4()), fuzzer_data, fuzz_links=fuzzer.found_urls)
             complete_fuzzer[projectID] = True
             end_log()
         except Exception as e:
@@ -194,7 +201,7 @@ async def set_up_bruteForce(config: BruteForceConfig, background_tasks: Backgrou
                 active_bruteForce[projectID] = {"bruteForce": bruteForce, "stop_event": stop_event, "pause_event": pause_event}
                 bruteForce.start_brute_force()
                 bruteForce_data = bruteForce.get_data()
-                create_or_update_and_link_brute_force_results(projectID, str(uuid.uuid4()), bruteForce_data)
+                create_or_update_and_link_brute_force_results(projectID, str(uuid.uuid4()), bruteForce_data, bruteForce.found_urls)
                 complete_bruteForce[projectID] = True
                 end_log()
             except Exception as e:
@@ -417,28 +424,75 @@ def resume_fuzzer(projectID: str):
         return {"status": "Not Running"}   
 
 
-@router.get("/{projectID}/webscraper")
+@router.post("/{projectID}/webscraper")
 def get_webscraper_data(projectID: str, options: WebscraperConfig, background_tasks: BackgroundTasks):
+    failed_generators.pop(projectID, None)
+    complete_generators.pop(projectID, None)
+    fuzzer_links = get_fuzzer_links_by_project_id(projectID)
+    bruteForce_links = get_brute_force_links_by_project_id(projectID)
     crawler_links = get_crawler_links_by_project_id(project_id=projectID)
-    if crawler_links is None:
+    all_links = list(set(fuzzer_links + bruteForce_links + crawler_links))
+    if all_links is None:
         raise HTTPException(status_code=400, detail="No data available")
-
+    if active_generators.get(projectID):
+        raise HTTPException(status_code=409, detail="Generator is already running for this project.")
+    active_generators[projectID] = True
     csv_path = "web_text.csv"
-    wordlist_path = "wordlist.txt"
+    wordlist_path = options.wordlist
     end_log = logger.log_action("generating wordlist of usernames and passwords")  # start log
-    scraper = WebScraper(crawler_links)
-    scraper.generate_csv(csv_path)
-    nlp_subroutine(csv_path)
+    scraper = WebScraper(all_links)
+    def run_generator():
+        try:
+            scraper.generate_csv(csv_path)
+            nlp_subroutine(csv_path)
+            generator = CredentialGeneratorMDP(csv_path, wordlist_path, options.model_dump())
+            generator.progress = 40
+            credentials = generator.generate_credentials(options.credentialAmount)
+            create_or_update_and_link_credentials(project_id=projectID, results_id=str(uuid.uuid4()), credentials=credentials)
+            end_log()
+            print(credentials)
+            complete_generators[projectID] = generator
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
+        finally:
+            # Always clear lock even if the crawl crashes
+            active_generators.pop(projectID, None)
+    background_tasks.add_task(run_generator)
+    return {"message": "Generator started in the background"}
 
+@router.get("/{projectID}/aiGenerator/status")
+def get_ai_generator_status(projectID: str):
+    if projectID not in active_generators:
+        if projectID in complete_generators:
+            return {"status": "Complete", "progress": 100}
+        elif projectID in failed_generators:
+            return {"status": "Failed", "progress": 0}
+        else:
+            return {"status": "No running", "progress": 0}
+    else:
+        return {"status": "Running", "progress": 20}
+
+@router.get("/{projectID}/aiGenerator/data")
+def get_crawler_data(projectID: str):
     try:
-        generator = CredentialGeneratorMDP(csv_path, wordlist_path, options.model_dump())
-        credentials = generator.generate_credentials(15)
-        end_log()
-        return {"credentials": credentials}
+        credentials = get_credentials_by_project_id(project_id=projectID)
+        return credentials
+    except ResultsNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: Could not parse credentials data. {e.msg}")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating credentials: {e}")
+        raise HTTPException(status_code=500, detail=f"An unexpected error occurred: {e}")
 
+@router.get("/status")
+def check_connection():
+    return {"status":"active"}
 
+@router.get("/ip")
+def get_ip():
+    hostname = socket.gethostname()
+    ip_address = socket.gethostbyname(hostname)
+    return {"ip": ip_address}
 
 
 def set_fuzzer_data(data):

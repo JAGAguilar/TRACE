@@ -240,19 +240,30 @@ class CredentialMDP:
 class CredentialGeneratorMDP:
 
     # constructor(self, csv_path, wordlist_path, user_settings, pw_settings)
-    def __init__(self, csv_path: str, wordlist_path: str, config: dict):
+    def __init__(self, csv_path: str, wordlist: list, config: dict):
         try:
             self.web_text = load_web_text(csv_path)
-            self.wordlists = load_wordlist(wordlist_path)
-
+            self.wordlists = wordlist
+            # passchars: bool
+            # userchars: bool
+            # passnums: bool
+            # usernums: bool
+            # passsyms: bool
+            # usersyms: bool
+            #
+            # # set the length of the credentials to output
+            # userlen: int
+            # passle: int
+            # credentialAmount: int
+            # wordlist: list
             # pw settings:
-            self.pw_chars = config['pw_chars']
-            self.pw_nums = config['pw_nums']
-            self.pw_symbols = config['pw_symbols']
+            self.pw_chars = config['passchars']
+            self.pw_nums = config['passnums']
+            self.pw_symbols = config['passsyms']
             # username settings:
-            self.user_chars = config['user_chars']
-            self.user_nums = config['user_nums']
-            self.user_symbols = config['user_symbols']
+            self.user_chars = config['userchars']
+            self.user_nums = config['usernums']
+            self.user_symbols = config['usersyms']
 
             # self.wordlists = self.apply_filters(self.wordlists)  # NOTE removed this since now filters are separate for user and pw
             # For viewing purposes only
@@ -261,11 +272,12 @@ class CredentialGeneratorMDP:
         except (FileNotFoundError, ValueError) as e:
             print(f"Error loading input files: {e}")
             self.web_text = csv_path
-            self.wordlists = wordlist_path
+            self.wordlists = wordlist
         self.username_mdp = CredentialMDP(order=2)
         self.password_mdp = CredentialMDP(order=3)
-        self.min_username_length = config['user_len']
-        self.min_password_length = config['pass_len']
+        self.min_username_length = config['userlen']
+        self.min_password_length = config['passle']
+        self.progress = 0
 
     # Preprocess text data
     def preprocess_text(self, text: str) -> List[str]:
@@ -335,7 +347,7 @@ class CredentialGeneratorMDP:
             self.username_mdp.update_q_value(state, action, next_char, next_state, reward)
             state = next_state
 
-        if self.nums:
+        if self.user_nums:
             username = f"{username}{random.randint(1, 999)}"
         self.username_mdp.used_usernames.add(username)
 
@@ -445,9 +457,11 @@ class CredentialGeneratorMDP:
     def generate_credentials(self, count: int = 10) -> List[Tuple[str, str]]:
         self.build_state_transitions()
         credentials = []
-        for _ in range(count):
+        for i in range(count):
             username, password = self.generate_credential()
             credentials.append((username, password))
+            self.progress = round(i / count) * 100
+        self.progress = 100
         return credentials
 
 # Main function to run the credential generation process

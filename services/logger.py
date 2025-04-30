@@ -6,6 +6,9 @@ class Logger:
     _instance = None
     _analyst_initials = None
     _project_name = None
+    def __init__(self, analyst_initials="test", filename="Trace_analayst_Log.txt"):
+        self.filename = filename
+        self.analyst_initials = analyst_initials
 
     def __new__(cls, analyst_initials=None, project_name=None):
         if not cls._instance:
