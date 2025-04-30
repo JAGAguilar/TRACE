@@ -56,6 +56,24 @@ def lock_project(project_id: str, requester_id: int = Query(...)):
     update_project_lock(project_id, True)
     return {"message": f"Project '{project_id}' is now locked."}
 
+
+@router.post("/project/{project_id}/unlock")
+def unlock_project(
+    project_id: str,
+    requester_id: int = Query(..., description="User ID of the caller"),
+):
+    try:
+        project = get_project_node(project_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Project not found.")
+
+    # only the owner may unlock
+    if not user_owns_project(requester_id, project_id):
+        raise HTTPException(status_code=403, detail="Only the owner can unlock this project.")
+
+    update_project_lock(project_id, False)
+    return {"message": f"Project '{project_id}' is now unlocked."}
+
 @router.get("/project_manager/export/{name}")
 def export_project(name: str):
     project = project_store.get(name)

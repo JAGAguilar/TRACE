@@ -1,3 +1,5 @@
+import { getApiBase } from '../../../config.js';
+
 // No changes needed to how params/url are accessed here
 export const load = async ({ params, fetch, url }) => {
     const projectId = params.id;

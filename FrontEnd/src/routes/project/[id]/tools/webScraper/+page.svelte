@@ -1,5 +1,6 @@
 <script>
     import {onMount} from "svelte";
+
     let credentials = $state()
     onMount(async () => {
         let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";

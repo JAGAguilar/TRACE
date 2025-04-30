@@ -7,6 +7,7 @@
     import {goto} from "$app/navigation";
     import ProgressBar from "$lib/components/ProgressBar.svelte";
     import RunningResultsTableCrawler from "$lib/components/RunningResultsTableCrawler.svelte";
+    import { getApiBase } from '../../../../../../config.js';
 
     let { data } = $props();
     let projectID = $derived(data.projectId);
