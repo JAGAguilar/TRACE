@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from typing import List, Tuple, Optional, Dict
 from datetime import date
 import json
-# Config (replace if you're using env variables or a config file)
+
 NEO4J_URI = "bolt://localhost:7687"
 NEO4J_USER = "neo4j"
 NEO4J_PASSWORD = "12345678"  # Change this to your actual password

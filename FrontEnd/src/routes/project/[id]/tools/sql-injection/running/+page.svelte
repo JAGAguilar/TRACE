@@ -23,17 +23,40 @@
 	let scanResults: ScanResult[] = [];
 	let interval: ReturnType<typeof setInterval> | null = null;
 	let testingType = 'Basic SQL Injection';
+	let terminal: string[] = [];
+	let showTerminal = false;
+
+	const backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
+
+	const fetchTerminal = async () => {
+		const res = await fetch(`${backendUrl}/tools/sql-injection/terminal-log`);
+		const data = await res.json();
+		terminal = data.log;
+	};
 
 	async function fetchProgress() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
-		const data = await res.json();
-		progress = data.progress;
+		try {
+			const res = await fetch(`${backendUrl}/tools/sql-injection/progress`);
+			const data = await res.json();
+			progress = +data.progress;
+		} catch (err) {
+			console.error('Failed to fetch progress:', err);
+		}
 	}
 
 	async function fetchResults() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/results');
-		const data = await res.json();
-		scanResults = data.results;
+		try {
+			const res = await fetch(`${backendUrl}/tools/sql-injection/results`);
+			const data = await res.json();
+			const newResults = data.results ?? [];
+
+			for (const result of newResults) {
+				const exists = scanResults.some((r) => r.id === result.id);
+				if (!exists) scanResults = [...scanResults, result];
+			}
+		} catch (err) {
+			console.error('Failed to fetch results:', err);
+		}
 	}
 
 	function startPolling() {
@@ -41,11 +64,12 @@
 		interval = setInterval(async () => {
 			await fetchProgress();
 			await fetchResults();
+			await fetchTerminal();
 			if (progress >= 100) {
 				clearInterval(interval!);
 				scanCompleted = true;
 			}
-		}, 1000);
+		}, 2000);
 	}
 
 	function togglePauseResume() {
@@ -74,20 +98,19 @@
 	}
 
 	onMount(() => {
-		startPolling();
-		// Load Testing Type from LocalStorage
 		const storedType = localStorage.getItem('testingType');
-		if (storedType) {
-			testingType = storedType;
-		}
+		if (storedType) testingType = storedType;
+
+		startPolling();
+		return () => {
+			if (interval) clearInterval(interval);
+		};
 	});
 </script>
 
 <div class="page">
-	<!-- Header and Steps -->
 	<div class="header">
 		<h1 class="title">SQL Injection</h1>
-
 		<div class="steps">
 			<div class="step">Configuration</div>
 			<div class="line"></div>
@@ -97,10 +120,8 @@
 		</div>
 	</div>
 
-	<!-- Subtext -->
 	<p class="sub-title">Running</p>
 
-	<!-- Progress Bar and Scan Text Section -->
 	<div class="progress-container">
 		<div class="scan-status">
 			{#if scanCompleted}
@@ -111,7 +132,6 @@
 				<div class="status-text">Scanning...</div>
 			{/if}
 		</div>
-
 		<div class="progress-bar">
 			<div class="progress" style="width: {progress}%"></div>
 		</div>
@@ -136,9 +156,8 @@
 		</div>
 	</div>
 
-	<!-- Table -->
 	<div class="table-container">
-		<table class="w-full">
+		<table>
 			<thead>
 				<tr>
 					<th>#</th>
@@ -161,7 +180,7 @@
 						<td>{result.payload}</td>
 						<td>{result.status}</td>
 						<td>{result.length}</td>
-						<td>{result.vulnerable ? 'True' : 'False'}</td>
+						<td>{result.vulnerable ? '✅ True' : '✔️ False'}</td>
 					</tr>
 				{/each}
 			</tbody>
@@ -169,13 +188,12 @@
 	</div>
 
 	<div class="buttons">
-		<button on:click={togglePauseResume} class="btn">
-			{scanPaused ? 'Resume' : 'Pause'}
-		</button>
+		<button on:click={togglePauseResume} class="btn">{scanPaused ? 'Resume' : 'Pause'}</button>
 		<button on:click={stopScan} class="btn">Stop</button>
 		<button on:click={restartScan} class="btn">Restart</button>
-		<button class="btn secondary">Show Terminal</button>
-
+		<button class="btn secondary" on:click={() => (showTerminal = !showTerminal)}>
+			{showTerminal ? 'Hide Terminal' : 'Show Terminal'}
+		</button>
 		{#if scanCompleted}
 			<button
 				on:click={() => goto(`/project/${projectId}/tools/sql-injection/results`)}
@@ -185,6 +203,17 @@
 			</button>
 		{/if}
 	</div>
+
+	{#if showTerminal}
+		<div class="terminal-container">
+			<h2>Terminal Output</h2>
+			<div class="terminal-output">
+				{#each terminal as line}
+					<pre>{line}</pre>
+				{/each}
+			</div>
+		</div>
+	{/if}
 </div>
 
 <style>
