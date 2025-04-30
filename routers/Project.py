@@ -49,17 +49,16 @@ def get_joined_projects(user_id: int):
 
 @router.get("/project/{project_id}")
 def get_project(project_id: str, requester_id: int = 0):
-    
     proj = get_project_node(project_id)
     if proj["isLocked"]:
         raise HTTPException(status_code=403, detail="Project is locked.")
 
     try:
-        project_data = get_project_node(project_id)
-        
-        Logger.set_project(str(project_data.name))
+        project_data = proj
+        Logger.set_project(str(project_data["name"]))
         return { "project": project_data }
-    except Exception:
+    except Exception as e:
+        print(e)
         raise HTTPException(status_code=404, detail="Project not found.")
 
 class LockToggleRequest(BaseModel):
@@ -116,9 +115,11 @@ def save_project(project_id: str):
 @router.get("/project/recent")
 def get_recent_projects(user_id: int):
     try:
+        print("id", user_id)
         recent_projects = get_recently_accessed_projects(user_id)
         return recent_projects
     except Exception as e:
+        print(e)
         raise HTTPException(status_code=500, detail=f"Failed to fetch recent projects: {str(e)}")
 
 @router.post("/project/{project_id}/access")

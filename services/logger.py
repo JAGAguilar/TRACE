@@ -32,10 +32,9 @@ class Logger:
     
     @classmethod
     def set_project(cls, project_name):
-        if  cls._project_name is None:
-            
+        if cls._project_name is None:
             cls._project_name = project_name
-        else:
+        elif cls._project_name != project_name:
             raise ValueError("Project name can only be set once.")
     
 
