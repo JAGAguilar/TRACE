@@ -8,14 +8,25 @@
 	let scanResults: any[] = [];
 	let testingType = '';
 
+	function getBackendUrl(): string {
+		if (typeof window !== 'undefined') {
+			return sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
+		}
+		return 'http://localhost:8000';
+	}
+
 	async function fetchResults() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/results');
-		const data = await res.json();
-		scanResults = data.results;
+		try {
+			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/results`);
+			const data = await res.json();
+			scanResults = data.results;
+		} catch (err) {
+			console.error('❌ Failed to fetch results:', err);
+		}
 	}
 
 	onMount(() => {
-		testingType = localStorage.getItem('testingType')!;
+		testingType = localStorage.getItem('testingType') || 'Unknown';
 		fetchResults();
 	});
 </script>

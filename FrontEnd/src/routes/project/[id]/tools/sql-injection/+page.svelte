@@ -1,32 +1,12 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
 
 	const { id: projectId } = get(page).params;
-
-	interface ScanResult {
-		id: number;
-		parameter: string;
-		method: string;
-		type: string;
-		payload: string;
-		status: number;
-		length: number;
-		vulnerable: boolean;
-	}
-
-	let progress = 0;
-	let scanCompleted = false;
-	let scanPaused = false;
-	let scanResults: ScanResult[] = [];
-	let interval: ReturnType<typeof setInterval> | null = null;
 	let testingType = 'Basic SQL Injection';
-	let active = true;
-
-	let terminal: string[] = [];
-	let showTerminal = false;
+	let errorMessage = '';
 
 	let targetUrl = '';
 	let port = '';
@@ -36,7 +16,15 @@
 	let timeout = '';
 	let additionalParams = '';
 	let databaseEnumeration = false;
-	let errorMessage = '';
+
+	let backendUrl = 'http://localhost:8000';
+
+	// ✅ Safely set backend URL after mount (avoids SSR errors)
+	onMount(() => {
+		if (typeof window !== 'undefined') {
+			backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
+		}
+	});
 
 	function validateInputs() {
 		return targetUrl && port && enumerationLevel && timeout !== null;
@@ -49,7 +37,7 @@
 		}
 
 		try {
-			const res = await fetch('http://localhost:8000/tools/sql-injection/start', {
+			const res = await fetch(`${backendUrl}/tools/sql-injection/start`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
@@ -76,84 +64,6 @@
 			console.error(error);
 		}
 	}
-
-	async function fetchProgress() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
-		const data = await res.json();
-		progress = data.progress;
-	}
-
-	async function fetchResults() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/results');
-		const data = await res.json();
-		scanResults = data.results;
-	}
-
-	async function fetchTerminal() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
-		const data = await res.json();
-		terminal = data.log;
-	}
-
-	function startPolling() {
-		if (interval) clearInterval(interval);
-		interval = setInterval(async () => {
-			if (!active) return;
-
-			await fetchProgress();
-			await fetchResults();
-			await fetchTerminal();
-
-			if (progress >= 100) {
-				clearInterval(interval!);
-				scanCompleted = true;
-			}
-		}, 1000);
-	}
-
-	function togglePauseResume() {
-		if (scanPaused) {
-			startPolling();
-			scanPaused = false;
-		} else {
-			if (interval) clearInterval(interval);
-			scanPaused = true;
-		}
-	}
-
-	function stopScan() {
-		if (interval) clearInterval(interval);
-		scanPaused = false;
-		progress = 0;
-		scanResults = [];
-	}
-
-	function restartScan() {
-		scanCompleted = false;
-		scanPaused = false;
-		progress = 0;
-		scanResults = [];
-		startPolling();
-	}
-
-	onMount(() => {
-		startPolling();
-		const storedType = localStorage.getItem('testingType');
-		if (storedType) {
-			testingType = storedType;
-		}
-	});
-	onDestroy(() => {
-		active = false;
-		if (interval) clearInterval(interval);
-		interval = null;
-
-		progress = 0;
-		scanResults = [];
-		terminal = [];
-		scanCompleted = false;
-		scanPaused = false;
-	});
 </script>
 
 <div class="page">

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
@@ -25,18 +25,24 @@
 	let testingType = 'Basic SQL Injection';
 	let terminal: string[] = [];
 	let showTerminal = false;
+	let isPolling = false;
 
-	const backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
+	function getBackendUrl(): string {
+		if (typeof window !== 'undefined') {
+			return sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
+		}
+		return 'http://localhost:8000';
+	}
 
 	const fetchTerminal = async () => {
-		const res = await fetch(`${backendUrl}/tools/sql-injection/terminal-log`);
+		const res = await fetch(`${getBackendUrl()}/tools/sql-injection/terminal-log`);
 		const data = await res.json();
 		terminal = data.log;
 	};
 
 	async function fetchProgress() {
 		try {
-			const res = await fetch(`${backendUrl}/tools/sql-injection/progress`);
+			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/progress`);
 			const data = await res.json();
 			progress = +data.progress;
 		} catch (err) {
@@ -46,7 +52,7 @@
 
 	async function fetchResults() {
 		try {
-			const res = await fetch(`${backendUrl}/tools/sql-injection/results`);
+			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/results`);
 			const data = await res.json();
 			const newResults = data.results ?? [];
 
@@ -60,6 +66,9 @@
 	}
 
 	function startPolling() {
+		if (isPolling) return;
+		isPolling = true;
+
 		if (interval) clearInterval(interval);
 		interval = setInterval(async () => {
 			await fetchProgress();
@@ -67,7 +76,9 @@
 			await fetchTerminal();
 			if (progress >= 100) {
 				clearInterval(interval!);
+				interval = null;
 				scanCompleted = true;
+				isPolling = false;
 			}
 		}, 2000);
 	}
@@ -98,13 +109,14 @@
 	}
 
 	onMount(() => {
-		const storedType = localStorage.getItem('testingType');
-		if (storedType) testingType = storedType;
-
 		startPolling();
-		return () => {
-			if (interval) clearInterval(interval);
-		};
+	});
+	onDestroy(() => {
+		if (interval) {
+			clearInterval(interval);
+			interval = null;
+			isPolling = false;
+		}
 	});
 </script>
 
