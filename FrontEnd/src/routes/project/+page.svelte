@@ -295,37 +295,6 @@
 		{/if}
 	</div>
 
-	<div class="all-projects">
-		<h2>All Projects</h2>
-		<table>
-			<thead>
-				<tr>
-					<th>Name</th>
-					<th>ID</th>
-					<th>Lead</th>
-					<th>Status</th>
-					<th></th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each projects as p}
-					<tr>
-						<td>{p.name}</td>
-						<td>{p.id}</td>
-						<td>{p.owner}</td>
-						<td>{p.isLocked ? 'Locked' : 'Unlocked'}</td>
-						<td><button on:click={() => openProject(p.id)}>Open</button></td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-		<a href="/project-delete">
-			<button style="background-color: #dc2626; color: white; margin-top: 1rem;">
-				Manage/Delete Projects
-			</button>
-		</a>
-	</div>
-
 	{#if showDialog}
 		<div class="modal">
 			<div class="modal-content">

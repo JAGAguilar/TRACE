@@ -33,9 +33,7 @@
   // Fetch members for a single project
   async function loadMembers(projectId: string) {
     try {
-      const res = await fetch(
-        `${backendUrl}:8000/project/${projectId}/members`
-      );
+      const res = await fetch(`${backendUrl}:8000/project/${projectId}/members`);
       membersByProject[projectId] = res.ok ? await res.json() : [];
     } catch (err) {
       console.error(`Error loading members for ${projectId}:`, err);
@@ -48,10 +46,9 @@
     if (!initials) return;
     const caller = get(currentUser)?.name;
     try {
-      const url =
-        `${backendUrl}:8000/project/${projectId}/add_member` +
-        `?user_initials=${encodeURIComponent(initials)}` +
-        `&caller_initials=${encodeURIComponent(caller)}`;
+      const url = `${backendUrl}:8000/project/${projectId}/add_member` +
+          `?user_initials=${encodeURIComponent(initials)}` +
+          `&caller_initials=${encodeURIComponent(caller)}`;
       const res = await fetch(url, { method: "POST" });
       const payload = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -70,9 +67,9 @@
   // Remove an analyst from a project (owner only)
   async function removeMember(projectId: string, initials: string) {
     try {
-      const url =
-        `${backendUrl}:8000/project/${projectId}/remove_member` +
-        `?user_initials=${encodeURIComponent(initials)}`;
+      const url = `${backendUrl}:8000/project/${projectId}/remove_member` +
+    `?user_initials=${encodeURIComponent(initials)}`;
+
       const res = await fetch(url, { method: "DELETE" });
       if (res.ok) {
         await loadMembers(projectId);
