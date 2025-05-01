@@ -1,30 +1,19 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
+	import { goto } from '$app/navigation';
 	import { get } from 'svelte/store';
 
-	const { id: projectId } = get(page).params;
-	let testingType = 'Basic SQL Injection';
-	let errorMessage = '';
-
-	let targetUrl = '';
-	let port = '';
-	let username = '';
-	let password = '';
-	let enumerationLevel = '';
-	let timeout = '';
+	let targetUrl = 'https://juice-shop.herokuapp.com/';
+	let port = '80';
+	let username = 'admin';
+	let password = 'password';
+	let enumerationLevel = 'Basic';
+	let timeout = 5;
 	let additionalParams = '';
 	let databaseEnumeration = false;
+	let errorMessage = '';
 
-	let backendUrl = 'http://localhost:8000';
-
-	// ✅ Safely set backend URL after mount (avoids SSR errors)
-	onMount(() => {
-		if (typeof window !== 'undefined') {
-			backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
-		}
-	});
+	const { id: projectId } = get(page).params;
 
 	function validateInputs() {
 		return targetUrl && port && enumerationLevel && timeout !== null;
@@ -35,9 +24,8 @@
 			errorMessage = '❌ Please complete all required fields.';
 			return;
 		}
-
 		try {
-			const res = await fetch(`${backendUrl}/tools/sql-injection/start`, {
+			const response = await fetch('http://localhost:8000/tools/sql-injection/start', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
@@ -52,16 +40,14 @@
 					databaseEnumeration
 				})
 			});
-
-			if (!res.ok) {
-				errorMessage = '❌ Failed to start scan.';
-				return;
+			if (response.ok) {
+				localStorage.setItem('testingType', '114840');
+				goto(`/project/${projectId}/tools/sql-injection/running`);
+			} else {
+				errorMessage = 'Failed to start scan.';
 			}
-
-			goto(`/project/${projectId}/tools/sql-injection/running`);
 		} catch (error) {
-			errorMessage = '❌ Network error while starting scan.';
-			console.error(error);
+			errorMessage = 'An error occurred while starting the scan.';
 		}
 	}
 </script>

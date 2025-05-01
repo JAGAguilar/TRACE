@@ -192,7 +192,7 @@
 						<td>{result.payload}</td>
 						<td>{result.status}</td>
 						<td>{result.length}</td>
-						<td>{result.vulnerable ? '✅ True' : '✔️ False'}</td>
+						<td>{result.vulnerable ? 'True' : 'False'}</td>
 					</tr>
 				{/each}
 			</tbody>

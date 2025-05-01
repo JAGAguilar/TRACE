@@ -13,6 +13,7 @@ sql_service = SQLInjection()
 progress = 0
 results = []
 log_output = []
+db_structure = {}
 
 class StartScanRequest(BaseModel):
     projectId: str
@@ -33,15 +34,16 @@ def log(msg: str):
 
 @router.post("/start")
 async def start_scan(scan_data: StartScanRequest, background_tasks: BackgroundTasks):
-    global progress, results
+    global progress, results, db_structure
     progress = 0
     results = []
+    db_structure = {}
     sql_service.reset_service()
     background_tasks.add_task(run_scan, scan_data)
     return {"message": "Scan started"}
 
 async def run_scan(scan_data: StartScanRequest):
-    global progress, results
+    global progress, results, db_structure
     target_url = scan_data.targetUrl
     timeout = scan_data.timeout
     method = scan_data.method.upper()
@@ -85,6 +87,17 @@ async def run_scan(scan_data: StartScanRequest):
                 "vulnerable": is_vulnerable
             })
 
+            # Sample structure enumeration response simulation
+            if scan_data.databaseEnumeration and "information_schema.columns" in payload.lower():
+                db_structure = {
+                    "logins": [
+                        {"column": "id", "type": "INT", "nullable": False, "key": "PRI"},
+                        {"column": "username", "type": "VARCHAR(255)", "nullable": False, "key": ""},
+                        {"column": "password", "type": "VARCHAR(255)", "nullable": False, "key": ""},
+                        {"column": "created_at", "type": "DATETIME", "nullable": True, "key": ""},
+                    ]
+                }
+
             progress = int(((i + 1) / total_payloads) * 100)
             time.sleep(1)
 
@@ -98,7 +111,7 @@ async def get_progress():
 
 @router.get("/results")
 async def get_results():
-    return {"results": results}
+    return {"results": results, "structure": db_structure}
 
 @router.get("/terminal-log")
 async def get_terminal_log():
