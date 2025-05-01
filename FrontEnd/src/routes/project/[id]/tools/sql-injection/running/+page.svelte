@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
@@ -25,36 +25,17 @@
 	let testingType = 'Basic SQL Injection';
 	let terminal: string[] = [];
 	let showTerminal = false;
-<<<<<<< HEAD
-	let isPolling = false;
-
-	function getBackendUrl(): string {
-		if (typeof window !== 'undefined') {
-			return sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
-		}
-		return 'http://localhost:8000';
-	}
+	let lastResultCount = 0;
 
 	const fetchTerminal = async () => {
-		const res = await fetch(`${getBackendUrl()}/tools/sql-injection/terminal-log`);
-=======
-
-	const backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
-
-	const fetchTerminal = async () => {
-		const res = await fetch(`${backendUrl}/tools/sql-injection/terminal-log`);
->>>>>>> 6a7c489 (Layout change)
+		const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
 		const data = await res.json();
 		terminal = data.log;
 	};
 
 	async function fetchProgress() {
 		try {
-<<<<<<< HEAD
-			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/progress`);
-=======
-			const res = await fetch(`${backendUrl}/tools/sql-injection/progress`);
->>>>>>> 6a7c489 (Layout change)
+			const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
 			const data = await res.json();
 			progress = +data.progress;
 		} catch (err) {
@@ -64,17 +45,16 @@
 
 	async function fetchResults() {
 		try {
-<<<<<<< HEAD
-			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/results`);
-=======
-			const res = await fetch(`${backendUrl}/tools/sql-injection/results`);
->>>>>>> 6a7c489 (Layout change)
+			const res = await fetch('http://localhost:8000/tools/sql-injection/results');
 			const data = await res.json();
 			const newResults = data.results ?? [];
 
+			// Append only new, non-duplicate results
 			for (const result of newResults) {
-				const exists = scanResults.some((r) => r.id === result.id);
-				if (!exists) scanResults = [...scanResults, result];
+				const alreadyExists = scanResults.some((r) => r.id === result.id);
+				if (!alreadyExists) {
+					scanResults = [...scanResults, result];
+				}
 			}
 		} catch (err) {
 			console.error('Failed to fetch results:', err);
@@ -82,9 +62,6 @@
 	}
 
 	function startPolling() {
-		if (isPolling) return;
-		isPolling = true;
-
 		if (interval) clearInterval(interval);
 		interval = setInterval(async () => {
 			await fetchProgress();
@@ -92,9 +69,7 @@
 			await fetchTerminal();
 			if (progress >= 100) {
 				clearInterval(interval!);
-				interval = null;
 				scanCompleted = true;
-				isPolling = false;
 			}
 		}, 2000);
 	}
@@ -125,30 +100,24 @@
 	}
 
 	onMount(() => {
-<<<<<<< HEAD
-		startPolling();
-	});
-	onDestroy(() => {
-		if (interval) {
-			clearInterval(interval);
-			interval = null;
-			isPolling = false;
-		}
-=======
 		const storedType = localStorage.getItem('testingType');
-		if (storedType) testingType = storedType;
+		if (storedType) {
+			testingType = storedType;
+		}
 
 		startPolling();
+
 		return () => {
 			if (interval) clearInterval(interval);
 		};
->>>>>>> 6a7c489 (Layout change)
 	});
 </script>
 
 <div class="page">
+	<!-- Header and Steps -->
 	<div class="header">
 		<h1 class="title">SQL Injection</h1>
+
 		<div class="steps">
 			<div class="step">Configuration</div>
 			<div class="line"></div>
@@ -158,8 +127,10 @@
 		</div>
 	</div>
 
+	<!-- Subtext -->
 	<p class="sub-title">Running</p>
 
+	<!-- Progress Bar and Scan Text Section -->
 	<div class="progress-container">
 		<div class="scan-status">
 			{#if scanCompleted}
@@ -170,6 +141,7 @@
 				<div class="status-text">Scanning...</div>
 			{/if}
 		</div>
+
 		<div class="progress-bar">
 			<div class="progress" style="width: {progress}%"></div>
 		</div>
@@ -194,8 +166,9 @@
 		</div>
 	</div>
 
+	<!-- Table -->
 	<div class="table-container">
-		<table>
+		<table class="w-full">
 			<thead>
 				<tr>
 					<th>#</th>
@@ -218,7 +191,7 @@
 						<td>{result.payload}</td>
 						<td>{result.status}</td>
 						<td>{result.length}</td>
-						<td>{result.vulnerable ? '✅ True' : '✔️ False'}</td>
+						<td>{result.vulnerable ? 'True' : 'False'}</td>
 					</tr>
 				{/each}
 			</tbody>
@@ -226,10 +199,16 @@
 	</div>
 
 	<div class="buttons">
-		<button on:click={togglePauseResume} class="btn">{scanPaused ? 'Resume' : 'Pause'}</button>
+		<button on:click={togglePauseResume} class="btn">
+			{scanPaused ? 'Resume' : 'Pause'}
+		</button>
 		<button on:click={stopScan} class="btn">Stop</button>
 		<button on:click={restartScan} class="btn">Restart</button>
-		<button class="btn secondary" on:click={() => (showTerminal = !showTerminal)}>
+		<button
+			class="btn secondary"
+			on:click={() => (showTerminal = !showTerminal)}
+			title="Show raw log output of scan"
+		>
 			{showTerminal ? 'Hide Terminal' : 'Show Terminal'}
 		</button>
 		{#if scanCompleted}
@@ -244,7 +223,7 @@
 
 	{#if showTerminal}
 		<div class="terminal-container">
-			<h2>Terminal Output</h2>
+			<h2 class="text-lg font-semibold text-white">Terminal Output</h2>
 			<div class="terminal-output">
 				{#each terminal as line}
 					<pre>{line}</pre>
@@ -429,5 +408,29 @@
 		color: white;
 		text-align: left;
 		width: 100%;
+	}
+
+	.terminal-container {
+		margin-top: 2rem;
+		background: #1e1e1e;
+		border-radius: 8px;
+		padding: 1rem;
+		color: #e5e5e5;
+		max-height: 300px;
+		overflow-y: auto;
+	}
+
+	.terminal-output {
+		font-family: monospace;
+		white-space: pre-wrap;
+		background-color: #121212;
+		padding: 1rem;
+		border-radius: 4px;
+		overflow-y: auto;
+	}
+
+	.terminal-output pre {
+		margin: 0;
+		line-height: 1.5;
 	}
 </style>
