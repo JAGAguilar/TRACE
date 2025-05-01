@@ -1,17 +1,38 @@
 <script lang="ts">
+<<<<<<< HEAD
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { currentUser } from '$lib/stores/user';
 	import { get } from 'svelte/store';
 	import '$lib/styles/trace.css';
+=======
+<<<<<<< HEAD
+  import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
+  import { currentUser } from "$lib/stores/user";
+  import { get } from "svelte/store";
+  import "$lib/styles/trace.css";
+>>>>>>> 6a7c489 (Layout change)
   import JoinProjectButton from "$lib/components/JoinProjectButton.svelte";
   import {getApiBase} from "../../config.js";
+=======
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
+	import { currentUser } from '$lib/stores/user';
+	import { get } from 'svelte/store';
+	import '$lib/styles/trace.css';
+>>>>>>> f1b479f (Lots of changes for some fixes)
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> 6a7c489 (Layout change)
 	const user = get(currentUser);
 	const id = get(page).params.id;
 
+<<<<<<< HEAD
   let message = "";
   let showDialog = false;
   let joined = new Set<string>();
@@ -26,7 +47,18 @@
   let leadAnalyst = "";
   let projectDescription = "";
   let uploadedFiles: File[] = [];
+=======
+	let message = '';
+	let showDialog = false;
+	let backendUrl = 'http://localhost';
 
+<<<<<<< HEAD
+=======
+	let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] =
+		[];
+	let recentProjects: { id: string; name: string }[] = [];
+>>>>>>> f1b479f (Lots of changes for some fixes)
+>>>>>>> 6a7c489 (Layout change)
 
 	// Project creation fields
 	let newProjectId = '';
@@ -36,12 +68,21 @@
 	let leadAnalyst = '';
 	let projectDescription = '';
 	let uploadedFiles: File[] = [];
+<<<<<<< HEAD
+
+	function handleFileUpload(event: Event) {
+		const input = event.target as HTMLInputElement;
+		if (input.files) uploadedFiles = Array.from(input.files);
+	}
+=======
+>>>>>>> 6a7c489 (Layout change)
 
 	function handleFileUpload(event: Event) {
 		const input = event.target as HTMLInputElement;
 		if (input.files) uploadedFiles = Array.from(input.files);
 	}
 
+<<<<<<< HEAD
   async function toggleLock(projectId: string, lock: boolean) {
   try {
     const res = await fetch(
@@ -74,6 +115,11 @@
       message = "Please fill all required fields.";
       return;
     }
+=======
+	function removeFile(index: number) {
+		uploadedFiles.splice(index, 1);
+	}
+>>>>>>> f1b479f (Lots of changes for some fixes)
 
 	function resetCreateForm() {
 		newProjectId = '';
@@ -163,6 +209,7 @@
 		goto(`/project/${projectId}?requester_id=${user.id}&initials=${user.name}`);
 	}
 
+<<<<<<< HEAD
   async function loadJoinedProjects() {
   if (!user?.id) return;
   try {
@@ -183,6 +230,13 @@
   await loadJoinedProjects();
   joined = new Set(joined);
 });
+=======
+	onMount(() => {
+		backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost';
+		loadProjects();
+		loadRecentProjects();
+	});
+>>>>>>> f1b479f (Lots of changes for some fixes)
 </script>
 
 <div>
@@ -192,6 +246,7 @@
 		<p class="message">No user found. <a href="/role-selector">Select your role</a></p>
 	{/if}
 
+<<<<<<< HEAD
   <div class="header-bar">
     <h1>Project Selection</h1>
     <div class="nav-buttons">
@@ -204,6 +259,13 @@
       
       <a href={'/project/${id}/tools/db_enumerator'}><button>Database Enumerator</button></a>
       <a href={'/project/${id}/tools/sql-injection'}><button>SQL Injection</button></a><br><br>
+=======
+	<div class="header-bar">
+		<h1>TRACE System</h1>
+		<div class="nav-buttons">
+			<a href={`/project/${id}/tools/db_enumerator`}><button>Database Enumerator</button></a>
+			<a href={`/project/${id}/tools/sql-injection`}><button>SQL Injection</button></a><br /><br />
+>>>>>>> f1b479f (Lots of changes for some fixes)
 
 			<button on:click={() => (showDialog = true)}>+ Create Project</button>
 			<button
@@ -254,6 +316,7 @@
 		<div class="message">{message}</div>
 	{/if}
 
+<<<<<<< HEAD
   <div class="all-projects">
     <h2>All Projects</h2>
     <table>
@@ -309,6 +372,18 @@
     </a>
   {/if}
   </div>
+=======
+	{#if recentProjects.length > 0}
+		<div class="recent-projects">
+			<h2>Recently Accessed Projects</h2>
+			<ul>
+				{#each recentProjects as proj}
+					<li>{proj.name} <button on:click={() => openProject(proj.id)}>Open</button></li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+>>>>>>> f1b479f (Lots of changes for some fixes)
 
 	<div class="all-projects">
 		<h2>All Projects</h2>

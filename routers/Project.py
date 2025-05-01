@@ -38,6 +38,7 @@ def create_project(project: Project):
 
     return {"success": True, "message": f"Project '{project.name}' created."}
 
+<<<<<<< HEAD
 @router.get("/project/joined")
 def get_joined_projects(user_id: int):
     try:
@@ -53,6 +54,18 @@ def get_project(project_id: str, requester_id: int = 0):
     if proj["isLocked"]:
         raise HTTPException(status_code=403, detail="Project is locked.")
 
+=======
+@router.get("/recent")
+def get_recent_projects(user_id: int):
+    try:
+        recent_projects = get_recently_accessed_projects(user_id)
+        return recent_projects
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch recent projects: {str(e)}")
+
+@router.get("/{project_id}")
+def get_project(project_id: str, requester_id: Optional[int] = Query(default=None)):
+>>>>>>> f1b479f (Lots of changes for some fixes)
     try:
         project_data = proj
         Logger.set_project(str(project_data["name"]))
@@ -111,6 +124,7 @@ def save_project(project_id: str):
         raise HTTPException(status_code=404, detail="Project not found.")
     return project.save_project()
 
+<<<<<<< HEAD
 @router.get("/project/recent")
 def get_recent_projects(user_id: int):
     try:
@@ -120,6 +134,10 @@ def get_recent_projects(user_id: int):
     except Exception as e:
         print(e)
         raise HTTPException(status_code=500, detail=f"Failed to fetch recent projects: {str(e)}")
+=======
+class AccessLogPayload(BaseModel):
+    user_id: int
+>>>>>>> f1b479f (Lots of changes for some fixes)
 
 @router.post("/{project_id}/access")
 def log_project_access(project_id: str, payload: AccessLogPayload):

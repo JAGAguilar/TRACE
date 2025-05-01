@@ -25,6 +25,7 @@
 	let testingType = 'Basic SQL Injection';
 	let terminal: string[] = [];
 	let showTerminal = false;
+<<<<<<< HEAD
 	let isPolling = false;
 
 	function getBackendUrl(): string {
@@ -36,13 +37,24 @@
 
 	const fetchTerminal = async () => {
 		const res = await fetch(`${getBackendUrl()}/tools/sql-injection/terminal-log`);
+=======
+
+	const backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
+
+	const fetchTerminal = async () => {
+		const res = await fetch(`${backendUrl}/tools/sql-injection/terminal-log`);
+>>>>>>> 6a7c489 (Layout change)
 		const data = await res.json();
 		terminal = data.log;
 	};
 
 	async function fetchProgress() {
 		try {
+<<<<<<< HEAD
 			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/progress`);
+=======
+			const res = await fetch(`${backendUrl}/tools/sql-injection/progress`);
+>>>>>>> 6a7c489 (Layout change)
 			const data = await res.json();
 			progress = +data.progress;
 		} catch (err) {
@@ -52,7 +64,11 @@
 
 	async function fetchResults() {
 		try {
+<<<<<<< HEAD
 			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/results`);
+=======
+			const res = await fetch(`${backendUrl}/tools/sql-injection/results`);
+>>>>>>> 6a7c489 (Layout change)
 			const data = await res.json();
 			const newResults = data.results ?? [];
 
@@ -109,6 +125,7 @@
 	}
 
 	onMount(() => {
+<<<<<<< HEAD
 		startPolling();
 	});
 	onDestroy(() => {
@@ -117,6 +134,15 @@
 			interval = null;
 			isPolling = false;
 		}
+=======
+		const storedType = localStorage.getItem('testingType');
+		if (storedType) testingType = storedType;
+
+		startPolling();
+		return () => {
+			if (interval) clearInterval(interval);
+		};
+>>>>>>> 6a7c489 (Layout change)
 	});
 </script>
 
@@ -192,7 +218,7 @@
 						<td>{result.payload}</td>
 						<td>{result.status}</td>
 						<td>{result.length}</td>
-						<td>{result.vulnerable ? 'True' : 'False'}</td>
+						<td>{result.vulnerable ? '✅ True' : '✔️ False'}</td>
 					</tr>
 				{/each}
 			</tbody>

@@ -1,6 +1,3 @@
-import { getApiBase } from '../../../config.js';
-
-// No changes needed to how params/url are accessed here
 export const load = async ({ params, fetch, url }) => {
     const projectId = params.id;
 
@@ -11,6 +8,10 @@ export const load = async ({ params, fetch, url }) => {
     // Validate requesterId (must be digits only)
     const requesterId = requesterIdRaw && /^\d+$/.test(requesterIdRaw) ? requesterIdRaw : null;
 
+<<<<<<< HEAD
+=======
+    // Determine backend URL
+>>>>>>> 6a7c489 (Layout change)
     let backendUrl = "http://localhost";
     if (typeof window !== "undefined") {
         backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
