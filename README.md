@@ -47,9 +47,19 @@ Follow these steps to set up TRACE on a Kali Linux virtual machine, assuming the
      python3 run.py
 
 ## Usage
-
+### Running TRACE locally in the same machine:
 1. Open `http://localhost:5173` in a browser.
 
+### Connecting to another machine:
+#### On the machine running the backend:
+1. Open `http://localhost:5173` in a browser.
+2. Open settings.
+3. Take note of the IP address shown.
+#### On the machine connecting to the backend:
+1. Run the frontend using npm run dev
+2. Open `http://localhost:5173` in a browser.
+3. Open settings.
+4. Enter the IP address of the machine you wish to connect to and click save.
 ## Troubleshooting
 
 - **Neo4j Not Starting**:
