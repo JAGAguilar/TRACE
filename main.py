@@ -52,7 +52,7 @@ app.include_router(role_manager.router, prefix="/role_manager", tags=["role_mana
 app.include_router(webtree.router, prefix="/webtree", tags=["webtree"])
 app.include_router(request_manager.router, prefix="/request_manager", tags=["request_manager"])
 app.include_router(tools.router, prefix="/tools")
-app.include_router(Project.router)
+app.include_router(Project.router, prefix="/project", tags=["project"])
 app.include_router(ProjectManager.router)
 app.include_router(User.router)
 app.include_router(DbEnumerator.router)

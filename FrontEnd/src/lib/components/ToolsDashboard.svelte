@@ -29,10 +29,11 @@
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
-			tooltip: "Fill with info .....",
+			tooltip: "Tests input fields and parameters for SQL injection vulnerabilities by sending crafted queries.",
 			action: "Set Up",
 			enabled: true,
-			callback: ()=>{ goto(`/project/${projectID}/tools/sql-injection`) }
+			callback: ()=>{ goto(`/project/${projectID}/tools/sql-injection`)},
+			results: ()=>{goto(`/project/${projectID}/tools/sql-injection/results`)}
 		},
 		{
 			name: "Parameter Fuzzing",
@@ -63,7 +64,7 @@
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
-			tooltip: "ill with info .....",
+			tooltip: "Attempts to enumerate database names, tables, and columns using inference techniques.",
 			action: "Set Up",
 			enabled: true,
 			callback: ()=>{goto(`/project/${projectID}/tools/db_enumerator`)},

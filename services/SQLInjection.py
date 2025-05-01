@@ -64,5 +64,3 @@ class SQLInjection:
                 "Show Stored SQL Responses",
                 "Save Results to File",
                 "Reset Service"]
-        
-    

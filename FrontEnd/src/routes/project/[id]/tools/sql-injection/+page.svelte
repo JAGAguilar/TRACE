@@ -3,12 +3,12 @@
 	import { goto } from '$app/navigation';
 	import { get } from 'svelte/store';
 
-	let targetUrl = '';
-	let port = '';
-	let username = '';
-	let password = '';
-	let enumerationLevel = '';
-	let timeout = '';
+	let targetUrl = 'https://juice-shop.herokuapp.com/';
+	let port = '80';
+	let username = 'admin';
+	let password = 'password';
+	let enumerationLevel = 'Basic';
+	let timeout = 5;
 	let additionalParams = '';
 	let databaseEnumeration = false;
 	let errorMessage = '';
@@ -32,8 +32,8 @@
 					projectId,
 					targetUrl,
 					port,
-					username, // can be blank
-					password, // can be blank
+					username,
+					password,
 					enumerationLevel,
 					timeout,
 					additionalParams,
