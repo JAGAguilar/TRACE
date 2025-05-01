@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from models.Project import Project
-from services.logger import Logger
+#from services.logger import Logger
+
 from services.neo4j_service import (
     create_project_node,
     get_all_projects,
@@ -36,7 +37,7 @@ def get_all_projects_route():
 
 @router.post("/create")
 def create_project(project: Project):
-    Logger.set_project(project.name)
+    #Logger.set_project(project.name)
     if project.id in project_db:
         raise HTTPException(status_code=400, detail="Project ID already exists.")
 
@@ -64,9 +65,10 @@ def get_joined_projects(user_id: int):
 def get_project(project_id: str, requester_id: Optional[int] = Query(default=None)):
     try:
         proj = get_project_node(project_id)
+        
         if proj["isLocked"]:
             raise HTTPException(status_code=403, detail="Project is locked.")
-        Logger.set_project(str(proj["name"]))
+        #Logger.set_project(str(proj["name"]))
         return {"project": proj}
     except Exception as e:
         raise HTTPException(status_code=404, detail="Project not found.")
@@ -123,7 +125,7 @@ def log_project_access(project_id: str, payload: AccessLogPayload):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to log access: {str(e)}")
 
-@router.post("/project/{project_id}/join")
+@router.post("/{project_id}/join")
 def api_join_project(
     project_id: str,
     user_initials: str = Query(..., description="Initials of the analyst joining"),
@@ -137,7 +139,7 @@ def api_join_project(
     join_project(project_id, user["id"])
     return {"message": f"User '{user_initials}' joined project '{project_id}'"}
 
-@router.get("/project/{project_id}/members")
+@router.get("/{project_id}/members")
 def get_members(project_id: str):
     proj = get_project_node(project_id)
     if proj["isLocked"]:
@@ -147,7 +149,7 @@ def get_members(project_id: str):
     except Exception as e:
         raise HTTPException(500, detail=str(e))
 
-@router.post("/project/{project_id}/add_member")
+@router.post("/{project_id}/add_member")
 def add_member(
     project_id: str,
     user_initials: str = Query(..., description="Initials of the analyst to add"),
@@ -164,7 +166,7 @@ def add_member(
     join_project(project_id, user["id"])
     return {"message": f"Added {user_initials} to {project_id}"}
 
-@router.delete("/project/{project_id}/remove_member")
+@router.delete("/{project_id}/remove_member")
 def remove_member(
     project_id: str,
     user_initials: str = Query(..., description="Initials of analyst to remove")
