@@ -17,27 +17,28 @@ from services.neo4j_service import (
     remove_project_member, 
     get_project_members
 )
-from typing import List, Tuple
+from typing import List, Tuple, Optional
 
 router = APIRouter()
 project_db: dict[str, Project] = {}
 
-@router.get("/project")
+@router.get("/")
 def get_all_projects_route():
     return get_all_projects()
 
-@router.post("/project/create")
+@router.post("/create")
 def create_project(project: Project):
     Logger.set_project(project.name)
     if project.id in project_db:
         raise HTTPException(status_code=400, detail="Project ID already exists.")
     
     project_db[project.id] = project
-    create_project_node(project)  # Save project node to Neo4j
-    link_owner_to_project(project.owner, project.id)  # ✅ Add this to create ownership link
+    create_project_node(project)
+    link_owner_to_project(project.owner, project.id)
 
     return {"success": True, "message": f"Project '{project.name}' created."}
 
+<<<<<<< HEAD
 @router.get("/project/joined")
 def get_joined_projects(user_id: int):
     try:
@@ -53,6 +54,18 @@ def get_project(project_id: str, requester_id: int = 0):
     if proj["isLocked"]:
         raise HTTPException(status_code=403, detail="Project is locked.")
 
+=======
+@router.get("/recent")
+def get_recent_projects(user_id: int):
+    try:
+        recent_projects = get_recently_accessed_projects(user_id)
+        return recent_projects
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch recent projects: {str(e)}")
+
+@router.get("/{project_id}")
+def get_project(project_id: str, requester_id: Optional[int] = Query(default=None)):
+>>>>>>> f1b479f (Lots of changes for some fixes)
     try:
         project_data = proj
         Logger.set_project(str(project_data["name"]))
@@ -66,7 +79,7 @@ class LockToggleRequest(BaseModel):
     initials: str
     lock: bool
 
-@router.put("/project/{project_id}/lock-toggle")
+@router.put("/{project_id}/lock-toggle")
 def toggle_project_lock(project_id: str, payload: LockToggleRequest):
     if not user_is_project_owner(payload.initials, project_id):
         raise HTTPException(
@@ -77,8 +90,7 @@ def toggle_project_lock(project_id: str, payload: LockToggleRequest):
     update_project_lock(project_id, payload.lock)
     return {"message": f"Project {'locked' if payload.lock else 'unlocked'} successfully."}
 
-
-@router.put("/project/{project_id}/name")
+@router.put("/{project_id}/name")
 def update_project_name(project_id: str, new_name: str):
     proj = get_project_node(project_id)
     if proj["isLocked"]:
@@ -89,7 +101,7 @@ def update_project_name(project_id: str, new_name: str):
     result = project.set_project_name(new_name)
     return {"success": result}
 
-@router.put("/project/{project_id}/owner")
+@router.put("/{project_id}/owner")
 def set_owner(project_id: str, initials: str, owner_id: str):
     project = project_db.get(project_id)
     if not project:
@@ -97,7 +109,7 @@ def set_owner(project_id: str, initials: str, owner_id: str):
     project.set_owner(initials, owner_id)
     return {"success": True}
 
-@router.post("/project/{project_id}/iplist")
+@router.post("/{project_id}/iplist")
 def import_ip_list(project_id: str, ip_list: List[Tuple[str, int]]):
     project = project_db.get(project_id)
     if not project:
@@ -105,13 +117,14 @@ def import_ip_list(project_id: str, ip_list: List[Tuple[str, int]]):
     project.import_ip_list(ip_list)
     return {"success": True, "message": "IP list updated."}
 
-@router.get("/project/{project_id}/save")
+@router.get("/{project_id}/save")
 def save_project(project_id: str):
     project = project_db.get(project_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found.")
     return project.save_project()
 
+<<<<<<< HEAD
 @router.get("/project/recent")
 def get_recent_projects(user_id: int):
     try:
@@ -121,12 +134,16 @@ def get_recent_projects(user_id: int):
     except Exception as e:
         print(e)
         raise HTTPException(status_code=500, detail=f"Failed to fetch recent projects: {str(e)}")
+=======
+class AccessLogPayload(BaseModel):
+    user_id: int
+>>>>>>> f1b479f (Lots of changes for some fixes)
 
-@router.post("/project/{project_id}/access")
-def log_project_access(project_id: str, user_id: int):
+@router.post("/{project_id}/access")
+def log_project_access(project_id: str, payload: AccessLogPayload):
     try:
-        log_user_project_access(user_id, project_id)
-        return {"message": f"User {user_id} accessed project {project_id}"}
+        log_user_project_access(payload.user_id, project_id)
+        return {"message": f"User {payload.user_id} accessed project {project_id}"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to log access: {str(e)}")
     

@@ -30,11 +30,11 @@ class SQLInjectionScan:
     ]
 
     ADVANCED_SQL_PAYLOADS = [
-        "' UNION SELECT table_name FROM information_schema.tables --",
-        "' UNION SELECT column_name FROM information_schema.columns --",
+        "' UNION SELECT * FROM *.tables --",
+        "' UNION SELECT * FROM *.columns --",
         "' UNION SELECT null, version() --",
         "' OR EXISTS (SELECT * FROM users) --",
-        "' AND (SELECT COUNT(*) FROM information_schema.tables) > 0 --",
+        "' AND (SELECT COUNT(*) FROM *.tables) > 0 --",
     ]
 
     @staticmethod

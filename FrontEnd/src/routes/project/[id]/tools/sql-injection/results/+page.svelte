@@ -7,23 +7,39 @@
 
 	let scanResults: any[] = [];
 	let testingType = '';
+	let activeTab = 'scan';
+	let dbStructure: Record<
+		string,
+		{ column: string; type: string; nullable: boolean; key: string }[]
+	> = {};
+
+	function getBackendUrl(): string {
+		if (typeof window !== 'undefined') {
+			return sessionStorage.getItem('backendUrl') || 'http://localhost:8000';
+		}
+		return 'http://localhost:8000';
+	}
 
 	async function fetchResults() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/results');
-		const data = await res.json();
-		scanResults = data.results;
+		try {
+			const res = await fetch(`${getBackendUrl()}/tools/sql-injection/results`);
+			const data = await res.json();
+			scanResults = data.results;
+			if (data.structure) dbStructure = data.structure;
+		} catch (err) {
+			console.error('❌ Failed to fetch results:', err);
+		}
 	}
 
 	onMount(() => {
-		testingType = localStorage.getItem('testingType')!;
+		testingType = localStorage.getItem('testingType') || 'Unknown';
 		fetchResults();
 	});
 </script>
 
 <div class="page">
 	<div class="header">
-		<h1 class="title">SQL Injection Results</h1>
-
+		<h1 class="title">SQL Injection</h1>
 		<div class="steps">
 			<div class="step">Configuration</div>
 			<div class="line"></div>
@@ -33,41 +49,94 @@
 		</div>
 	</div>
 
-	<div class="summary">
-		<p class="summary-item"><strong>Testing Type:</strong> {testingType}</p>
-		<p class="summary-item">
-			<strong>Detected Vulnerabilities:</strong>
-			{scanResults.filter((r) => r.vulnerable).length}
-		</p>
-		<p class="summary-item"><strong>Total Requests:</strong> {scanResults.length}</p>
+	<p class="sub-title">Results</p>
+
+	<div class="metrics-grid">
+		<div class="metric">
+			<p class="metric-label">Testing Type</p>
+			<p class="metric-value">{testingType}</p>
+		</div>
+		<div class="metric">
+			<p class="metric-label">Processed Requests</p>
+			<p class="metric-value">{scanResults.length}</p>
+		</div>
+		<div class="metric">
+			<p class="metric-label">Effective Payloads</p>
+			<p class="metric-value">{scanResults.filter((r) => r.vulnerable).length}</p>
+		</div>
+		<div class="metric">
+			<p class="metric-label">Response Time</p>
+			<p class="metric-value">~0.5s</p>
+		</div>
 	</div>
 
-	<div class="table-container">
-		<table class="w-full">
-			<thead>
-				<tr>
-					<th>#</th>
-					<th>Parameter</th>
-					<th>Payload</th>
-					<th>Status</th>
-					<th>Length</th>
-					<th>Vulnerable</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each scanResults as result}
-					<tr class={result.vulnerable ? 'vulnerable' : ''}>
-						<td>{result.id}</td>
-						<td>{result.parameter}</td>
-						<td>{result.payload}</td>
-						<td>{result.status}</td>
-						<td>{result.length}</td>
-						<td>{result.vulnerable ? 'Vulnerable' : 'Not Vulnerable'}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+	<div class="tab-buttons">
+		<button class:active={activeTab === 'scan'} on:click={() => (activeTab = 'scan')}
+			>Scan Results</button
+		>
+		<button class:active={activeTab === 'db'} on:click={() => (activeTab = 'db')}
+			>Database Structure</button
+		>
 	</div>
+
+	{#if activeTab === 'scan'}
+		<div class="table-container">
+			<table>
+				<thead>
+					<tr>
+						<th>#</th>
+						<th>Parameter</th>
+						<th>Payload</th>
+						<th>Status</th>
+						<th>Length</th>
+						<th>Vulnerable</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each scanResults as result, i}
+						<tr class={result.vulnerable ? 'vulnerable' : ''}>
+							<td>{i + 1}</td>
+							<td>{result.parameter}</td>
+							<td>{result.payload}</td>
+							<td>{result.status}</td>
+							<td>{result.length}</td>
+							<td>{result.vulnerable ? '✅ True' : '✔️ False'}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{:else if activeTab === 'db'}
+		{#if Object.keys(dbStructure).length === 0}
+			<p class="text-white">No database structure found.</p>
+		{:else}
+			{#each Object.entries(dbStructure) as [tableName, columns]}
+				<div class="table-container">
+					<table>
+						<thead>
+							<tr><th colspan="4">{tableName}</th></tr>
+							<tr>
+								<th>Column</th>
+								<th>Type</th>
+								<th>Nullable</th>
+								<th>Key</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each columns as col}
+								<tr>
+									<td>{col.column}</td>
+									<td>{col.type}</td>
+									<td>{col.nullable ? 'Yes' : 'No'}</td>
+									<td>{col.key || '-'}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/each}
+		{/if}
+	{/if}
 </div>
 
 <style>
@@ -115,14 +184,52 @@
 		background: #d1d5db;
 	}
 
-	.summary {
-		margin-top: 2rem;
+	.sub-title {
 		color: white;
-		font-weight: 600;
+		font-weight: bold;
+		font-size: 1.2rem;
+		margin-top: 1rem;
+		margin-bottom: 5rem;
 	}
 
-	.summary-item {
-		margin-bottom: 0.5rem;
+	.metrics-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 1rem;
+		text-align: center;
+		margin: 2rem 0;
+	}
+
+	.metric-label {
+		color: #9ca3af;
+		font-weight: 600;
+		font-size: 0.9rem;
+	}
+
+	.metric-value {
+		color: white;
+		font-size: 1.5rem;
+		font-weight: bold;
+	}
+
+	.tab-buttons {
+		display: flex;
+		gap: 1rem;
+		margin-bottom: 2rem;
+	}
+
+	.tab-buttons button {
+		padding: 0.5rem 1rem;
+		border-radius: 0.375rem;
+		border: none;
+		cursor: pointer;
+		font-weight: bold;
+		background: #6b7280;
+		color: white;
+	}
+
+	.tab-buttons button.active {
+		background: #3b82f6;
 	}
 
 	.table-container {
@@ -131,7 +238,6 @@
 		padding: 1rem;
 		border-radius: 0.75rem;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-		margin-top: 2rem;
 	}
 
 	table {
@@ -157,6 +263,6 @@
 	}
 
 	tr.vulnerable {
-		background-color: #ffe4e6; /* Light red for vulnerable rows */
+		background-color: #ffe4e6;
 	}
 </style>
