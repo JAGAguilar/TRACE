@@ -4,14 +4,6 @@
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
 
-<<<<<<< HEAD
-	let targetUrl = 'https://juice-shop.herokuapp.com/';
-	let port = '80';
-	let username = 'admin';
-	let password = 'password';
-	let enumerationLevel = 'Basic';
-	let timeout = 5;
-=======
 	const { id: projectId } = get(page).params;
 
 	interface ScanResult {
@@ -42,7 +34,6 @@
 	let password = '';
 	let enumerationLevel = '';
 	let timeout = '';
->>>>>>> 6a7c489 (Layout change)
 	let additionalParams = '';
 	let databaseEnumeration = false;
 	let errorMessage = '';
