@@ -3,7 +3,6 @@ import uuid
 from typing import Dict, Any
 
 from bs4 import BeautifulSoup
-
 from services.neo4j_service import create_or_update_and_link_brute_force_results
 from services.utils import send_get_request
 
@@ -65,6 +64,7 @@ class BruteForce:
         self.op_results: Dict[str, Any] = {}
         #Track visited URLs to prevent duplicate crawling
         self.visited_urls = set()
+        self.found_urls = list()
         #Track how many pages have been brute forced
         self.page_count = int(0)
         self.projectID = projectID
@@ -111,6 +111,8 @@ class BruteForce:
         if response is None or status_code is None:
             print(f"[ERROR] Failed to connect to {curr_dir}")
             return
+        if status_code == "200" and curr_dir not in self.found_urls:
+            self.found_urls.append(curr_dir)
         soupText = BeautifulSoup(response, "html.parser")
         text = soupText.get_text()
         node = {
@@ -135,7 +137,7 @@ class BruteForce:
         # Update crawler data and links in real-time
 
         create_or_update_and_link_brute_force_results(project_id=self.projectID, results_id=str(uuid.uuid4()),
-                                                 brute=bruteForce_data)
+                                                 brute=bruteForce_data, bruteForce_links = self.found_urls)
         self.progress = round((self.page_count / len(self.config['WordList']) * 100))
         print(self.page_count / len(self.config['WordList']) * 100)
     def getProgress(self):

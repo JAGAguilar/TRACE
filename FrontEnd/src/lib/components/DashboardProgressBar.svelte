@@ -1,6 +1,7 @@
 <script>
     import {onMount} from "svelte";
     import {goto} from "$app/navigation";
+    import {getApiBase} from "../../config.js";
 
     let props = $props()
     let toolName = props.toolName;

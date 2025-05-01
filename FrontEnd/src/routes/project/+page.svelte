@@ -5,17 +5,28 @@
 	import { currentUser } from '$lib/stores/user';
 	import { get } from 'svelte/store';
 	import '$lib/styles/trace.css';
+  import JoinProjectButton from "$lib/components/JoinProjectButton.svelte";
+  import {getApiBase} from "../../config.js";
+
 
 	const user = get(currentUser);
 	const id = get(page).params.id;
 
-	let message = '';
-	let showDialog = false;
-	let backendUrl = 'http://localhost';
+  let message = "";
+  let showDialog = false;
+  let joined = new Set<string>();
+  let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
+  let recentProjects: { id: string; name: string }[] = [];
+  let backendUrl
+  // Project creation fields
+  let newProjectId = "";
+  let newProjectName = "";
+  let startDate = "";
+  let startTime = "";
+  let leadAnalyst = "";
+  let projectDescription = "";
+  let uploadedFiles: File[] = [];
 
-	let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] =
-		[];
-	let recentProjects: { id: string; name: string }[] = [];
 
 	// Project creation fields
 	let newProjectId = '';
@@ -31,9 +42,38 @@
 		if (input.files) uploadedFiles = Array.from(input.files);
 	}
 
-	function removeFile(index: number) {
-		uploadedFiles.splice(index, 1);
-	}
+  async function toggleLock(projectId: string, lock: boolean) {
+  try {
+    const res = await fetch(
+      `${getApiBase()}/project/${projectId}/lock-toggle`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.id,
+          initials: user.name,
+          lock
+        })
+      }
+    );
+    const payload = await res.json();
+    message = res.ok
+      ? payload.message
+      : payload.detail || "Failed to toggle lock.";
+    if (res.ok) await loadProjects();
+  } catch {
+    message = "Failed to connect to server.";
+  }
+}
+
+  onMount(()=>{
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+  })
+  async function createProject() {
+    if (!newProjectName || !startDate || !startTime || !leadAnalyst) {
+      message = "Please fill all required fields.";
+      return;
+    }
 
 	function resetCreateForm() {
 		newProjectId = '';
@@ -123,11 +163,26 @@
 		goto(`/project/${projectId}?requester_id=${user.id}&initials=${user.name}`);
 	}
 
-	onMount(() => {
-		backendUrl = sessionStorage.getItem('backendUrl') || 'http://localhost';
-		loadProjects();
-		loadRecentProjects();
-	});
+  async function loadJoinedProjects() {
+  if (!user?.id) return;
+  try {
+    const res = await fetch(`${getApiBase()}/project/joined?user_id=${user.id}`
+    );
+    if (!res.ok) throw new Error(await res.text());
+    const joinedList = await res.json() as { id: string; name: string }[];
+    joinedList.forEach(p => joined.add(p.id));
+  } catch (e) {
+    console.error("Failed to load joined projects:", e);
+  }
+}
+
+
+  onMount(async () => {
+  await loadProjects();
+  await loadRecentProjects();
+  await loadJoinedProjects();
+  joined = new Set(joined);
+});
 </script>
 
 <div>
@@ -137,11 +192,18 @@
 		<p class="message">No user found. <a href="/role-selector">Select your role</a></p>
 	{/if}
 
-	<div class="header-bar">
-		<h1>TRACE System</h1>
-		<div class="nav-buttons">
-			<a href={`/project/${id}/tools/db_enumerator`}><button>Database Enumerator</button></a>
-			<a href={`/project/${id}/tools/sql-injection`}><button>SQL Injection</button></a><br /><br />
+  <div class="header-bar">
+    <h1>Project Selection</h1>
+    <div class="nav-buttons">
+      <script lang="ts">
+        import { page } from '$app/stores';
+        import { get } from 'svelte/store';
+      
+        const id = get(page).params.id;
+      </script>
+      
+      <a href={'/project/${id}/tools/db_enumerator'}><button>Database Enumerator</button></a>
+      <a href={'/project/${id}/tools/sql-injection'}><button>SQL Injection</button></a><br><br>
 
 			<button on:click={() => (showDialog = true)}>+ Create Project</button>
 			<button
@@ -192,16 +254,61 @@
 		<div class="message">{message}</div>
 	{/if}
 
-	{#if recentProjects.length > 0}
-		<div class="recent-projects">
-			<h2>Recently Accessed Projects</h2>
-			<ul>
-				{#each recentProjects as proj}
-					<li>{proj.name} <button on:click={() => openProject(proj.id)}>Open</button></li>
-				{/each}
-			</ul>
-		</div>
-	{/if}
+  <div class="all-projects">
+    <h2>All Projects</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>ID</th>
+          <th>Lead</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each projects as p}
+          <tr>
+            <td>{p.name}</td>
+            <td>{p.id}</td>
+            <td>{p.owner}</td>
+            <td>{p.isLocked ? "Locked" : "Unlocked"}</td>
+            <td class="actions-cell">
+              <!-- only the owner sees Lock/Unlock -->
+              {#if user.role !== 'analyst' && user.name === p.owner}
+                {#if p.isLocked}
+                  <button on:click={() => toggleLock(p.id, false)}>Unlock</button>
+                {:else}
+                  <button on:click={() => toggleLock(p.id, true)}>Lock</button>
+                {/if}
+              {/if}
+
+              <!-- then Join or Open -->
+              {#if !joined.has(p.id)}
+                <JoinProjectButton
+                  projectId={p.id}
+                  userInitials={user.name}
+                  on:joined={() => {
+                    joined.add(p.id);
+                    joined = new Set(joined);
+                  }}
+                />
+              {:else}
+                <button on:click={() => openProject(p.id)}>Open</button>
+              {/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    {#if user && user.role !== 'analyst'}
+    <a href="/project-delete">
+      <button style="background-color: #dc2626; color: white; margin-top: 1rem;">
+        Manage/Delete Projects
+      </button>
+    </a>
+  {/if}
+  </div>
 
 	<div class="all-projects">
 		<h2>All Projects</h2>

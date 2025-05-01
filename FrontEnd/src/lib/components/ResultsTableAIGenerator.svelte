@@ -1,7 +1,7 @@
 <script>
 // @ts-nocheck
 
-    export let credentials = [];
+let {credentials = []} = $props();
   </script>
   
   <div class="table-wrapper">

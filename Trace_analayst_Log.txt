@@ -36,3 +36,6 @@
  test | running Crawler | START:2025-04-17 01:03:52 | END   | 2025-04-17 01:03:58.681861
  test | running Crawler | START:2025-04-17 01:05:07 | END   | 2025-04-17 01:05:14.168180
  test | running Crawler | START:2025-04-17 01:07:15 | END   | 2025-04-17 01:07:21.795519
+ test | generating wordlist of usernames and passwords | START:2025-04-29 21:41:36 | END   | 2025-04-29 21:42:44.104001
+ test | generating wordlist of usernames and passwords | START:2025-04-29 21:47:33 | END   | 2025-04-29 21:48:39.845558
+ test | generating wordlist of usernames and passwords | START:2025-04-29 21:49:24 | END   | 2025-04-29 21:50:32.085741

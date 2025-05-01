@@ -1,71 +1,73 @@
 <script lang="ts">
   import { responseStore } from '$lib/stores/responseStore';
-  
   let parsedResponse: any = null;
-  
-  // Helper function to determine if a string is valid JSON
+
   function isJson(str: string): boolean {
     try {
       JSON.parse(str);
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
-  
-  // Subscribe to the store and parse incoming data
-  $: responseStore.subscribe((data) => {
-    console.log("Response Manager received data:", data);
+
+  $: responseStore.subscribe(data => {
     parsedResponse = data ? parseResponse(data) : null;
-    console.log("Parsed response:", parsedResponse);
   });
-  
+
   function parseResponse(response: string | object) {
-    console.log("Parsing response:", response);
     if (typeof response === 'string') {
       try {
-        const parsed = JSON.parse(response);
-        console.log("Successfully parsed string response:", parsed);
-        return parsed;
-      } catch (error) {
-        console.error("Failed to parse response string", error);
+        return JSON.parse(response);
+      } catch {
         return response;
       }
     } else if (typeof response === 'object') {
-      console.log("Response is an object:", response);
       return response;
     }
-    console.warn("Response is neither string nor object:", response);
     return null;
   }
 </script>
-  
+
 <style>
-  .response-container {
-    padding: 1rem;
-    background-color: #fdfdfd;
-    border-radius: 5px;
-    margin: 1rem 0;
-    font-family: sans-serif;
-  }
-  .response-header {
-    font-weight: bold;
-    margin-bottom: 0.5rem;
-  }
-  .response-body {
-    white-space: pre-wrap;
-    font-family: monospace;
-  }
+.response-container {
+  padding: 1rem;
+  background-color: #1f2937;
+  color: #e5e7eb;
+  border-radius: 0.5rem;
+  width: 50vw;        /* responsive width based on viewport */
+  height: 70vh;       /* responsive height based on viewport */
+  max-width: 80vw;    /* optional cap to avoid overly wide */
+  max-height: 80vh;   /* optional cap to avoid overly tall */
+  overflow: auto;     /* enable both x & y scrolling */
+  box-sizing: border-box;
+}
+
+.response-header {
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.response-body {
+  white-space: pre;   /* preserve formatting and allow horizontal scroll */
+  font-family: monospace;
+  color: #f1f5f9;
+}
+
+ul {
+  padding-left: 1rem;
+}
+li {
+  margin-bottom: 0.25rem;
+}
 </style>
-  
+
 <div class="response-container">
   <div class="response-header">HTTP Response</div>
   {#if parsedResponse}
     {#if parsedResponse.filtered}
-      <!-- When filtered, display the message returned by backend -->
       <p>{parsedResponse.message}</p>
     {:else if parsedResponse.status}
-      <!-- Regular response display -->
       <div>
         <div><strong>Status:</strong> {parsedResponse.status}</div>
         <div><strong>Headers:</strong></div>
@@ -77,9 +79,9 @@
         <div class="response-body">
           <strong>Body:</strong>
           {#if typeof parsedResponse.body === 'string' && isJson(parsedResponse.body)}
-            <pre>{JSON.stringify(JSON.parse(parsedResponse.body), null, 2)}</pre>
+            {JSON.stringify(JSON.parse(parsedResponse.body), null, 2)}
           {:else}
-            <pre>{parsedResponse.body}</pre>
+            {parsedResponse.body}
           {/if}
         </div>
       </div>

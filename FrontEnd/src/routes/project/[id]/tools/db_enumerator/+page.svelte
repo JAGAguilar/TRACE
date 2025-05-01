@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getApiBase } from '../../../../../config.js'
   import { onMount } from "svelte";
   let tables = [];
   let columnNames = {};

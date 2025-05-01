@@ -20,7 +20,8 @@ from services.neo4j_service import create_or_update_and_link_crawler_results, \
     get_fuzzer_results_by_project_id, get_crawler_results_by_project_id, ResultsNotFoundError, \
     get_crawler_links_by_project_id, get_brute_force_results_by_project_id, \
     create_or_update_and_link_brute_force_results, create_or_update_and_link_fuzzer_results, \
-    get_credentials_by_project_id, create_or_update_and_link_credentials
+    get_credentials_by_project_id, create_or_update_and_link_credentials, get_fuzzer_links_by_project_id, \
+    get_brute_force_links_by_project_id
 import uuid
 
 router = APIRouter()
@@ -120,8 +121,7 @@ async def set_up_fuzzer(config: FuzzerConfig, background_tasks: BackgroundTasks,
             active_fuzzer[projectID] = {"fuzzer": fuzzer, "stop_event": stop_event, "pause_event": pause_event}
             fuzzer.start()
             fuzzer_data = fuzzer.get_data()
-            print(fuzzer_data)
-            create_or_update_and_link_fuzzer_results(projectID, str(uuid.uuid4()), fuzzer_data)
+            create_or_update_and_link_fuzzer_results(projectID, str(uuid.uuid4()), fuzzer_data, fuzz_links=fuzzer.found_urls)
             complete_fuzzer[projectID] = True
             end_log()
         except Exception as e:
@@ -201,7 +201,7 @@ async def set_up_bruteForce(config: BruteForceConfig, background_tasks: Backgrou
                 active_bruteForce[projectID] = {"bruteForce": bruteForce, "stop_event": stop_event, "pause_event": pause_event}
                 bruteForce.start_brute_force()
                 bruteForce_data = bruteForce.get_data()
-                create_or_update_and_link_brute_force_results(projectID, str(uuid.uuid4()), bruteForce_data)
+                create_or_update_and_link_brute_force_results(projectID, str(uuid.uuid4()), bruteForce_data, bruteForce.found_urls)
                 complete_bruteForce[projectID] = True
                 end_log()
             except Exception as e:
@@ -428,8 +428,11 @@ def resume_fuzzer(projectID: str):
 def get_webscraper_data(projectID: str, options: WebscraperConfig, background_tasks: BackgroundTasks):
     failed_generators.pop(projectID, None)
     complete_generators.pop(projectID, None)
+    fuzzer_links = get_fuzzer_links_by_project_id(projectID)
+    bruteForce_links = get_brute_force_links_by_project_id(projectID)
     crawler_links = get_crawler_links_by_project_id(project_id=projectID)
-    if crawler_links is None:
+    all_links = list(set(fuzzer_links + bruteForce_links + crawler_links))
+    if all_links is None:
         raise HTTPException(status_code=400, detail="No data available")
     if active_generators.get(projectID):
         raise HTTPException(status_code=409, detail="Generator is already running for this project.")
@@ -437,12 +440,13 @@ def get_webscraper_data(projectID: str, options: WebscraperConfig, background_ta
     csv_path = "web_text.csv"
     wordlist_path = options.wordlist
     end_log = logger.log_action("generating wordlist of usernames and passwords")  # start log
-    scraper = WebScraper(crawler_links)
+    scraper = WebScraper(all_links)
     def run_generator():
         try:
             scraper.generate_csv(csv_path)
             nlp_subroutine(csv_path)
             generator = CredentialGeneratorMDP(csv_path, wordlist_path, options.model_dump())
+            generator.progress = 40
             credentials = generator.generate_credentials(options.credentialAmount)
             create_or_update_and_link_credentials(project_id=projectID, results_id=str(uuid.uuid4()), credentials=credentials)
             end_log()
@@ -466,7 +470,7 @@ def get_ai_generator_status(projectID: str):
         else:
             return {"status": "No running", "progress": 0}
     else:
-        return {"status": "Running", "progress": 0}
+        return {"status": "Running", "progress": 20}
 
 @router.get("/{projectID}/aiGenerator/data")
 def get_crawler_data(projectID: str):

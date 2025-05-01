@@ -31,29 +31,14 @@ def create_database_if_not_exists(db_name: str):
 
 
 def test_connection(database_name: str = DEFAULT_DATABASE):
-    """Tests connectivity to the database."""
-    try:
-        with driver.session(database=database_name) as session:
-            result = session.run("RETURN 'Connection successful!' AS message")
-            for record in result:
-                logger.info(record["message"])
-    except Exception as e:
-        logger.error(f"Connection test failed: {e}")
+    """Tests the connection to a specific database."""
+    with driver.session(database=database_name) as session:
+        result = session.run("RETURN 'Connection successful!' AS message")
+        for record in result:
+            print(record["message"])
 
+test_connection()
+driver.close()
 
-def get_driver(no_init_error: bool = False):
-    """Returns the Neo4j driver instance."""
-    try:
-        return driver
-    except Exception as e:
-        if no_init_error:
-            logger.warning("Driver access failed, returning None")
-            return None
-        raise e
-
-
-def close_driver():
-    """Closes the global driver instance (typically used during shutdown)."""
-    if driver:
-        driver.close()
-        logger.info("Neo4j driver closed.")
+def get_driver():
+    return driver

@@ -1,9 +1,10 @@
 <script lang="ts">
 import { responseStore } from '$lib/stores/responseStore.js';
 import { goto } from '$app/navigation';
+import { getApiBase } from '../../config';
 
   // Adjust the API base URL if necessary
-  const API_BASE_URL = 'http://localhost:8000';
+  //const API_BASE_URL = 'http://localhost:8000';
 
   // Variables to hold the user-entered URLs
   let urlInput = '';
@@ -16,7 +17,7 @@ import { goto } from '$app/navigation';
     }
     try {
       const res = await fetch(
-        `${API_BASE_URL}/tools/run-crawler?url=${encodeURIComponent(urlInput)}`, 
+        `${getApiBase()}/tools/run-crawler?url=${encodeURIComponent(urlInput)}`, 
         {
           method: 'POST'
         }
@@ -47,7 +48,7 @@ import { goto } from '$app/navigation';
     // Placeholder for your actual brute forcing logic
     try {
       const res = await fetch(
-        `${API_BASE_URL}/tools/run-bruteforce?url=${encodeURIComponent(bruteInput)}`, 
+        `${getApiBase()}/tools/run-bruteforce?url=${encodeURIComponent(bruteInput)}`, 
         {
           method: 'POST'
         }
@@ -71,20 +72,20 @@ import { goto } from '$app/navigation';
   }
 
   async function runHttpTester() {
-  try {
-    const response = await fetch('https://httpbin.org/get');
-    const data = await response.json();
-    console.log('HTTP Tester Response:', data);
-    
-    // Update the response store with the fetched data
-    responseStore.set(data);
-    
-    // Redirect to the Response Manager page (assumes route is '/response-manager')
-    goto('/tools/HTTPRequests');
-    } catch (error) {
-    console.error('Error executing HTTP Tester:', error);
-    alert('Error executing HTTP Tester.');
-    }
+    try {
+      const response = await fetch('https://httpbin.org/get');
+      const data = await response.json();
+      console.log('HTTP Tester Response:', data);
+      
+      // Update the response store with the fetched data
+      responseStore.set(data);
+      
+      // Redirect to the Response Manager page (assumes route is '/response-manager')
+      goto('/tools/HTTPRequests');
+      } catch (error) {
+      console.error('Error executing HTTP Tester:', error);
+      alert('Error executing HTTP Tester.');
+      }
   }
 </script>
 
