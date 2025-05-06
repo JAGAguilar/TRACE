@@ -8,10 +8,22 @@
 	let scanResults: any[] = [];
 	let testingType = '';
 	let activeTab = 'scan';
+
 	let dbStructure: Record<
 		string,
 		{ column: string; type: string; nullable: boolean; key: string }[]
 	> = {};
+
+	let expandedTables: Set<string> = new Set();
+
+	function toggleTable(table: string) {
+		if (expandedTables.has(table)) {
+			expandedTables.delete(table);
+		} else {
+			expandedTables.add(table);
+		}
+		expandedTables = new Set(expandedTables);
+	}
 
 	function getBackendUrl(): string {
 		if (typeof window !== 'undefined') {
@@ -71,12 +83,12 @@
 	</div>
 
 	<div class="tab-buttons">
-		<button class:active={activeTab === 'scan'} on:click={() => (activeTab = 'scan')}
-			>Scan Results</button
-		>
-		<button class:active={activeTab === 'db'} on:click={() => (activeTab = 'db')}
-			>Database Structure</button
-		>
+		<button class:active={activeTab === 'scan'} on:click={() => (activeTab = 'scan')}>
+			Scan Results
+		</button>
+		<button class:active={activeTab === 'db'} on:click={() => (activeTab = 'db')}>
+			Database Structure
+		</button>
 	</div>
 
 	{#if activeTab === 'scan'}
@@ -112,27 +124,32 @@
 		{:else}
 			{#each Object.entries(dbStructure) as [tableName, columns]}
 				<div class="table-container">
-					<table>
-						<thead>
-							<tr><th colspan="4">{tableName}</th></tr>
-							<tr>
-								<th>Column</th>
-								<th>Type</th>
-								<th>Nullable</th>
-								<th>Key</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each columns as col}
+					<h3 on:click={() => toggleTable(tableName)} class="table-title">
+						{expandedTables.has(tableName) ? '▾' : '▸'}
+						{tableName}
+					</h3>
+					{#if expandedTables.has(tableName)}
+						<table>
+							<thead>
 								<tr>
-									<td>{col.column}</td>
-									<td>{col.type}</td>
-									<td>{col.nullable ? 'Yes' : 'No'}</td>
-									<td>{col.key || '-'}</td>
+									<th>Column</th>
+									<th>Type</th>
+									<th>Nullable</th>
+									<th>Key</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each columns as col}
+									<tr>
+										<td>{col.column}</td>
+										<td>{col.type}</td>
+										<td>{col.nullable ? 'Yes' : 'No'}</td>
+										<td>{col.key || '-'}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					{/if}
 				</div>
 			{/each}
 		{/if}
@@ -238,6 +255,15 @@
 		padding: 1rem;
 		border-radius: 0.75rem;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		margin-bottom: 2rem;
+	}
+
+	.table-title {
+		cursor: pointer;
+		margin-bottom: 0.5rem;
+		font-size: 1.1rem;
+		font-weight: bold;
+		color: #111827;
 	}
 
 	table {

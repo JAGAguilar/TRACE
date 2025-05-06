@@ -141,9 +141,6 @@
                     <label for="password-length">Length</label>
                     <input type="number" bind:value={passwordOptions.length} class="input-field" min="1" />
                     {#if errors.plength}<span class="error-msg">{errors.plength}</span>{/if}
-                    <label for="password-length">Length</label>
-                    <input type="number" bind:value={passwordOptions.length} class="input-field" min="1" />
-                    {#if errors.plength}<span class="error-msg">{errors.plength}</span>{/if}
                 </div>
                 <div class="box" style="flex: 1;">
                     <h4>Number of Credentials</h4>

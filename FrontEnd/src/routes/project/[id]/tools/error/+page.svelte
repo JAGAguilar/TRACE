@@ -5,14 +5,14 @@
 <div class="error-container">
     <div class="status-container">
         <p class="status">{page.status}</p>
-        <p class="subtext">Page not found</p>
+        <p class="subtext">{page.error?.message}</p>
     </div>
 
     <div class="divider"></div>
 
     <div class="message-container">
         {#if page.status === 404}
-            <p class="error-message">The page you’re looking for doesn’t exist.</p>
+            <p class="error-message">The page you’re looking for does not exist.</p>
         {:else}
             <p class="error-message">{page.error?.message ?? 'An unexpected error occurred.'}</p>
         {/if}

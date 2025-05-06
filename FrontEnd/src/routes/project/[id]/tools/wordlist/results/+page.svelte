@@ -1,12 +1,11 @@
 <script>
-// @ts-nocheck
-
     import ToolStatusHeader from "$lib/components/ToolStatusHeader.svelte";
     import ToolButton from "$lib/components/ToolButton.svelte";
     import ResultsTableAIGenerator from "$lib/components/ResultsTableAIGenerator.svelte";
     import { onMount, onDestroy } from "svelte";
 import {goto} from "$app/navigation";
 import {page} from "$app/state";
+import ProgressBar from "$lib/components/ProgressBar.svelte";
   
     let credentials = $state([]);
     let startTime;
@@ -37,6 +36,7 @@ onMount(async () => {
       await goto(`/project/${projectID}/tools/error?message=Internal+ai+Generator+Failure`);
     }
     else if(status.status === "No running"){
+      progress = status.progress;
       let data = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/data`);
       data = await data.json();
       if(!data){
@@ -48,7 +48,8 @@ onMount(async () => {
       if (status.status === "Complete" ) {
         let data = await fetch(`${backendUrl}:8000/${projectId}/aiGenerator/data`);
         data = await data.json();
-        console.log(data)
+        progress = status.progress;
+        console.log(progress)
         credentials = data;
         usernamesCount = credentials.length;
         passwordsCount = credentials.length;
@@ -89,11 +90,14 @@ onMount(async () => {
       <div class="metric-value">{passwordsCount}</div>
     </div>
   </div>
+  {#key progress}
+    <ProgressBar progress={progress}></ProgressBar>
+  {/key}
   {#if noContent}
     <div>No Content, Try Running This Tool Again</div>
     {:else}
   <div class="table-display-area">
-  <ResultsTableAIGenerator {credentials} />
+  <ResultsTableAIGenerator credentials={credentials} />
   </div>
     {/if}
   <div class="footer-buttons">

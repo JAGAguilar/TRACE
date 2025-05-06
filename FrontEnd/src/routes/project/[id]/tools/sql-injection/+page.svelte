@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
 
 	let targetUrl = 'https://juice-shop.herokuapp.com/';
@@ -9,6 +10,36 @@
 	let password = '';
 	let enumerationLevel = 'Basic';
 	let timeout = 2;
+	const { id: projectId } = get(page).params;
+
+	interface ScanResult {
+		id: number;
+		parameter: string;
+		method: string;
+		type: string;
+		payload: string;
+		status: number;
+		length: number;
+		vulnerable: boolean;
+	}
+
+	let progress = 0;
+	let scanCompleted = false;
+	let scanPaused = false;
+	let scanResults: ScanResult[] = [];
+	let interval: ReturnType<typeof setInterval> | null = null;
+	let testingType = 'Basic SQL Injection';
+	let active = true;
+
+	let terminal: string[] = [];
+	let showTerminal = false;
+
+	let targetUrl = '';
+	let port = '';
+	let username = '';
+	let password = '';
+	let enumerationLevel = '';
+	let timeout = '';
 	let additionalParams = '';
 	let databaseEnumeration = false;
 	let errorMessage = '';
@@ -68,8 +99,9 @@
 			errorMessage = '❌ Please complete all required fields.';
 			return;
 		}
+
 		try {
-			const response = await fetch('http://localhost:8000/tools/sql-injection/start', {
+			const res = await fetch('http://localhost:8000/tools/sql-injection/start', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
@@ -84,16 +116,96 @@
 					databaseEnumeration
 				})
 			});
-			if (response.ok) {
-				localStorage.setItem('testingType', '114840');
-				goto(`/project/${projectId}/tools/sql-injection/running`);
-			} else {
-				errorMessage = 'Failed to start scan.';
+
+			if (!res.ok) {
+				errorMessage = '❌ Failed to start scan.';
+				return;
 			}
+
+			goto(`/project/${projectId}/tools/sql-injection/running`);
 		} catch (error) {
-			errorMessage = 'An error occurred while starting the scan.';
+			errorMessage = '❌ Network error while starting scan.';
+			console.error(error);
 		}
 	}
+
+	async function fetchProgress() {
+		const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
+		const data = await res.json();
+		progress = data.progress;
+	}
+
+	async function fetchResults() {
+		const res = await fetch('http://localhost:8000/tools/sql-injection/results');
+		const data = await res.json();
+		scanResults = data.results;
+	}
+
+	async function fetchTerminal() {
+		const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
+		const data = await res.json();
+		terminal = data.log;
+	}
+
+	function startPolling() {
+		if (interval) clearInterval(interval);
+		interval = setInterval(async () => {
+			if (!active) return;
+
+			await fetchProgress();
+			await fetchResults();
+			await fetchTerminal();
+
+			if (progress >= 100) {
+				clearInterval(interval!);
+				scanCompleted = true;
+			}
+		}, 1000);
+	}
+
+	function togglePauseResume() {
+		if (scanPaused) {
+			startPolling();
+			scanPaused = false;
+		} else {
+			if (interval) clearInterval(interval);
+			scanPaused = true;
+		}
+	}
+
+	function stopScan() {
+		if (interval) clearInterval(interval);
+		scanPaused = false;
+		progress = 0;
+		scanResults = [];
+	}
+
+	function restartScan() {
+		scanCompleted = false;
+		scanPaused = false;
+		progress = 0;
+		scanResults = [];
+		startPolling();
+	}
+
+	onMount(() => {
+		startPolling();
+		const storedType = localStorage.getItem('testingType');
+		if (storedType) {
+			testingType = storedType;
+		}
+	});
+	onDestroy(() => {
+		active = false;
+		if (interval) clearInterval(interval);
+		interval = null;
+
+		progress = 0;
+		scanResults = [];
+		terminal = [];
+		scanCompleted = false;
+		scanPaused = false;
+	});
 </script>
 
 <div class="page">

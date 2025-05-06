@@ -42,7 +42,7 @@ def getStatusCode(vertex: tuple[str, str]) -> int:
 
 def send_get_request(curr_dir, request_delay, page_count, page_limit, user_agent_string, cookies=None):
     if page_count >= page_limit:
-        return None
+        return None, None
     time.sleep(request_delay / 1000)
     try:
         req = requests.get(curr_dir, headers={'User-Agent': user_agent_string}, cookies=cookies)

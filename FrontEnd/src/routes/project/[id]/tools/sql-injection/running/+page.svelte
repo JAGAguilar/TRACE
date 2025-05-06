@@ -30,6 +30,7 @@
 	let terminal: string[] = [];
 	let showTerminal = false;
 	let lastResultCount = 0;
+	let lastResultCount = 0;
 
   const fetchTerminal = async () => {
     const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
@@ -121,8 +122,10 @@
 
 <div class="page">
 	<!-- Header and Steps -->
+	<!-- Header and Steps -->
 	<div class="header">
 		<h1 class="title">SQL Injection</h1>
+
 
 		<div class="steps">
 			<div class="step">Configuration</div>
@@ -134,8 +137,10 @@
 	</div>
 
 	<!-- Subtext -->
+	<!-- Subtext -->
 	<p class="sub-title">Running</p>
 
+	<!-- Progress Bar and Scan Text Section -->
 	<!-- Progress Bar and Scan Text Section -->
 	<div class="progress-container">
 		<div class="scan-status">
@@ -147,6 +152,7 @@
 				<div class="status-text">Scanning...</div>
 			{/if}
 		</div>
+
 
 		<div class="progress-bar">
 			<div class="progress" style="width: {progress}%"></div>
@@ -173,7 +179,9 @@
 	</div>
 
 	<!-- Table -->
+	<!-- Table -->
 	<div class="table-container">
+		<table class="w-full">
 		<table class="w-full">
 			<thead>
 				<tr>
@@ -205,6 +213,9 @@
 	</div>
 
 	<div class="buttons">
+		<button on:click={togglePauseResume} class="btn">
+			{scanPaused ? 'Resume' : 'Pause'}
+		</button>
 		<button on:click={togglePauseResume} class="btn">
 			{scanPaused ? 'Resume' : 'Pause'}
 		</button>
