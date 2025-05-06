@@ -10,6 +10,9 @@
 	let password = '';
 	let enumerationLevel = 'Basic';
 	let timeout = 2;
+	let additionalParams = '';
+	let databaseEnumeration = false;
+	let errorMessage = '';
 	const { id: projectId } = get(page).params;
 
 	interface ScanResult {

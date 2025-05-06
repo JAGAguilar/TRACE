@@ -33,7 +33,7 @@
 			action: "Set Up",
 			enabled: true,
 			callback: ()=>{ goto(`/project/${projectID}/tools/sql-injection`)},
-			results: ()=>{goto(`/project/${projectID}/tools/sql-injection/results`)}
+			//results: ()=>{goto(`/project/${projectID}/tools/sql-injection/results`)}
 		},
 		{
 			name: "Parameter Fuzzing",

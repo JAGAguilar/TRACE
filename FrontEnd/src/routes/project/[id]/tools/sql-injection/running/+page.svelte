@@ -6,7 +6,7 @@
 	import { writable } from 'svelte/store';
 
 	const { id: projectId } = get(page).params;
-	const progress = writable(0);
+	//const progress = writable(0);
 	const logs = writable<string[]>([]);
 
 
@@ -29,7 +29,6 @@
 	let testingType = 'Basic SQL Injection';
 	let terminal: string[] = [];
 	let showTerminal = false;
-	let lastResultCount = 0;
 	let lastResultCount = 0;
 
   const fetchTerminal = async () => {
@@ -181,7 +180,6 @@
 	<!-- Table -->
 	<!-- Table -->
 	<div class="table-container">
-		<table class="w-full">
 		<table class="w-full">
 			<thead>
 				<tr>
