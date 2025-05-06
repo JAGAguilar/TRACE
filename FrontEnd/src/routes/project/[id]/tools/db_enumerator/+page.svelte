@@ -1,75 +1,76 @@
 <script lang="ts">
-  import { getApiBase } from '../../../../../config.js'
-  import { onMount } from "svelte";
-  let tables = [];
-  let columnNames = {};
-  let tableData = {};
-  let backendUrl
-  // Fetch table names and columns from the backend
-  async function fetchDatabaseInfo() {
+  let host = '127.0.0.1';
+  let port = 3306;
+  let username = '';
+  let password = '';
+  let projectId = '';
+  let result: any = null;
+  let loading = false;
+  let error = '';
+
+  async function runEnumeration() {
+    loading = true;
+    result = null;
+    error = '';
+
+    const formData = new FormData();
+    formData.append('host', host);
+    formData.append('port', port.toString());
+    formData.append('username', username);
+    formData.append('password', password);
+    formData.append('project_id', projectId);
+
     try {
-      const response = await fetch(`${backendUrl}:8000/enumerate-db`);
-      const data = await response.json();
-      tables = data.tableNames;
-      columnNames = data.columnNames;
-      tableData = data.table;
+      const res = await fetch('/tools/db-enumerator/', {
+        method: 'POST',
+        body: formData
+      });
+
+      const data = await res.json();
+      if (data.status === 'success') {
+        result = data;
+      } else {
+        error = data.message || 'Failed to enumerate database.';
+      }
     } catch (err) {
-      console.error("Error fetching database information:", err);
+      error = 'Failed to connect to backend.';
+    } finally {
+      loading = false;
     }
   }
-
-  onMount(() => {
-    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
-    fetchDatabaseInfo();
-
-  });
 </script>
 
-<div class="container">
-  <h1>Database Enumeration</h1>
-  <button on:click={fetchDatabaseInfo}>Refresh Tables</button>
+<style>
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 500px;
+  }
+  input, button {
+    padding: 0.5rem;
+    font-size: 1rem;
+  }
+</style>
 
-  <div class="section">
-    <h2>Tables:</h2>
-    <div class="table">
-      {#each tables as table}
-        <ul class="table-list">
-          <li><strong>{table}</strong></li>
-          {#each columnNames[table] as column}
-            <li class="column-item">{column}</li>
-          {/each}
-        </ul>
-      {/each}
-    </div>
-  </div>
+<h2>Database Enumeration Tool</h2>
 
-  <div class="section">
-    <h2>Table Data:</h2>
-    <div class="tableData">
-      {#each Object.keys(tableData) as table}
-        <div class="table">
-          <h3>{table} Data:</h3>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Property</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each tableData[table] as row}
-                <tr>
-                  {#each Object.entries(row.properties) as [key, value]}
-                    <td class="data-cell">
-                      <strong>{key}:</strong> {Array.isArray(value) ? value.join(', ') : value}
-                    </td>
-                  {/each}
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      {/each}
-    </div>
-  </div>
-</div>
+<form on:submit|preventDefault={runEnumeration}>
+  <input bind:value={host} placeholder="Host (e.g. 127.0.0.1)" required />
+  <input type="number" bind:value={port} placeholder="Port (e.g. 3306)" required />
+  <input bind:value={username} placeholder="Username" required />
+  <input type="password" bind:value={password} placeholder="Password" required />
+  <input bind:value={projectId} placeholder="Project ID" required />
+  <button type="submit" disabled={loading}>
+    {loading ? 'Enumerating...' : 'Run Enumeration'}
+  </button>
+</form>
+
+{#if error}
+  <p style="color: red;">{error}</p>
+{/if}
+
+{#if result}
+  <h3>Enumeration Result:</h3>
+  <pre>{JSON.stringify(result, null, 2)}</pre>
+{/if}
