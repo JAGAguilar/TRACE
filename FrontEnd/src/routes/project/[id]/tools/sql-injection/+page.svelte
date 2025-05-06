@@ -33,19 +33,6 @@
 
 	let terminal: string[] = [];
 	let showTerminal = false;
-
-	let targetUrl = '';
-	let port = '';
-	let username = '';
-	let password = '';
-	let enumerationLevel = '';
-	let timeout = '';
-	let additionalParams = '';
-	let databaseEnumeration = false;
-	let errorMessage = '';
-
-	const { id: projectId } = get(page).params;
-
 	let showPayloadModal = false;
 	let payloadText = '';
 
