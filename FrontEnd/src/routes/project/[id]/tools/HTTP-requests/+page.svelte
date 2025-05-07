@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state'; 
   import { responseStore } from '$lib/stores/responseStore';
   import ToolStatusHeader from '$lib/components/ToolStatusHeader.svelte';
   import ResponseManager from "$lib/ResponseManager.svelte";
@@ -14,6 +15,7 @@
   let HTTPMethod = "GET";
   let headers: string = '{"Content-Type": "application/json"}';
   let payload: string = "";
+  let projectID = page.params.id;
 
   // Additional input fields
   let cookies: string = "{}";
@@ -24,6 +26,12 @@
 
   onMount(() => {
     backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
+
+    const saved = sessionStorage.getItem(`httpResponse-${projectID}`);
+   if (saved) {
+     responseStore.set(JSON.parse(saved));
+     activeSteps = [...steps];
+   }
   });
 
   async function sendRequest() {
@@ -101,7 +109,7 @@
 
     try {
       console.log("Sending HTTP request to", `${backendUrl}:8000/tools/send`);
-      const res = await fetch(`${backendUrl}:8000/tools/send`, {
+      const res = await fetch(`${backendUrl}:8000/tools/send?project_id=${projectID}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(requestData)
@@ -120,6 +128,12 @@
       console.log("Received data from backend:", data);
       // Update the response store so that the Response Manager displays it.
       responseStore.set(data);
+
+      sessionStorage.setItem(
+       `httpResponse-${projectID}`,
+       JSON.stringify(data)
+     );
+
       activeSteps = [...steps];
 
     } catch (error) {

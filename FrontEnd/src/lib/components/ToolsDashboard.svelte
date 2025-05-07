@@ -15,14 +15,15 @@
 	let tools = $state([
 		{
 			name: "HTTP Tester",
-			pathName: "HTTP Tester",
+			pathName: "http-requests",
 			progress: 0,
 			status: "Ready to Go!",
 			color: "#ccc",
 			tooltip: "Tests HTTP methods and headers for unexpected behavior",
 			action: "Set Up",
 			enabled: true, 
-			callback: ()=>{goto(`/project/${projectID}/tools/HTTP-requests`)}
+			callback: ()=>{goto(`/project/${projectID}/tools/HTTP-requests`)},
+			results: ()=>{goto(`/project/${projectID}/tools/HTTP-requests`)}
 		},
 		{
 			name: "SQL Injection",
