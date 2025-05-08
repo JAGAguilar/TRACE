@@ -1,5 +1,6 @@
 import os
 from fastapi import FastAPI
+from fastapi import APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from routers import analysts, lead_analysts, role_manager, webtree, request_manager, api_endpoints, tools
 from routers import Project, ProjectManager, User, DbEnumerator, sql_injection
@@ -7,6 +8,8 @@ from services.neo4j_driver import create_database_if_not_exists, get_driver
 import logging
 import uvicorn
 from contextlib import asynccontextmanager
+
+from routers.tools import status, exists
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -46,6 +49,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# create a mini–router for just the HTTP-Tester bits
+root_http = APIRouter()
+
+app.add_api_route(
+    "/{project_id}/http-requests/status",
+    status,
+    methods=["GET"]
+)
+
+
+app.add_api_route(
+    "/{project_id}/http-requests/exists",
+    exists,
+    methods=["GET"]
+)
 app.include_router(analysts.router, prefix="/analysts", tags=["analysts"])
 app.include_router(lead_analysts.router, prefix="/lead_analysts", tags=["lead_analysts"])
 app.include_router(role_manager.router, prefix="/role_manager", tags=["role_manager"])
@@ -55,6 +73,7 @@ app.include_router(tools.router, prefix="/tools")
 app.include_router(Project.router, prefix="/project", tags=["project"])
 app.include_router(ProjectManager.router)
 app.include_router(User.router)
+app.include_router(root_http)
 app.include_router(DbEnumerator.router)
 app.include_router(api_endpoints.router)
 app.include_router(sql_injection.router, prefix="/tools/sql-injection", tags=["sql_injection"])
