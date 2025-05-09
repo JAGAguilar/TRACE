@@ -139,7 +139,7 @@ v<script lang="ts">
     };
 
     try {
-      const res = await fetch("http://localhost:8000/project/create", {
+      const res = await fetch(`${backendUrl}:8000/project/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
