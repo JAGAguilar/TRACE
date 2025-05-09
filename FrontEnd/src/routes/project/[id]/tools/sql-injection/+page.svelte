@@ -13,6 +13,7 @@
 	let additionalParams = '';
 	let databaseEnumeration = false;
 	let errorMessage = '';
+	let backendUrl;
 	const { id: projectId } = get(page).params;
 
 	interface ScanResult {
@@ -45,7 +46,7 @@
 			.map((p) => p.trim())
 			.filter(Boolean);
 		try {
-			const res = await fetch('http://localhost:8000/tools/sql-injection/configure-payloads', {
+			const res = await fetch(`${backendUrl}:8000/tools/sql-injection/configure-payloads`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(payloads)
@@ -67,7 +68,7 @@
 			.map((p) => p.trim())
 			.filter(Boolean);
 		try {
-			const res = await fetch('http://localhost:8000/tools/sql-injection/configure-parameters', {
+			const res = await fetch(`${backendUrl}:8000/tools/sql-injection/configure-parameters`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(params)
@@ -91,7 +92,7 @@
 		}
 
 		try {
-			const res = await fetch('http://localhost:8000/tools/sql-injection/start', {
+			const res = await fetch(`${backendUrl}:8000/tools/sql-injection/start`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
@@ -120,19 +121,19 @@
 	}
 
 	async function fetchProgress() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
+		const res = await fetch(`${backendUrl}:8000/tools/sql-injection/progress`);
 		const data = await res.json();
 		progress = data.progress;
 	}
 
 	async function fetchResults() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/results');
+		const res = await fetch(`${backendUrl}:8000/tools/sql-injection/results`);
 		const data = await res.json();
 		scanResults = data.results;
 	}
 
 	async function fetchTerminal() {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
+		const res = await fetch(`${backendUrl}:8000/tools/sql-injection/terminal-log`);
 		const data = await res.json();
 		terminal = data.log;
 	}
@@ -179,6 +180,7 @@
 	}
 
 	onMount(() => {
+		backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
 		startPolling();
 		const storedType = localStorage.getItem('testingType');
 		if (storedType) {

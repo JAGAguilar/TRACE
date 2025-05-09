@@ -13,7 +13,7 @@
 	let loading = false;
 	let errorMessage = '';
 	let result: any = null;
-	let backendUrl;
+	let backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
 
 	async function startEnumeration() {
 		errorMessage = '';

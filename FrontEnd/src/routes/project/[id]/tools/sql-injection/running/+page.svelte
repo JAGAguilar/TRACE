@@ -29,16 +29,17 @@
 	let terminal: string[] = [];
 	let showTerminal = false;
 	let lastResultCount = 0;
+	let backendUrl;
 
 	const fetchTerminal = async () => {
-		const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
+		const res = await fetch(`${backendUrl}:8000/tools/sql-injection/terminal-log`);
 		const data = await res.json();
 		terminal = data.log;
 	};
 
 	async function fetchProgress() {
 		try {
-			const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
+			const res = await fetch(`${backendUrl}:8000/tools/sql-injection/progress`);
 			const data = await res.json();
 			progress = +data.progress;
 		} catch (err) {
@@ -48,7 +49,7 @@
 
 	async function fetchResults() {
 		try {
-			const res = await fetch('http://localhost:8000/tools/sql-injection/results');
+			const res = await fetch(`${backendUrl}:8000/tools/sql-injection/results`);
 			const data = await res.json();
 			const newResults = data.results ?? [];
 
@@ -96,7 +97,7 @@
 		scanResults = [];
 
 		try {
-			await fetch('http://localhost:8000/tools/sql-injection/stop', {
+			await fetch(`${backendUrl}:8000/tools/sql-injection/stop`, {
 				method: 'POST'
 			});
 		} catch (error) {
@@ -113,6 +114,7 @@
 	}
 
 	onMount(() => {
+		backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
 		const storedType = localStorage.getItem('testingType');
 		if (storedType) {
 			testingType = storedType;
