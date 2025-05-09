@@ -1,12 +1,11 @@
 from fastapi import APIRouter, Form
 import mysql.connector
 from typing import List, Dict, Any
-
-from services.db_enumerator_service import store_db_enumeration_results
+from services.DbEnumerator_service import store_db_enumeration_results
 
 router = APIRouter(prefix="/tools/db-enumerator", tags=["db_enumerator"])
 
-PII_KEYWORDS = ["user", "email", "name", "ssn", "dob", "address", "phone"]
+PII_KEYWORDS = ["user", "email", "name", "ssn", "dob", "address", "phone", "credit", "card"]
 
 @router.post("/")
 def enumerate_database(
@@ -26,13 +25,13 @@ def enumerate_database(
         )
         cursor = conn.cursor()
 
-        # Get MySQL version
+        # Fetch MySQL server version
         cursor.execute("SELECT VERSION()")
         version = cursor.fetchone()[0]
 
-        # List databases
+        # List all databases
         cursor.execute("SHOW DATABASES")
-        databases = [db[0] for db in cursor.fetchall()]
+        databases = [db[0] for db in cursor.fetchall() if db[0] not in ["information_schema", "performance_schema", "mysql", "sys"]]
 
         result_summary: List[Dict[str, Any]] = []
 
@@ -40,13 +39,29 @@ def enumerate_database(
             cursor.execute(f"USE `{db}`")
             cursor.execute("SHOW TABLES")
             tables = [t[0] for t in cursor.fetchall()]
-            pii_tables = [t for t in tables if any(k in t.lower() for k in PII_KEYWORDS)]
+
+            pii_tables = []
+            table_details = []
+
+            for table in tables:
+                # Optional: Use table structure to identify possible PII (column names)
+                cursor.execute(f"DESCRIBE `{table}`")
+                columns = cursor.fetchall()
+                column_names = [col[0] for col in columns]
+
+                if any(any(kw in col.lower() for kw in PII_KEYWORDS) for col in column_names):
+                    pii_tables.append(table)
+
+                table_details.append({
+                    "name": table,
+                    "columns": column_names
+                })
 
             result_summary.append({
                 "database": db,
                 "total_tables": len(tables),
-                "tables": tables,
-                "pii_tables": pii_tables
+                "pii_tables": pii_tables,
+                "tables": table_details
             })
 
         final_result = {
@@ -55,13 +70,11 @@ def enumerate_database(
             "databases": result_summary
         }
 
-        # Save results to Neo4j
         store_db_enumeration_results(project_id, final_result)
 
         return final_result
 
     except mysql.connector.Error as e:
         return {"status": "error", "message": f"MySQL Error: {str(e)}"}
-
     except Exception as e:
         return {"status": "error", "message": f"Unexpected Error: {str(e)}"}
