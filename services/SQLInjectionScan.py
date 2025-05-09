@@ -22,23 +22,14 @@ class SQLInjectionScan:
     
     SQL_PAYLOADS = [
         "' OR 1=1 --",
-        '" OR 1=1 --',
-        "' OR 'a'='a'",
-        '" OR "a"="a"',
         "' UNION SELECT NULL, version(); --",
-        "'1' OR 1=1#",
         "1' OR 1=1#",
         "1' AND 1=2#"
     ]
     
     SHORT_PARAMETER_LIST = [
         "id",
-        "user",
-        "email",
-        "search",
         "q",
-        "page",
-        "category"
     ]
 
     ADVANCED_SQL_PAYLOADS = [
@@ -72,6 +63,7 @@ class SQLInjectionScan:
     def detect_sql_vulnerabilities(logs: List[str]) -> List[str]:
         suspicious_queries = [log for log in logs if SQLInjectionScan.analyze_query(log)]
         return suspicious_queries
+
 
     @staticmethod
     def process_response(response: str) -> str:

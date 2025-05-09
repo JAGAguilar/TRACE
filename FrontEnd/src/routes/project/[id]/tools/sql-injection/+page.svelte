@@ -4,7 +4,7 @@
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
 
-	let targetUrl = 'https://example.com/';
+	let targetUrl = 'https://juice-shop.herokuapp.com/';
 	let port = '80';
 	let username = '';
 	let password = '';

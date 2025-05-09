@@ -1,5 +1,5 @@
 <script lang="ts">
- 	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
@@ -8,7 +8,6 @@
 	const { id: projectId } = get(page).params;
 	//const progress = writable(0);
 	const logs = writable<string[]>([]);
-
 
 	interface ScanResult {
 		id: number;
@@ -31,71 +30,78 @@
 	let showTerminal = false;
 	let lastResultCount = 0;
 
-  const fetchTerminal = async () => {
-    const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
-    const data = await res.json();
-    terminal = data.log;
-  };
+	const fetchTerminal = async () => {
+		const res = await fetch('http://localhost:8000/tools/sql-injection/terminal-log');
+		const data = await res.json();
+		terminal = data.log;
+	};
 
 	async function fetchProgress() {
-    try {
-      const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
-      const data = await res.json();
-      progress = +data.progress;
-    } catch (err) {
-      console.error('Failed to fetch progress:', err);
-    }
+		try {
+			const res = await fetch('http://localhost:8000/tools/sql-injection/progress');
+			const data = await res.json();
+			progress = +data.progress;
+		} catch (err) {
+			console.error('Failed to fetch progress:', err);
+		}
 	}
 
-  async function fetchResults() {
-    try {
-      const res = await fetch('http://localhost:8000/tools/sql-injection/results');
-      const data = await res.json();
-      const newResults = data.results ?? [];
-		
-      // Append only new, non-duplicate results
-      for (const result of newResults) {
-        const alreadyExists = scanResults.some(r => r.id === result.id);
-        if (!alreadyExists) {
-          scanResults = [...scanResults, result];
-		  localStorage.setItem('sqlResults', JSON.stringify(scanResults));
-        }
-      }
-    } catch (err) {
-      console.error('Failed to fetch results:', err);
-    }
-  }
-  
-  function startPolling() {
-    if (interval) clearInterval(interval);
-    interval = setInterval(async () => {
-      await fetchProgress();
-      await fetchResults();
-      await fetchTerminal();
-      if (progress >= 100 && interval) {
-        clearInterval(interval!);
-		interval = null
-        scanCompleted = true;
-      }
-    }, 2000);
-  }
+	async function fetchResults() {
+		try {
+			const res = await fetch('http://localhost:8000/tools/sql-injection/results');
+			const data = await res.json();
+			const newResults = data.results ?? [];
 
+			// Append only new, non-duplicate results
+			for (const result of newResults) {
+				const alreadyExists = scanResults.some((r) => r.id === result.id);
+				if (!alreadyExists) {
+					scanResults = [...scanResults, result];
+					localStorage.setItem('sqlResults', JSON.stringify(scanResults));
+				}
+			}
+		} catch (err) {
+			console.error('Failed to fetch results:', err);
+		}
+	}
+
+	function startPolling() {
+		if (interval) clearInterval(interval);
+		interval = setInterval(async () => {
+			await fetchProgress();
+			await fetchResults();
+			await fetchTerminal();
+			if (progress >= 100 && interval) {
+				clearInterval(interval!);
+				interval = null;
+				scanCompleted = true;
+			}
+		}, 2000);
+	}
 
 	function togglePauseResume() {
 		if (scanPaused) {
 			startPolling();
 			scanPaused = false;
-		} else { 
+		} else {
 			if (interval) clearInterval(interval);
 			scanPaused = true;
 		}
 	}
 
-	function stopScan() {
+	async function stopScan() {
 		if (interval) clearInterval(interval);
 		scanPaused = true;
 		progress = 0;
 		scanResults = [];
+
+		try {
+			await fetch('http://localhost:8000/tools/sql-injection/stop', {
+				method: 'POST'
+			});
+		} catch (error) {
+			console.error('Failed to stop scan:', error);
+		}
 	}
 
 	function restartScan() {
@@ -106,18 +112,18 @@
 		goto(`/project/${projectId}/tools/sql-injection/`);
 	}
 
-  onMount(() => {
-    const storedType = localStorage.getItem('testingType');
-    if (storedType) {
-      testingType = storedType;
-    }
+	onMount(() => {
+		const storedType = localStorage.getItem('testingType');
+		if (storedType) {
+			testingType = storedType;
+		}
 
-    startPolling();
+		startPolling();
 
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  });
+		return () => {
+			if (interval) clearInterval(interval);
+		};
+	});
 </script>
 
 <div class="page">
@@ -125,7 +131,6 @@
 	<!-- Header and Steps -->
 	<div class="header">
 		<h1 class="title">SQL Injection</h1>
-
 
 		<div class="steps">
 			<div class="step">Configuration</div>
@@ -152,7 +157,6 @@
 				<div class="status-text">Scanning...</div>
 			{/if}
 		</div>
-
 
 		<div class="progress-bar">
 			<div class="progress" style="width: {progress}%"></div>
@@ -217,9 +221,13 @@
 		</button>
 		<button on:click={stopScan} class="btn">Stop</button>
 		<button on:click={restartScan} class="btn">Restart</button>
-    <button class="btn secondary" on:click={() => showTerminal = !showTerminal} title="Show raw log output of scan">
-      {showTerminal ? "Hide Terminal" : "Show Terminal"}
-    </button>
+		<button
+			class="btn secondary"
+			on:click={() => (showTerminal = !showTerminal)}
+			title="Show raw log output of scan"
+		>
+			{showTerminal ? 'Hide Terminal' : 'Show Terminal'}
+		</button>
 		{#if scanCompleted}
 			<button
 				on:click={() => goto(`/project/${projectId}/tools/sql-injection/results`)}
@@ -229,17 +237,17 @@
 			</button>
 		{/if}
 	</div>
-  
-    {#if showTerminal}
-      <div class="terminal-container">
-        <h2 class="text-lg font-semibold text-white">Terminal Output</h2>
-        <div class="terminal-output">
-          {#each terminal as line}
-            <pre>{line}</pre>
-          {/each}
-        </div>
-      </div>
-    {/if}
+
+	{#if showTerminal}
+		<div class="terminal-container">
+			<h2 class="text-lg font-semibold text-white">Terminal Output</h2>
+			<div class="terminal-output">
+				{#each terminal as line}
+					<pre>{line}</pre>
+				{/each}
+			</div>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -419,56 +427,56 @@
 		width: 100%;
 	}
 
-  .terminal-container {
-    margin-top: 2rem;
-    background: #1e1e1e;
-    border-radius: 8px;
-    padding: 1rem;
-    color: #e5e5e5;
-    max-height: 300px; 
-    overflow-y: auto;  
-  }
-
-  .terminal-output {
-    font-family: monospace;
-    white-space: pre-wrap;
-    background-color: #121212;
-    padding: 1rem;
-    border-radius: 4px;
-    overflow-y: auto;
-  }
-
-  .terminal-output pre {
-    margin: 0;
-    line-height: 1.5;
-  }
-
-  @media (prefers-color-scheme: dark) {
-	.page {
-		background-color: #111;
+	.terminal-container {
+		margin-top: 2rem;
+		background: #1e1e1e;
+		border-radius: 8px;
+		padding: 1rem;
+		color: #e5e5e5;
+		max-height: 300px;
+		overflow-y: auto;
 	}
 
-	.title,
-	.percentage,
-	.scan-status,
-	.step,
-	.status-text,
-	.metric-value,
-	.required {
-		color: white;
+	.terminal-output {
+		font-family: monospace;
+		white-space: pre-wrap;
+		background-color: #121212;
+		padding: 1rem;
+		border-radius: 4px;
+		overflow-y: auto;
 	}
 
-	.input {
-		background-color: #222;
-		border-color: #444;
+	.terminal-output pre {
+		margin: 0;
+		line-height: 1.5;
 	}
 
-	.step.active {
-		background: #2563eb; /* Optional: Adjust blue for contrast */
-	}
+	@media (prefers-color-scheme: dark) {
+		.page {
+			background-color: #111;
+		}
 
-	.line {
-		background: #444;
+		.title,
+		.percentage,
+		.scan-status,
+		.step,
+		.status-text,
+		.metric-value,
+		.required {
+			color: white;
+		}
+
+		.input {
+			background-color: #222;
+			border-color: #444;
+		}
+
+		.step.active {
+			background: #2563eb; /* Optional: Adjust blue for contrast */
+		}
+
+		.line {
+			background: #444;
+		}
 	}
-}
 </style>

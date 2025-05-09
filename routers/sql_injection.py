@@ -49,6 +49,9 @@ async def start_scan(scan_data: StartScanRequest, background_tasks: BackgroundTa
     background_tasks.add_task(run_scan, scan_data)
     return {"message": "Scan started"}
 
+def detect_timing_attack(response_time: float, threshold: float = 4.5) -> bool:
+    return response_time >= threshold
+
 async def run_scan(scan_data: StartScanRequest):
     global progress, results, db_structure
     target_url = scan_data.targetUrl
@@ -95,9 +98,31 @@ async def run_scan(scan_data: StartScanRequest):
 
             try:
                 log(f"[+] Scanning: {full_url}")
+                start_time = time.time()
                 response = requests.get(full_url, timeout=timeout)
+                elapsed = time.time() - start_time
 
-                is_vulnerable = SQLInjectionScan.scan_input_sql_injection(response.text)
+                # Error-based detection
+                is_error_based = SQLInjectionScan.scan_input_sql_injection(response.text)
+
+                # Time-based detection
+                is_time_based = detect_timing_attack(elapsed, threshold=timeout - 1)
+
+                # Boolean-based detection
+                is_boolean_vulnerable = False
+                if "1=1" in payload:
+                    false_payload = payload.replace("1=1", "1=2")
+                    false_query_param = urllib.parse.urlencode({param: false_payload})
+                    false_url = f"{target_url}{separator}{false_query_param}"
+                    try:
+                        false_response = requests.get(false_url, timeout=timeout)
+                        if response.text != false_response.text:
+                            is_boolean_vulnerable = True
+                    except Exception:
+                        pass
+
+                # Final decision
+                is_vulnerable = is_error_based or is_time_based or is_boolean_vulnerable
                 log(f"[+] Payload: {payload} on {param} - Vulnerable: {is_vulnerable}")
                 sql_service.store_request(f"{param}={payload}")
                 sql_service.store_response(scan_id, "Vulnerable" if is_vulnerable else "Safe")
@@ -125,7 +150,7 @@ async def run_scan(scan_data: StartScanRequest):
 
                 progress = int((scan_id / total_tests) * 100)
                 scan_id += 1
-                time.sleep(1)
+                time.sleep(.5)
 
             except Exception as e:
                 log(f"[!] Error scanning {full_url}: {e}")
@@ -144,6 +169,7 @@ async def run_scan(scan_data: StartScanRequest):
                 scan_id += 1
                 continue
         progress = 100
+        #scan_running = False
         
 @router.get("/progress")
 async def get_progress():
