@@ -52,12 +52,13 @@
       const res = await fetch('http://localhost:8000/tools/sql-injection/results');
       const data = await res.json();
       const newResults = data.results ?? [];
-
+		
       // Append only new, non-duplicate results
       for (const result of newResults) {
         const alreadyExists = scanResults.some(r => r.id === result.id);
         if (!alreadyExists) {
           scanResults = [...scanResults, result];
+		  localStorage.setItem('sqlResults', JSON.stringify(scanResults));
         }
       }
     } catch (err) {
@@ -214,9 +215,6 @@
 		<button on:click={togglePauseResume} class="btn">
 			{scanPaused ? 'Resume' : 'Pause'}
 		</button>
-		<button on:click={togglePauseResume} class="btn">
-			{scanPaused ? 'Resume' : 'Pause'}
-		</button>
 		<button on:click={stopScan} class="btn">Stop</button>
 		<button on:click={restartScan} class="btn">Restart</button>
     <button class="btn secondary" on:click={() => showTerminal = !showTerminal} title="Show raw log output of scan">
@@ -261,7 +259,7 @@
 	.title {
 		font-size: 2rem;
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 	}
 
 	.steps {
@@ -290,7 +288,7 @@
 	}
 
 	.sub-title {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-weight: bold;
 		font-size: 1.2rem;
 		margin-top: 1rem;
@@ -306,7 +304,7 @@
 	}
 
 	.scan-status {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-weight: bold;
 		font-size: 1rem;
 		text-align: left;
@@ -344,7 +342,7 @@
 	}
 
 	.metric-value {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-size: 1.5rem;
 		font-weight: bold;
 	}
@@ -409,14 +407,14 @@
 	.percentage {
 		font-size: 2rem;
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 		text-align: left;
 		width: 100%;
 	}
 
 	.status-text {
 		font-size: 1rem;
-		color: white;
+		color: rgb(133, 127, 127);
 		text-align: left;
 		width: 100%;
 	}
@@ -444,4 +442,33 @@
     margin: 0;
     line-height: 1.5;
   }
+
+  @media (prefers-color-scheme: dark) {
+	.page {
+		background-color: #111;
+	}
+
+	.title,
+	.percentage,
+	.scan-status,
+	.step,
+	.status-text,
+	.metric-value,
+	.required {
+		color: white;
+	}
+
+	.input {
+		background-color: #222;
+		border-color: #444;
+	}
+
+	.step.active {
+		background: #2563eb; /* Optional: Adjust blue for contrast */
+	}
+
+	.line {
+		background: #444;
+	}
+}
 </style>

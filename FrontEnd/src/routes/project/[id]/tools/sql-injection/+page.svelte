@@ -4,7 +4,7 @@
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
 
-	let targetUrl = 'https://juice-shop.herokuapp.com/';
+	let targetUrl = 'https://example.com/';
 	let port = '80';
 	let username = '';
 	let password = '';
@@ -358,7 +358,7 @@
 	.title {
 		font-size: 2rem;
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 	}
 
 	.steps {
@@ -404,7 +404,7 @@
 	}
 
 	label {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-weight: 600;
 		margin-bottom: 0.5rem;
 	}
@@ -414,7 +414,7 @@
 		padding: 0.5rem;
 		border-radius: 0.375rem;
 		background: transparent;
-		color: white;
+		color: rgb(75, 71, 71);
 	}
 
 	.input::placeholder {
@@ -423,7 +423,7 @@
 
 	.section-title {
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 		margin-bottom: 1rem;
 		font-size: 1.25rem;
 	}
@@ -441,7 +441,7 @@
 
 	.toggle-label {
 		font-weight: 600;
-		color: white;
+		color: rgb(133, 127, 127);
 		line-height: 1;
 	}
 
@@ -489,4 +489,34 @@
 	input:checked + .slider:before {
 		transform: translateX(20px);
 	}
+
+	@media (prefers-color-scheme: dark) {
+	.page {
+		background-color: #111;
+	}
+
+	label,
+	.title,
+	.section-title,
+	.toggle-label,
+	.step,
+	.input,
+	.required {
+		color: white;
+	}
+
+	.input {
+		background-color: #222;
+		border-color: #444;
+	}
+
+	.step.active {
+		background: #2563eb; /* Optional: Adjust blue for contrast */
+		color: white;
+	}
+
+	.line {
+		background: #444;
+	}
+}
 </style>

@@ -53,6 +53,7 @@ async def run_scan(scan_data: StartScanRequest):
     global progress, results, db_structure
     target_url = scan_data.targetUrl
     timeout = scan_data.timeout
+    
     method = scan_data.method.upper()
     injection_field = scan_data.injectionField.lower()
 

@@ -44,8 +44,10 @@
 	}
 
 	onMount(() => {
-		testingType = localStorage.getItem('testingType') || 'Unknown';
-		fetchResults();
+		const stored = localStorage.getItem('sqlResults');
+		if (stored) {
+			scanResults = JSON.parse(stored);
+		}
 	});
 </script>
 
@@ -112,7 +114,7 @@
 							<td>{result.payload}</td>
 							<td>{result.status}</td>
 							<td>{result.length}</td>
-							<td>{result.vulnerable ? '✅ True' : '✔️ False'}</td>
+							<td>{result.vulnerable ? 'True' : 'False'}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -173,7 +175,7 @@
 	.title {
 		font-size: 2rem;
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 	}
 
 	.steps {
@@ -202,7 +204,7 @@
 	}
 
 	.sub-title {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-weight: bold;
 		font-size: 1.2rem;
 		margin-top: 1rem;
@@ -224,7 +226,7 @@
 	}
 
 	.metric-value {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-size: 1.5rem;
 		font-weight: bold;
 	}
@@ -289,6 +291,34 @@
 	}
 
 	tr.vulnerable {
-		background-color: #ffe4e6;
+		background-color: #f4f4f4;
 	}
+	@media (prefers-color-scheme: dark) {
+	.page {
+		background-color: #111;
+	}
+
+	.title,
+	.percentage,
+	.scan-status,
+	.step,
+	.status-text,
+	.metric-value,
+	.required {
+		color: white;
+	}
+
+	.input {
+		background-color: #222;
+		border-color: #444;
+	}
+
+	.step.active {
+		background: #2563eb; /* Optional: Adjust blue for contrast */
+	}
+
+	.line {
+		background: #444;
+	}
+}
 </style>
