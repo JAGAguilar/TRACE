@@ -9,7 +9,7 @@ v<script lang="ts">
 
   let message = "";
   let showDialog = false;
-  let backendUrl = 'http://localhost';
+  let backendUrl;
   let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
   let recentProjects: { id: string; name: string }[] = [];
 
@@ -94,7 +94,7 @@ v<script lang="ts">
     }
 
     try {
-      await fetch(`http://localhost:8000/project/${projectId}/access`, {
+      await fetch(`${backendUrl}:8000/project/${projectId}/access`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: user.id })
@@ -190,6 +190,7 @@ v<script lang="ts">
 
 
   onMount(() => {
+    backendUrl = sessionStorage.getItem("backendUrl") || "http://localhost";
     loadProjects();
     loadRecentProjects();
   });
