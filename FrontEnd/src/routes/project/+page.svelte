@@ -1,4 +1,4 @@
-<script lang="ts">
+v<script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
   import { currentUser } from "$lib/stores/user";
@@ -17,7 +17,7 @@
   let newProjectId = "";
   let newProjectName = "";
   let startDate = "";
-  let startTime = "";
+  let endDate = ""; // ✅ NEW FIELD
   let leadAnalyst = "";
   let projectDescription = "";
   let uploadedFiles: File[] = [];
@@ -32,7 +32,8 @@
   }
 
   async function createProject() {
-    if (!newProjectName || !startDate || !startTime || !leadAnalyst) {
+    // ✅ Updated validation
+    if (!newProjectName || !startDate || !endDate || !leadAnalyst) {
       message = "Please fill all required fields.";
       return;
     }
@@ -40,7 +41,7 @@
     const payload = {
       name: newProjectName,
       owner: leadAnalyst,
-      dateRange: [startDate, startDate],
+      dateRange: [startDate, endDate], // ✅ Updated range
       description: projectDescription,
       files: uploadedFiles.map(f => f.name),
       IPList: [],
@@ -73,7 +74,7 @@
     newProjectId = "";
     newProjectName = "";
     startDate = "";
-    startTime = "";
+    endDate = ""; // ✅ Reset new field
     leadAnalyst = "";
     projectDescription = "";
     uploadedFiles = [];
@@ -102,7 +103,6 @@
     }
 
     goto(`/project/${projectId}?requester_id=${user.id}&initials=${user.name}`);
-
   }
 
   async function loadRecentProjects() {
@@ -119,43 +119,43 @@
   interface ImportedData {
     name: string;
     id: string;
-    files: any; // or more specific type if you know
-    IPList: any; // or more specific type
+    files: any;
+    IPList: any;
     isLocked: boolean;
     owner: string;
   }
 
   async function importProject(importedData: ImportedData) {
     const payload = {
-                  name: importedData.name,
-                  owner: importedData.owner,
-                  dateRange: ["", ""],
-                  description: "",
-                  files: importedData.files,
-                  IPList: importedData.IPList,
-                  isLocked: importedData.isLocked,
-                  id: importedData.id
-                };
+      name: importedData.name,
+      owner: importedData.owner,
+      dateRange: ["", ""],
+      description: "",
+      files: importedData.files,
+      IPList: importedData.IPList,
+      isLocked: importedData.isLocked,
+      id: importedData.id
+    };
 
-                try {
-                  const res = await fetch("http://localhost:8000/project/create", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                  });
+    try {
+      const res = await fetch("http://localhost:8000/project/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
 
-                  const data = await res.json();
-                  if (res.ok) {
-                    projects.push(payload);
-                    showDialog = false;
-                    message = `${data.message}`;
-                  } else {
-                    message = `${data.detail || "Failed to create project."}`;
-                  }
-                } catch {
-                  message = "Failed to connect to server.";
-                }
- }
+      const data = await res.json();
+      if (res.ok) {
+        projects.push(payload);
+        showDialog = false;
+        message = `${data.message}`;
+      } else {
+        message = `${data.detail || "Failed to create project."}`;
+      }
+    } catch {
+      message = "Failed to connect to server.";
+    }
+  }
 
   onMount(() => {
     loadProjects();
@@ -173,15 +173,6 @@
   <div class="header-bar">
     <h1>TRACE System</h1>
     <div class="nav-buttons">
-      <script lang="ts">
-        import { page } from '$app/stores';
-        import { get } from 'svelte/store';
-      
-        const id = get(page).params.id;
-      </script>
-      
-      <a href={'/project/${id}/tools/db_enumerator'}><button>Database Enumerator</button></a>
-      <a href={'/project/${id}/tools/sql-injection'}><button>SQL Injection</button></a><br><br>
 
       <button on:click={() => showDialog = true}>+ Create Project</button>
       <button on:click={() => {
@@ -203,21 +194,19 @@
 
           const reader = new FileReader();
           reader.onload = (e) => {
-          try {
-            const importedData = JSON.parse(e.target?.result as string);
-
-            const isValid = (typeof importedData.name === "string" &&
-                             typeof importedData.id === "string" &&
-                             typeof importedData.owner === "string" &&
-                             typeof importedData.isLocked === "boolean" &&
-                             Array.isArray(importedData.files) && importedData.files.every(file => typeof file === "string") &&
-                             Array.isArray(importedData.IPList) && importedData.IPList.every(ip => Array.isArray(ip) && ip.length === 2 && 
-                             typeof ip[0] === "string" && typeof ip[1] === "number")
-            )
-
+            try {
+              const importedData = JSON.parse(e.target?.result as string);
+              const isValid = (typeof importedData.name === "string" &&
+                               typeof importedData.id === "string" &&
+                               typeof importedData.owner === "string" &&
+                               typeof importedData.isLocked === "boolean" &&
+                               Array.isArray(importedData.files) &&
+                               importedData.files.every(file => typeof file === "string") &&
+                               Array.isArray(importedData.IPList) &&
+                               importedData.IPList.every(ip => Array.isArray(ip) && ip.length === 2 && typeof ip[0] === "string" && typeof ip[1] === "number")
+              );
               if (isValid) {
                 importProject(importedData)
-
                 message = "Projects imported successfully.";
               } else {
                 message = "Invalid JSON format.";
@@ -285,7 +274,7 @@
         <button on:click={() => showDialog = false} style="float: right;">✖</button>
         <label>Project Name: <input type="text" bind:value={newProjectName} /></label>
         <label>Start Date: <input type="date" bind:value={startDate} /></label>
-        <label>Start Time: <input type="time" bind:value={startTime} /></label>
+        <label>End Date: <input type="date" bind:value={endDate} /></label> <!-- ✅ Updated Input -->
         <label>Lead Analyst Initials: <input type="text" bind:value={leadAnalyst} /></label>
         <label>Description: <textarea bind:value={projectDescription}></textarea></label>
         <label>File Upload: <input type="file" multiple on:change={handleFileUpload} /></label>
