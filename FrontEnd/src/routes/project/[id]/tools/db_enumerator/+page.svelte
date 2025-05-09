@@ -13,6 +13,7 @@
 	let loading = false;
 	let errorMessage = '';
 	let result: any = null;
+	let backendUrl;
 
 	async function startEnumeration() {
 		errorMessage = '';
@@ -27,7 +28,7 @@
 		formData.append('project_id', projectId);
 
 		try {
-			const res = await fetch('http://localhost:8000/tools/db-enumerator/', {
+			const res = await fetch(`${backendUrl}:8000/tools/db-enumerator/`, {
 				method: 'POST',
 				body: formData
 			});
