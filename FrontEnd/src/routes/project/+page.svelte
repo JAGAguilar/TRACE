@@ -13,7 +13,7 @@
 
 	let message = '';
 	let showDialog = false;
-	let backendUrl = 'http://localhost';
+	let backendUrl;
 	let joined = new Set<string>();
 
 	let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] =
