@@ -107,13 +107,6 @@
 					Run Tools for This Project
 				</button>
 			</div>
-			{#if data.project.owner === data.initials}
-				<div class="lock-toggle">
-					<button on:click={() => toggleLock(!data.project.isLocked)}>
-						{data.project.isLocked ? 'Unlock Project' : 'Lock Project'}
-					</button>
-				</div>
-			{/if}
 		</div>
 	{/if}
 </div>

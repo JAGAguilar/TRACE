@@ -1,10 +1,13 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
+	import { writable } from 'svelte/store';
 
 	const { id: projectId } = get(page).params;
+	//const progress = writable(0);
+	const logs = writable<string[]>([]);
 
 	interface ScanResult {
 		id: number;
@@ -54,6 +57,7 @@
 				const alreadyExists = scanResults.some((r) => r.id === result.id);
 				if (!alreadyExists) {
 					scanResults = [...scanResults, result];
+					localStorage.setItem('sqlResults', JSON.stringify(scanResults));
 				}
 			}
 		} catch (err) {
@@ -67,8 +71,9 @@
 			await fetchProgress();
 			await fetchResults();
 			await fetchTerminal();
-			if (progress >= 100) {
+			if (progress >= 100 && interval) {
 				clearInterval(interval!);
+				interval = null;
 				scanCompleted = true;
 			}
 		}, 2000);
@@ -84,19 +89,27 @@
 		}
 	}
 
-	function stopScan() {
+	async function stopScan() {
 		if (interval) clearInterval(interval);
-		scanPaused = false;
+		scanPaused = true;
 		progress = 0;
 		scanResults = [];
+
+		try {
+			await fetch('http://localhost:8000/tools/sql-injection/stop', {
+				method: 'POST'
+			});
+		} catch (error) {
+			console.error('Failed to stop scan:', error);
+		}
 	}
 
 	function restartScan() {
 		scanCompleted = false;
-		scanPaused = false;
+		scanPaused = true;
 		progress = 0;
 		scanResults = [];
-		startPolling();
+		goto(`/project/${projectId}/tools/sql-injection/`);
 	}
 
 	onMount(() => {
@@ -115,6 +128,7 @@
 
 <div class="page">
 	<!-- Header and Steps -->
+	<!-- Header and Steps -->
 	<div class="header">
 		<h1 class="title">SQL Injection</h1>
 
@@ -128,8 +142,10 @@
 	</div>
 
 	<!-- Subtext -->
+	<!-- Subtext -->
 	<p class="sub-title">Running</p>
 
+	<!-- Progress Bar and Scan Text Section -->
 	<!-- Progress Bar and Scan Text Section -->
 	<div class="progress-container">
 		<div class="scan-status">
@@ -166,6 +182,7 @@
 		</div>
 	</div>
 
+	<!-- Table -->
 	<!-- Table -->
 	<div class="table-container">
 		<table class="w-full">
@@ -250,7 +267,7 @@
 	.title {
 		font-size: 2rem;
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 	}
 
 	.steps {
@@ -279,7 +296,7 @@
 	}
 
 	.sub-title {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-weight: bold;
 		font-size: 1.2rem;
 		margin-top: 1rem;
@@ -295,7 +312,7 @@
 	}
 
 	.scan-status {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-weight: bold;
 		font-size: 1rem;
 		text-align: left;
@@ -333,7 +350,7 @@
 	}
 
 	.metric-value {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-size: 1.5rem;
 		font-weight: bold;
 	}
@@ -398,14 +415,14 @@
 	.percentage {
 		font-size: 2rem;
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 		text-align: left;
 		width: 100%;
 	}
 
 	.status-text {
 		font-size: 1rem;
-		color: white;
+		color: rgb(133, 127, 127);
 		text-align: left;
 		width: 100%;
 	}
@@ -432,5 +449,34 @@
 	.terminal-output pre {
 		margin: 0;
 		line-height: 1.5;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		.page {
+			background-color: #111;
+		}
+
+		.title,
+		.percentage,
+		.scan-status,
+		.step,
+		.status-text,
+		.metric-value,
+		.required {
+			color: white;
+		}
+
+		.input {
+			background-color: #222;
+			border-color: #444;
+		}
+
+		.step.active {
+			background: #2563eb; /* Optional: Adjust blue for contrast */
+		}
+
+		.line {
+			background: #444;
+		}
 	}
 </style>

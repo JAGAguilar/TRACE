@@ -4,6 +4,15 @@
 	import { page } from '$app/stores';
 	import { get } from 'svelte/store';
 
+	let targetUrl = 'https://juice-shop.herokuapp.com/';
+	let port = '80';
+	let username = '';
+	let password = '';
+	let enumerationLevel = 'Basic';
+	let timeout = 2;
+	let additionalParams = '';
+	let databaseEnumeration = false;
+	let errorMessage = '';
 	const { id: projectId } = get(page).params;
 
 	interface ScanResult {
@@ -27,16 +36,49 @@
 
 	let terminal: string[] = [];
 	let showTerminal = false;
+	let showPayloadModal = false;
+	let payloadText = '';
 
-	let targetUrl = '';
-	let port = '';
-	let username = '';
-	let password = '';
-	let enumerationLevel = '';
-	let timeout = '';
-	let additionalParams = '';
-	let databaseEnumeration = false;
-	let errorMessage = '';
+	async function submitPayloads() {
+		const payloads = payloadText
+			.split('\n')
+			.map((p) => p.trim())
+			.filter(Boolean);
+		try {
+			const res = await fetch('http://localhost:8000/tools/sql-injection/configure-payloads', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(payloads)
+			});
+			const data = await res.json();
+			alert(`Payloads updated (${data.payload_count})`);
+			showPayloadModal = false;
+		} catch (err) {
+			alert('Error updating payloads');
+		}
+	}
+
+	let showParamModal = false;
+	let paramText = '';
+
+	async function submitParameters() {
+		const params = paramText
+			.split('\n')
+			.map((p) => p.trim())
+			.filter(Boolean);
+		try {
+			const res = await fetch('http://localhost:8000/tools/sql-injection/configure-parameters', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(params)
+			});
+			const data = await res.json();
+			alert(`Parameters updated (${data.parameter_count})`);
+			showParamModal = false;
+		} catch (err) {
+			alert('Error updating parameters');
+		}
+	}
 
 	function validateInputs() {
 		return targetUrl && port && enumerationLevel && timeout !== null;
@@ -249,7 +291,47 @@
 		{#if errorMessage}
 			<p class="text-red-500 mt-4">{errorMessage}</p>
 		{/if}
-
+		<div style="margin-top: 1rem; display: flex; gap: 1rem;">
+			<button class="btn btn-secondary" on:click={() => (showPayloadModal = true)}>
+				Configure Payloads
+			</button>
+			<button class="btn btn-secondary" on:click={() => (showParamModal = true)}>
+				Configure Parameters
+			</button>
+		</div>
+		{#if showPayloadModal}
+			<div class="modal">
+				<div class="modal-content">
+					<h3>Configure SQL Payloads</h3>
+					<textarea
+						bind:value={payloadText}
+						rows="10"
+						cols="50"
+						placeholder="Paste one payload per line..."
+					></textarea>
+					<br />
+					<button on:click={submitPayloads}>Save</button>
+					<button on:click={() => (showPayloadModal = false)}>Cancel</button>
+				</div>
+			</div>
+		{/if}
+		{#if showParamModal}
+			<div class="modal">
+				<div class="modal-content">
+					<h3>Paste Parameters</h3>
+					<textarea
+						bind:value={paramText}
+						rows="10"
+						cols="50"
+						placeholder="One parameter per line (e.g., id, email, user_id)..."
+					></textarea>
+					<div class="modal-actions">
+						<button on:click={submitParameters}>Save</button>
+						<button on:click={() => (showParamModal = false)}>Cancel</button>
+					</div>
+				</div>
+			</div>
+		{/if}
 		<button
 			on:click={startScan}
 			class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 mt-6 rounded"
@@ -276,7 +358,7 @@
 	.title {
 		font-size: 2rem;
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 	}
 
 	.steps {
@@ -322,7 +404,7 @@
 	}
 
 	label {
-		color: white;
+		color: rgb(133, 127, 127);
 		font-weight: 600;
 		margin-bottom: 0.5rem;
 	}
@@ -332,7 +414,7 @@
 		padding: 0.5rem;
 		border-radius: 0.375rem;
 		background: transparent;
-		color: white;
+		color: rgb(75, 71, 71);
 	}
 
 	.input::placeholder {
@@ -341,7 +423,7 @@
 
 	.section-title {
 		font-weight: bold;
-		color: white;
+		color: rgb(133, 127, 127);
 		margin-bottom: 1rem;
 		font-size: 1.25rem;
 	}
@@ -359,7 +441,7 @@
 
 	.toggle-label {
 		font-weight: 600;
-		color: white;
+		color: rgb(133, 127, 127);
 		line-height: 1;
 	}
 
@@ -407,4 +489,34 @@
 	input:checked + .slider:before {
 		transform: translateX(20px);
 	}
+
+	@media (prefers-color-scheme: dark) {
+	.page {
+		background-color: #111;
+	}
+
+	label,
+	.title,
+	.section-title,
+	.toggle-label,
+	.step,
+	.input,
+	.required {
+		color: white;
+	}
+
+	.input {
+		background-color: #222;
+		border-color: #444;
+	}
+
+	.step.active {
+		background: #2563eb; /* Optional: Adjust blue for contrast */
+		color: white;
+	}
+
+	.line {
+		background: #444;
+	}
+}
 </style>

@@ -6,6 +6,8 @@ from services.HTTPClient import HTTPClient, RequestManager, ProxyServer, HttpRes
 
 router = APIRouter()
 
+_http_done: set[str] = set()
+
 # --- Pydantic model for the client request ---
 class ClientRequest(BaseModel):
     url: str
@@ -17,9 +19,23 @@ class ClientRequest(BaseModel):
     hide_status_codes: list[int] = []     
     show_only_status_codes: list[int] = []
 
+@router.get("/{project_id}/http-requests/status")
+def status(project_id: str):
+    if project_id in _http_done:
+        return {"progress": 100, "status": "Complete"}
+    else:
+        return {"progress":   0, "status": "No running"}
+
+@router.get("/{project_id}/http-requests/exists")
+def exists(project_id: str):
+    # mirror the logic in your status endpoint
+    if project_id in _http_done:
+        return {"status": "Complete"}
+    else:
+        return {"status": "No Content"}
 
 @router.post("/send")
-async def send_client_request(client_request: ClientRequest):
+async def send_client_request(client_request: ClientRequest,project_id: str = Query(..., description="Your project’s ID")):
     print("Endpoint /tools-dashboard/send received client_request:")
     print(client_request.dict())
     
@@ -53,6 +69,8 @@ async def send_client_request(client_request: ClientRequest):
     print("  Status:", response.status_code)
     print("  Headers:", response.headers)
     print("  Body:", response.body)
+
+    _http_done.add(project_id)
     
     return {
         "status": response.status_code,

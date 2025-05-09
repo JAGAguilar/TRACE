@@ -79,7 +79,7 @@ def export_project(name: str):
     project = project_store.get(name)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found.")
-    return project.dict()
+    return project.model_dump()
 
 @router.post("/project_manager/import")
 def import_project(pm: ProjectManager):
