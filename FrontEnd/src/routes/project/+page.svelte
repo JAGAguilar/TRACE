@@ -62,6 +62,7 @@ v<script lang="ts">
         showDialog = false;
         message = `${data.message}`;
         resetCreateForm();
+        loadProjects();
       } else {
         message = `${data.detail || "Failed to create project."}`;
       }
