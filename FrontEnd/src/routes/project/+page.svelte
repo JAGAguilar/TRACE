@@ -9,7 +9,7 @@ v<script lang="ts">
 
   let message = "";
   let showDialog = false;
-
+  let backendUrl = 'http://localhost';
   let projects: { id: string; name: string; owner: string; isLocked: boolean; files: string[] }[] = [];
   let recentProjects: { id: string; name: string }[] = [];
 
@@ -50,7 +50,7 @@ v<script lang="ts">
     };
 
     try {
-      const res = await fetch("http://localhost:8000/project/create", {
+      const res = await fetch(`${backendUrl}:8000/project/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -82,7 +82,7 @@ v<script lang="ts">
   }
 
   async function loadProjects() {
-    const res = await fetch("http://localhost:8000/project");
+    const res = await fetch(`${backendUrl}:8000/project`);
     const data = await res.json();
     if (Array.isArray(data)) projects = data;
   }
@@ -109,7 +109,7 @@ v<script lang="ts">
   async function loadRecentProjects() {
     if (!user?.id) return;
     try {
-      const res = await fetch(`http://localhost:8000/project/recent?user_id=${user.id}`);
+      const res = await fetch(`${backendUrl}:8000/project/recent?user_id=${user.id}`);
       const data = await res.json();
       if (Array.isArray(data)) recentProjects = data;
     } catch (e) {
@@ -166,7 +166,7 @@ v<script lang="ts">
   }
 
   try {
-    const res = await fetch(`http://localhost:8000/project/${projectId}/lock-toggle`, {
+    const res = await fetch(`${backendUrl}:8000/project/${projectId}/lock-toggle`, {
       method: "PUT", // ✅ Correct HTTP method
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -334,3 +334,23 @@ v<script lang="ts">
     </div>
   {/if}
 </div>
+
+<style>
+	@media (prefers-color-scheme: dark) {
+		tr,
+		.header-bar {
+			background: #1d282c;
+		}
+		p {
+			color: white;
+		}
+		.modal-content {
+			background: #243136;
+		}
+		.modal-content input,
+		.modal-content textarea {
+			background: #243136;
+			color: white;
+		}
+	}
+</style>
