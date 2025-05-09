@@ -157,6 +157,37 @@ v<script lang="ts">
     }
   }
 
+  async function toggleLock(projectId: string) {
+  const currentProject = projects.find(p => p.id === projectId);
+  if (!currentProject) {
+    message = "Project not found.";
+    return;
+  }
+
+  try {
+    const res = await fetch(`http://localhost:8000/project/${projectId}/lock-toggle`, {
+      method: "PUT", // ✅ Correct HTTP method
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: user.id,
+        initials: user.name,
+        lock: !currentProject.isLocked
+      })
+    });
+
+    if (res.ok) {
+      currentProject.isLocked = !currentProject.isLocked;
+      await loadProjects();
+    } else {
+      const data = await res.json();
+      message = data.detail || "Failed to toggle lock.";
+    }
+  } catch {
+    message = "Failed to connect to server.";
+  }
+}
+
+
   onMount(() => {
     loadProjects();
     loadRecentProjects();
@@ -254,7 +285,14 @@ v<script lang="ts">
             <td>{p.name}</td>
             <td>{p.id}</td>
             <td>{p.owner}</td>
-            <td>{p.isLocked ? "Locked" : "Unlocked"}</td>
+            <td>
+              <span>{p.isLocked ? "Locked" : "Unlocked"}</span>
+              {#if user && (user.role === "admin" || user.name === p.owner)}
+                <button on:click={() => toggleLock(p.id)} style="margin-left: 0.5rem;">
+                  {p.isLocked ? "Unlock" : "Lock"}
+                </button>
+              {/if}
+            </td>
             <td><button on:click={() => openProject(p.id)}>Open</button></td>
           </tr>
         {/each}
